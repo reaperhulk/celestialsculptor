@@ -40,3 +40,18 @@
 38. Add wispy high clouds
 39. Introduce a copper twilight band at the terminator
 40. Show incandescent fissures as impact heat fades
+41. Taper historical trails with a curved fade
+42. Emphasize the tracked selection in crowded trails
+43. Use a pale blue trail for moons
+44. Give close moon tracks higher contrast
+45. Anchor the launch preview to the interpolated star
+46. Fade the preview toward its far end
+47. Align the perturbation guide with the rendered objects
+48. Separate before and after encounter paths by dash pattern
+49. Ease the expanding collision wave
+50. Shrink grazing shock fronts
+51. Expand disruption fronts farther
+52. Let sparks outlast the shock front
+53. Vary ejecta directions per collision
+54. Shorten debris streaks as they cool
+55. Match cooling sparks to collision type

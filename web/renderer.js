@@ -71,6 +71,7 @@ const COLORS = {
   giant: [0.93, 0.73, 0.48],
   dust: [0.65, 0.69, 0.74],
 };
+const MOON_TRAIL = [0.64, 0.85, 1];
 const KINDS = { star: 0, rocky: 1, ice: 2, giant: 3, dust: 4 };
 
 export class Renderer {
@@ -460,14 +461,15 @@ export class Renderer {
       const { anchor, paths } = this._encounterOverlay;
       for (const [index, path] of paths.entries())
         for (let i = 1; i < path.length; i++)
-          lines.line(
-            path[i - 1][0] + anchor.x,
-            path[i - 1][1] + anchor.y,
-            path[i][0] + anchor.x,
-            path[i][1] + anchor.y,
-            index ? [0.35, 0.8, 1] : [1, 0.76, 0.35],
-            0.65,
-          );
+          if (index || i % 5 < 3)
+            lines.line(
+              path[i - 1][0] + anchor.x,
+              path[i - 1][1] + anchor.y,
+              path[i][0] + anchor.x,
+              path[i][1] + anchor.y,
+              index ? [0.35, 0.8, 1] : [1, 0.76, 0.35],
+              0.65,
+            );
     }
 
     if (this.showTrails)
@@ -475,7 +477,7 @@ export class Renderer {
         if (reference && b.parent !== reference) continue;
         const local = reference && b.parent === reference,
           trail = (local ? this.moonTrails : this.trails).get(b.id) || [],
-          c = COLORS[b.kind],
+          c = b.parent ? MOON_TRAIL : COLORS[b.kind],
           ox = local ? localAnchor.x : 0,
           oy = local ? localAnchor.y : 0,
           // The newest sample is the latest physics state, which the drawn body has not
@@ -490,22 +492,23 @@ export class Renderer {
             last ? drawn.x : trail[i][0] + ox,
             last ? drawn.y : trail[i][1] + oy,
             c,
-            (i / trail.length) * 0.4,
+            (i / trail.length) ** 1.6 * (b.id === this.selected ? 0.86 : 0.54),
           );
           if (last) break;
         }
       }
     if (this.draft && this.previewVisible) {
-      const path = this.previewPath;
+      const path = this.previewPath,
+        origin = starPosition;
       for (let i = 1; i < path.length; i++)
         if (i % 4 < 2) {
           lines.line(
-            path[i - 1][0] + star.pos.x,
-            path[i - 1][1] + star.pos.y,
-            path[i][0] + star.pos.x,
-            path[i][1] + star.pos.y,
-            [0.94, 0.76, 0.4],
-            0.5,
+            path[i - 1][0] + origin.x,
+            path[i - 1][1] + origin.y,
+            path[i][0] + origin.x,
+            path[i][1] + origin.y,
+            [1, 0.81, 0.45],
+            0.85 - (0.49 * i) / path.length,
           );
         }
     }
@@ -547,10 +550,10 @@ export class Renderer {
       const source = this.perturber || strongestPerturber(selected, this.state.bodies);
       if (source && source.ratio > 0.002)
         lines.line(
-          selected.pos.x,
-          selected.pos.y,
-          source.body.pos.x,
-          source.body.pos.y,
+          drawn.x,
+          drawn.y,
+          this.displayPositions.get(source.body.id).x,
+          this.displayPositions.get(source.body.id).y,
           [1, 0.63, 0.28],
           Math.min(0.7, 0.2 + source.ratio),
         );
@@ -586,7 +589,10 @@ export class Renderer {
               : [1, 0.55, 0.18];
         const age = time - impact.time,
           alpha = Math.max(0, 1 - age / 3),
-          radius = 0.025 + age * 0.13;
+          radius =
+            0.025 +
+            Math.log1p(Math.max(0, age) * 2) *
+              (impact.outcome === 'graze' ? 0.09 : impact.outcome === 'disruption' ? 0.26 : 0.18);
         for (let i = 0; i < 32; i++) {
           const a = (i * Math.PI) / 16,
             b = ((i + 1) * Math.PI) / 16;
@@ -596,16 +602,18 @@ export class Renderer {
             impact.position.x + Math.cos(b) * radius,
             impact.position.y + Math.sin(b) * radius,
             color,
-            alpha * 0.8,
+            alpha * alpha * 0.87,
           );
           if (i % 2 === 0) {
-            const d = radius * (1.25 + (i % 5) * 0.1);
+            const tail = 0.72 + 0.24 * (1 - alpha),
+              d = radius * (1.25 + (i % 5) * 0.1),
+              theta = a + 0.19 * Math.sin(i * 17 + impact.position.x * 53);
             lines.line(
-              impact.position.x + Math.cos(a) * d * 0.8,
-              impact.position.y + Math.sin(a) * d * 0.8,
-              impact.position.x + Math.cos(a) * d,
-              impact.position.y + Math.sin(a) * d,
-              [1, 0.8, 0.4],
+              impact.position.x + Math.cos(theta) * d * tail,
+              impact.position.y + Math.sin(theta) * d * tail,
+              impact.position.x + Math.cos(theta) * d,
+              impact.position.y + Math.sin(theta) * d,
+              age < 0.23 ? [1, 0.94, 0.78] : color,
               alpha * 0.8,
             );
           }
