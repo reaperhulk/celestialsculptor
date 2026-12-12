@@ -20,3 +20,23 @@
 18. Anti-alias the outer climate boundary
 19. Distinguish warm and cold climate limits
 20. Hold grid axis widths constant at high magnification
+21. Retain stellar temperature in the photosphere
+22. Brighten the stellar center with limb darkening
+23. Break up the corona with radial streamers
+24. Add cellular granulation to large stars
+25. Round small silhouettes with pixel-aware smoothing
+26. Open a narrow division in giant rings
+27. Cast the globe shadow across the far ring
+28. Warm the dusty inner rings
+29. Make atmospheric haze directional
+30. Avoid undefined powers in the selection outline
+31. Tint giant belts by planet seed
+32. Carry storm vortices around the rotating sphere
+33. Resolve a pale eye inside the storm
+34. Pick out mineral ridges on rocky highlands
+35. Separate deep ocean from turquoise shallows
+36. Trace sandy coastlines at sea level
+37. Roughen the polar ice margin
+38. Add wispy high clouds
+39. Introduce a copper twilight band at the terminator
+40. Show incandescent fissures as impact heat fades
