@@ -1,3 +1,20 @@
+const hz = (midi) => 440 * 2 ** ((midi - 69) / 12);
+// MIDI pitches, spacing, decay and synthesis parameters
+const cues = {
+  complete: [[50, 57, 62, 66, 69, 71, 74], 0.145, 2.1, { level: 0.29 }],
+  satellite: [[64, 76], 0.22, 1.64, { level: 0.23 }],
+  disruption: [[55, 50, 42, 33], 0.093, 0.91, { wave: 'triangle', bend: 0.65 }],
+  graze: [[83, 78], 0.083, 0.44, { bend: 0.83, level: 0.18 }],
+  collision: [[48, 36], 0.035, 0.56, { wave: 'triangle', bend: 0.39 }],
+  absorb: [[45, 40], 0.17, 1.32, { bend: 0.51, attack: 0.09 }],
+  escape: [[81, 76, 69, 57], 0.21, 1.23, { bend: 0.94 }],
+  seed: [[52, 59, 64, 71], 0.14, 0.88, { level: 0.22 }],
+  nudge: [[62, 64], 0.085, 0.29, { bend: 1.08 }],
+  migration: [[50, 57], 0.29, 1.24, { bend: 1.5 }],
+  spin: [[69, 76, 69, 76], 0.065, 0.31, { level: 0.16 }],
+  placed: [[57, 64], 0.075, 0.36, { wave: 'triangle' }],
+  launch: [[45, 52, 59], 0.18, 1.4, {}],
+};
 // Sound is opt-in and entirely local. No media downloads or autoplay attempts.
 export class Soundscape {
   constructor() {
@@ -38,45 +55,44 @@ export class Soundscape {
     if (enabled) this.event('launch');
     return this.enabled;
   }
-  note(frequency, start, duration = 0.65) {
+  note(frequency, start, duration = 0.65, voice = {}, index = 0) {
     if (!this.enabled || this.context?.state !== 'running' || this.voices >= 12) return;
     const ctx = this.context,
       osc = ctx.createOscillator(),
       gain = ctx.createGain(),
       now = ctx.currentTime + start;
-    osc.type = 'sine';
+    osc.type = voice.wave || 'sine';
     osc.frequency.setValueAtTime(frequency, now);
+    if (voice.bend) osc.frequency.setTargetAtTime(frequency * voice.bend, now, duration * 0.16);
     gain.gain.setValueAtTime(0, now);
-    gain.gain.linearRampToValueAtTime(0.35, now + 0.02);
+    gain.gain.linearRampToValueAtTime(
+      (voice.level ?? 0.32) * 0.89 ** index,
+      now + (voice.attack ?? 0.012),
+    );
     gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+    gain.gain.linearRampToValueAtTime(0, now + duration + 0.035);
     osc.connect(gain);
-    gain.connect(this.master);
+    const pan = ctx.createStereoPanner?.();
+    if (pan) {
+      pan.pan.value = (index % 2 ? 1 : -1) * 0.21;
+      gain.connect(pan);
+      pan.connect(this.master);
+    } else gain.connect(this.master);
     osc.start(now);
     osc.stop(now + duration + 0.05);
     this.voices++;
     osc.onended = () => {
       osc.disconnect();
       gain.disconnect();
+      pan?.disconnect();
       this.voices--;
     };
   }
   event(kind) {
-    const notes =
-      {
-        launch: [220, 330],
-        placed: [220, 330],
-        seed: [164.81, 246.94, 329.63],
-        nudge: [293.66, 349.23],
-        collision: [130.81, 196],
-        graze: [349.23, 293.66],
-        disruption: [98, 73.42, 65.41],
-        escape: [523.25, 392, 261.63],
-        absorb: [110, 82.41],
-        complete: [261.63, 329.63, 392, 523.25],
-      }[kind] || [];
-    notes.forEach((frequency, i) =>
-      this.note(frequency, i * 0.12, kind === 'complete' ? 1.5 : 0.7),
-    );
+    const cue = cues[kind];
+    if (!Array.isArray(cue)) return;
+    const [notes, spacing, duration, voice] = cue;
+    notes.forEach((pitch, i) => this.note(hz(pitch), spacing * i, duration, voice, i));
   }
   async visibility(hidden) {
     if (!this.context || !this.enabled) return;

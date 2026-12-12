@@ -55,3 +55,23 @@
 53. Vary ejecta directions per collision
 54. Shorten debris streaks as they cool
 55. Match cooling sparks to collision type
+56. Open with a rising fifth and luminous ninth
+57. Mark placement with a short wooden pluck
+58. Trace spin with an alternating trill
+59. Give migration a long portamento
+60. Answer nudges with a quick upward chirp
+61. Scatter seed notes through an open chord
+62. Let escapes recede through two octaves
+63. Drop absorption into a bass swell
+64. Give collisions a pitched low thump
+65. Skim high notes downward on a graze
+66. Break disruption into an uneven falling cluster
+67. Pair a moon bell with its high octave
+68. Resolve completion with a major sixth fanfare
+69. Add triangle harmonics for percussive attacks
+70. Shape pitch slides independently from amplitude
+71. Balance event loudness by register
+72. Taper successive echoes
+73. Give bass swells a slower onset
+74. Release each voice to silence before stopping
+75. Spread alternating notes gently across headphones
