@@ -1843,3 +1843,52 @@ input[type='text'] {
     line-height: 1.3;
   }
 }
+
+#campaign-rank {
+  color: var(--amber);
+  font-size: 14px;
+}
+#mission-list h3 {
+  margin: 24px 0 12px;
+  color: var(--muted);
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.mission-choice[aria-current] {
+  border-color: var(--amber);
+  background: linear-gradient(105deg, #392e26, #122337);
+}
+.mission-choice.discovered .mission-number {
+  color: var(--green);
+}
+.mission-choice:disabled {
+  padding-block: 9px;
+}
+#mission-dialog[open] {
+  display: flex;
+  flex-direction: column;
+  padding: clamp(14px, 4vw, 28px);
+}
+#mission-dialog h2 {
+  margin: 6px 0;
+}
+#campaign-rank {
+  margin: 0 0 12px;
+}
+#mission-list {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-top: 1px solid var(--line);
+  padding: 0 5px;
+}
+@media (max-height: 470px) {
+  #mission-dialog h2 {
+    font-size: 18px;
+    margin: 0;
+  }
+  #campaign-rank {
+    font-size: 12px;
+    margin-bottom: 4px;
+  }
+}

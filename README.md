@@ -1,6 +1,6 @@
 # Celestial Sculptor
 
-A browser orbital laboratory and ten-challenge campaign. Sculpt initial conditions,
+A browser orbital laboratory and sixteen-challenge campaign. Sculpt initial conditions,
 run the universe, and discover what survives. Rust runs the physics and game rules;
 WebAssembly runs in a dedicated worker; WebGL 2 presents a tiltable orbital plane.
 
@@ -119,3 +119,17 @@ cargo run --release --locked -p celestial-sim --bin sculptor -- sweep > sweep-re
 lists and delivery evidence separately from individual commits.
 
 Project source is available under the [MIT license](LICENSE).
+
+## Challenge progression
+
+The atlas tracks 16 discoveries across five chapters. Finishing the original
+ten opens Deep space. Keep two gardens alive, separate hot and frozen worlds,
+then fly a companion in formation with a giant. Master systems adds opposing
+moon orbits, two independent satellite families and a six-world finale.
+Check the field notes for progressively more specific hints. Replay missions
+to earn Economy and Restraint separately. The collection holds 20 medals.
+Existing profiles keep their discoveries and medals.
+
+Use the music button to enable local synthesis. In view settings, Sound volume
+controls the whole mix. Set Music to zero to hear only event cues.
+See the [audiovisual iteration log](docs/audiovisual.md) for the changes.

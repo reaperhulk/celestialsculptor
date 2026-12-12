@@ -240,12 +240,11 @@ function setMissionUI() {
     $('speed').value = speed;
     $('speed-range').value = speed;
   }
-  $('sculpt-title').textContent =
-    mission === 7
-      ? 'Create a moon'
-      : mission !== null && mission >= 3 && mission <= 5
-        ? 'Seed a debris disk'
-        : 'Make a world';
+  $('sculpt-title').textContent = [7, 13].includes(mission)
+    ? 'Create a moon'
+    : mission !== null && mission >= 3 && mission <= 5
+      ? 'Seed a debris disk'
+      : 'Make a world';
   $('scene-brief').hidden = !m;
   if (m) $('scene-brief').textContent = `${m.name} · ${m.brief}`;
   $('campaign').setAttribute('aria-pressed', String(mission !== null));
@@ -253,7 +252,7 @@ function setMissionUI() {
   $('campaign').classList.toggle('active', mission !== null);
   $('sandbox').classList.toggle('active', mission === null);
   $('mission-index').textContent = m
-    ? `CHALLENGE ${String(mission + 1).padStart(2, '0')} / 10`
+    ? `CHALLENGE ${String(mission + 1).padStart(2, '0')} / ${missions.length}`
     : 'OPEN EXPLORATION';
   $('mission-name').textContent = m?.name || 'Your universe';
   $('mission-brief').textContent =
@@ -271,7 +270,7 @@ function setMissionUI() {
     if (Number($('speed').value) > Number(speedLimit)) $('speed').value = speedLimit;
   }
   $('launch-form').hidden = Boolean(
-    mission !== null && ((mission >= 3 && mission <= 5) || mission === 7),
+    mission !== null && ((mission >= 3 && mission <= 5) || [7, 13].includes(mission)),
   );
   const dust = state?.status.tools.find((t) => t.kind === 'dust');
   $('seed-belt').hidden = !dust?.unlocked;
@@ -299,7 +298,7 @@ async function reset(next = mission, overrides = {}) {
     await send('reset', { config });
     awardedThisRun = false;
     setMissionUI();
-    if (next === 7) {
+    if ([7, 13].includes(next)) {
       selectedBody = 1;
       if (renderer) {
         renderer.selected = 1;
@@ -494,16 +493,25 @@ function renderState(next, forcePresent = false) {
       toast(
         'Discovery earned. Device storage is unavailable, so progress will last for this session.',
       );
-    else toast(`Discovery: ${m.unlock}`);
+    else
+      toast(
+        `Discovery · ${m.unlock}${
+          next.assessment?.mastery
+            .filter((g) => g.earned)
+            .map((g) => ' · ' + (g.code === 'economy' ? 'Economy' : 'Restraint'))
+            .join('') || ''
+        }`,
+      );
   }
   $('playback-note').textContent = next.busy
     ? 'Rebuilding experiment…'
     : `${next.bodies.length} bodies · ${s.moons} bound moon${s.moons === 1 ? '' : 's'} · ${s.formed} worlds formed from debris`;
   updateResonanceReadings(next);
   $('next-mission').hidden = !s.completed || mission === null;
-  $('next-mission').textContent = mission === 9 ? 'Explore the sandbox' : 'Next challenge';
+  $('next-mission').textContent =
+    mission === missions.length - 1 ? 'Explore the sandbox' : 'Next challenge';
   $('collection').textContent =
-    `${profile.completed.length} / 10 discoveries${profile.mastery?.length ? ` · ${profile.mastery.length} mastery medals` : ''}`;
+    `${profile.completed.length} / ${missions.length} discoveries${profile.mastery?.length ? ` · ${profile.mastery.length} mastery medals` : ''}`;
   $('time-speed').value = String(next.speed);
   $('sim-years').textContent = s.years.toFixed(2);
   $('matter').textContent = s.remaining.toLocaleString(undefined, { maximumFractionDigits: 2 });
@@ -805,7 +813,7 @@ $('import-file').onchange = async () => {
 };
 $('confirm-cancel').onclick = () => $('confirm-dialog').close();
 $('sandbox').onclick = () => confirmReset(() => reset(null));
-$('next-mission').onclick = () => reset(mission === 9 ? null : mission + 1);
+$('next-mission').onclick = () => reset(mission === missions.length - 1 ? null : mission + 1);
 $('clear').onclick = () => confirmReset(() => reset());
 $('star-mass').onchange = () => {
   const star_mass = Number($('star-mass').value);

@@ -7,6 +7,24 @@ export function goalMessage(status, mission, bodyCount, state = null) {
       : 'No goal is required. Watch what survives, then try another idea.';
   if (status.completed) return 'Discovery made. Beautifully done.';
   if (state && mission !== null) {
+    if (mission === 12) {
+      const [star, giant, ...worlds] = state.bodies;
+      if (giant?.id !== 1 || giant.kind !== 'giant')
+        return 'The giant was lost. Rewind and try a wider angular gap.';
+      const world = worlds.find((b) => b.parent == null);
+      if (!world)
+        return 'Launch a companion beside the giant. Set its starting angle under Mass & launch angle.';
+      const angle = (b) => Math.atan2(b.pos.y - star.pos.y, b.pos.x - star.pos.x);
+      const distance = (b) => Math.hypot(b.pos.x - star.pos.x, b.pos.y - star.pos.y);
+      const gap = (Math.acos(Math.cos(angle(giant) - angle(world))) * 180) / Math.PI;
+      return `World ${world.id} · ${gap.toFixed(1)}° apart · ${(100 * Math.abs(distance(world) / distance(giant) - 1)).toFixed(1)}% distance difference`;
+    }
+    if (mission === 13 && !status.condition)
+      return status.moons
+        ? 'Check the missing direction above. Choose it for your next moon.'
+        : 'Select the giant and open Create a moon.';
+    if (mission === 14 && !status.condition && status.giants >= 2)
+      return 'Select each giant in turn and create a moon around it.';
     if (mission === 4) {
       const garden = state.bodies.find((b) => b.id === 1);
       if (!garden || garden.mergers > 0)

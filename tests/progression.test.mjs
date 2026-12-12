@@ -8,17 +8,17 @@ import {
   readProfile,
   writeProfile,
 } from '../web/progression.js';
-test('all ten missions unlock in order with idempotent awards', () => {
+test('all sixteen missions unlock in order with idempotent awards', () => {
   let p = normalizeProfile(null);
-  for (let i = 0; i < 10; i++) {
+  for (let i = 0; i < 16; i++) {
     assert.equal(nextMission(p), i);
     assert.ok(canPlay(p, i));
-    if (i < 9) assert.equal(canPlay(p, i + 1), false);
+    if (i < 15) assert.equal(canPlay(p, i + 1), false);
     p = award(p, i);
     assert.deepEqual(award(p, i), p);
   }
-  assert.equal(p.completed.length, 10);
-  assert.equal(canPlay(p, 10), false);
+  assert.equal(p.completed.length, 16);
+  assert.equal(canPlay(p, 16), false);
 });
 test('corrupt and unavailable storage do not prevent play', () => {
   assert.deepEqual(
@@ -65,4 +65,19 @@ test('corrupt completion gaps retain only a valid campaign prefix', () => {
     assert.deepEqual(normalizeProfile({ version: 1, completed: input }).completed, expected);
   }
   assert.deepEqual(readProfile({ getItem: () => ' '.repeat(4097) }).completed, []);
+});
+test('legacy finishers continue at Twin gardens and retain all medals on replay and import', () => {
+  let profile = normalizeProfile({
+    version: 1,
+    completed: Array.from({ length: 10 }, (_, i) => i),
+  });
+  assert.equal(nextMission(profile), 10);
+  for (const i of [4, 6, 7, 8, 10, 11, 12, 13, 14, 15])
+    profile = award(profile, i, ['economy', 'restraint']);
+  assert.equal(profile.mastery.length, 20);
+  assert.deepEqual(award(profile, 15, ['economy', 'restraint']), profile);
+  assert.deepEqual(
+    normalizeProfile({ ...profile, mastery: [...profile.mastery, ...profile.mastery] }),
+    profile,
+  );
 });

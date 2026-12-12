@@ -74,7 +74,7 @@ test(
     await page.keyboard.press('Escape');
     await expect(page.locator('#help-dialog')).toBeHidden();
     await page.locator('#campaign').click();
-    await expect(page.locator('.mission-choice')).toHaveCount(10);
+    await expect(page.locator('.mission-choice')).toHaveCount(16);
     await expect(page.locator('.mission-choice').nth(1)).toBeDisabled();
   },
 );
@@ -203,4 +203,18 @@ test('scene keyboard controls work without repeating placements or stealing fiel
   await expect(page.locator('#play')).toHaveText('Ⅱ Pause');
   await page.keyboard.press('Space');
   await expect(page.locator('#play')).toHaveText('▶ Run');
+});
+
+test('music can be silenced independently and reload never enables audio', async ({ page }) => {
+  await page.locator('#sound').click();
+  await expect(page.locator('#sound')).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('#display').click();
+  await page.locator('#music-volume').fill('0');
+  await expect(page.locator('#music-volume-value')).toHaveText('0%');
+  await expect(page.locator('#sound-volume')).toHaveValue('70');
+  await page.locator('#close-display').click();
+  await page.reload();
+  await expect(page.locator('#play')).toBeEnabled();
+  await expect(page.locator('#sound')).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.locator('#music-volume')).toHaveValue('0');
 });

@@ -111,7 +111,7 @@ proptest! {
     #![proptest_config(ProptestConfig::with_cases(96))]
     #[test]
     fn rejected_commands_leave_the_world_untouched_and_accepted_ones_replay(
-        mission in prop_oneof![Just(None), (0usize..10).prop_map(Some)],
+        mission in prop_oneof![Just(None), (0usize..MISSIONS.len()).prop_map(Some)],
         commands in prop::collection::vec(any_command(), 1..8),
     ) {
         let mut w = World::new(Config { mission, seed: 9, star_mass: 1.0 }).unwrap();

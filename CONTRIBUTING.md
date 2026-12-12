@@ -38,7 +38,7 @@ they are independent; deployment waits for all of them:
 
 1. Rust format, warning-free Clippy, native physics/property/CLI tests in the
    release profile and again in the debug profile (integer overflow and debug
-   assertions armed), 25 campaign fixtures covering a winning and a losing
+   assertions armed), 37 campaign fixtures covering a winning and a losing
    replay for every challenge, and a 120-case seeded outcome sweep.
 2. JavaScript lint and format checks, a locked release WASM build,
    DOM/module/toolchain/style/payload contracts, and Node tests of actual WASM,

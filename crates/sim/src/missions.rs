@@ -1,4 +1,4 @@
-//! The ten-challenge campaign: definitions, unlock rules, budgets and the
+//! The sixteen-challenge campaign: definitions, unlock rules, budgets and the
 //! objective evaluation that decides when a challenge is complete.
 use crate::*;
 
@@ -18,7 +18,7 @@ pub const LAUNCH_SPEED: f64 = 2.2;
 
 /// The first three lessons introduce orbits; the next five form a physical
 /// formation chapter. The final challenges combine the unlocked mechanics.
-pub const MISSIONS: [Mission; 10] = [
+pub const MISSIONS: [Mission; 16] = [
     Mission {
         name: "First light",
         brief: "Keep a planet in a calm orbit for 2 years.",
@@ -154,6 +154,60 @@ pub const MISSIONS: [Mission; 10] = [
         unlock: "Master sculptor",
         launch_speed: LAUNCH_SPEED,
     },
+    Mission {
+        name: "Twin gardens",
+        brief: "Keep two potential gardens inside the green band for 6 years.",
+        hint: "Give each garden its own circular lane. Check both ends of each orbit.",
+        budget: 6.0,
+        hold_years: 6.,
+        unlock: "Fire and frost",
+        launch_speed: LAUNCH_SPEED,
+    },
+    Mission {
+        name: "Fire and frost",
+        brief: "Keep a calm rocky world inside 0.7 AU and two calm ice worlds beyond 3 AU for 8 years.",
+        hint: "The entire orbit must stay on its side of the boundary. Keep the ice worlds apart.",
+        budget: 12.0,
+        hold_years: 8.,
+        unlock: "Trojan lantern",
+        launch_speed: LAUNCH_SPEED,
+    },
+    Mission {
+        name: "Trojan lantern",
+        brief: "Fly beside the existing giant at 3 AU. Stay 50–70° ahead or behind and within 5% of its distance for 12 years.",
+        hint: "Pause before launching. Match the giant’s orbital speed and adjust the starting angle.",
+        budget: 5.0,
+        hold_years: 12.,
+        unlock: "Against the tide",
+        launch_speed: LAUNCH_SPEED,
+    },
+    Mission {
+        name: "Against the tide",
+        brief: "Keep one clockwise moon and one counterclockwise moon around the existing giant for 14 years.",
+        hint: "Select World 1 and reverse the direction of just one moon. Separate their paths.",
+        budget: 2.0,
+        hold_years: 14.,
+        unlock: "Two households",
+        launch_speed: LAUNCH_SPEED,
+    },
+    Mission {
+        name: "Two households",
+        brief: "Give two different calm giants a moon each for 16 years.",
+        hint: "Use lighter giants on well-separated circular paths. Select each host before creating its moon.",
+        budget: 700.0,
+        hold_years: 16.,
+        unlock: "The grand orrery",
+        launch_speed: LAUNCH_SPEED,
+    },
+    Mission {
+        name: "The grand orrery",
+        brief: "Keep two gardens, two distant ice worlds beyond 3 AU and a moon around a calm giant together for 20 years.",
+        hint: "Reserve the middle lane for a light giant and place its moon close. Keep ice orbits entirely beyond 3 AU.",
+        budget: 500.0,
+        hold_years: 20.,
+        unlock: "Keeper of the cosmos",
+        launch_speed: LAUNCH_SPEED,
+    },
 ];
 
 impl World {
@@ -174,13 +228,18 @@ impl World {
         match self.config.mission {
             Some(3..=5) => kind == Kind::Dust,
             Some(6) => matches!(kind, Kind::Rocky | Kind::Ice),
-            Some(7) => false,
-            Some(8 | 9) | None => kind != Kind::Star,
+            Some(7 | 13) => false,
+            Some(8 | 9 | 14 | 15) | None => kind != Kind::Star,
             Some(m) => kind == Kind::Rocky || (m >= 1 && kind == Kind::Ice),
         }
     }
     pub fn status(&self) -> Status {
         let zone = self.zone();
+        let mut hot = 0;
+        let mut cold = 0;
+        let mut directions = [0; 2];
+        let mut families = std::collections::BTreeSet::new();
+        let mut companions = 0;
         let mut s = Status {
             collisions: self.collisions,
             grazes: self.grazes,
@@ -221,7 +280,43 @@ impl World {
             let o = Self::orbit_in_zone(body, &self.bodies[0], zone);
             if self.moon_orbit(body).is_some() {
                 s.moons += 1;
+                if matches!(self.config.mission, Some(13..=15)) {
+                    if let Some(host) = self.bodies.iter().find(|h| Some(h.id) == body.parent) {
+                        if host.id == 1 && host.kind == Kind::Giant {
+                            let spin = body.pos.minus(host.pos).cross(body.vel.minus(host.vel));
+                            directions[usize::from(spin < 0.)] += 1;
+                        }
+                        if host.kind == Kind::Giant
+                            && host.parent.is_none()
+                            && self.orbit(host).calm
+                        {
+                            families.insert(host.id);
+                        }
+                    }
+                }
                 continue;
+            }
+            if o.calm {
+                hot += usize::from(body.kind == Kind::Rocky && o.apoapsis < 0.7);
+                cold += usize::from(body.kind == Kind::Ice && o.periapsis > 3.);
+                if self.config.mission == Some(12) && matches!(body.kind, Kind::Rocky | Kind::Ice) {
+                    if let Some(g) = self
+                        .bodies
+                        .iter()
+                        .find(|b| b.id == 1 && b.kind == Kind::Giant && self.orbit(b).calm)
+                    {
+                        let a = g.pos.minus(self.bodies[0].pos);
+                        let b = body.pos.minus(self.bodies[0].pos);
+                        let ratio = b.norm() / a.norm();
+                        let cosine = (a.x * b.x + a.y * b.y) / (a.norm() * b.norm());
+                        if (0.95..=1.05).contains(&ratio)
+                            && (libm::cos(70_f64.to_radians())..=libm::cos(50_f64.to_radians()))
+                                .contains(&cosine)
+                        {
+                            companions += 1;
+                        }
+                    }
+                }
             }
             s.grown += usize::from(body.mergers > 0 && o.calm);
             s.formed += usize::from(body.debris_origin && body.kind != Kind::Dust && o.calm);
@@ -299,7 +394,29 @@ impl World {
                     ],
                     0 => [goal("Calm worlds", s.calm, 1), None, None],
                     1 => [goal("Potential gardens", s.habitable, 1), None, None],
-                    _ => [None; 3],
+                    10 => [goal("Potential gardens", s.habitable, 2), None, None],
+                    11 => [
+                        goal("Calm rock inside 0.7 AU", hot, 1),
+                        goal("Calm ice beyond 3 AU", cold, 2),
+                        None,
+                    ],
+                    12 => [goal("Companions in formation", companions, 1), None, None],
+                    13 => [
+                        goal("Counterclockwise moons", directions[0], 1),
+                        goal("Clockwise moons", directions[1], 1),
+                        None,
+                    ],
+                    14 => [
+                        goal("Calm giants with moons", families.len(), 2),
+                        None,
+                        None,
+                    ],
+                    15 => [
+                        goal("Potential gardens", s.habitable, 2),
+                        goal("Calm ice beyond 3 AU", cold, 2),
+                        goal("Calm giants with moons", families.len(), 1),
+                    ],
+                    _ => unreachable!("validated mission"),
                 };
             }
             s.condition = s.objectives.iter().flatten().all(|g| g.current >= g.target);

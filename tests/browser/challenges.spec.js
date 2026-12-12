@@ -70,3 +70,38 @@ test('trying a lesson preserves the current run and starts the selected setup at
   await page.locator('#notebook').click();
   await expect(page.locator('.notebook-entry')).toContainText('Original');
 });
+
+test('a returning sculptor earns both Twin gardens medals and continues after reload', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const key = 'celestial-sculptor.profile.v1';
+    if (!localStorage.getItem(key))
+      localStorage.setItem(
+        key,
+        JSON.stringify({ version: 1, completed: Array.from({ length: 10 }, (_, i) => i) }),
+      );
+  });
+  await page.goto('./');
+  await expect(page.locator('#mission-name')).toHaveText('Twin gardens');
+  await page.locator('#campaign').click();
+  await expect(page.locator('#campaign-rank')).toContainText('Master sculptor');
+  await expect(page.locator('[aria-current=step]')).toContainText('Twin gardens');
+  await page.keyboard.press('Escape');
+  for (const radius of ['1', '1.4']) {
+    await page.locator('#radius').fill(radius);
+    await page.locator('#launch').click();
+  }
+  await expect(page.locator('#planet-count')).toHaveText('2');
+  await page.locator('#time-speed').selectOption('16');
+  await page.locator('#play').click();
+  await expect(page.locator('#collection')).toContainText('2 mastery medals', { timeout: 15000 });
+  await page.locator('#next-mission').click();
+  await expect(page.locator('#mission-name')).toHaveText('Fire and frost');
+  await page.reload();
+  await expect(page.locator('#collection')).toContainText('11 / 16 discoveries');
+  await page.locator('#campaign').click();
+  await expect(page.locator('.mission-choice').nth(10)).toContainText('Economy · Restraint');
+  await expect(page.locator('.mission-choice').nth(11)).toBeEnabled();
+  await expect(page.locator('.mission-choice').nth(12)).toBeDisabled();
+});

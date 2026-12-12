@@ -1,6 +1,36 @@
 import { series, chartGeometry, drawChart } from './observatory.js';
 import { quantity } from './readings.js';
 export const HINTS = {
+  10: [
+    'Each garden needs its whole orbit inside the green band.',
+    'Stay near circular speed. Two light worlds disturb each other less.',
+    'At one solar mass, try 1 and 1.4 AU. Use one Earth mass each for Economy.',
+  ],
+  11: [
+    'The inner rock must stay below 0.7 AU even at its farthest point.',
+    'Ice worlds count only if their closest approach stays beyond 3 AU.',
+    'Try a rock at 0.55 AU and ice at 3.5 and 5 AU, all at circular speed.',
+  ],
+  12: [
+    'The star, giant and companion should make a nearly equilateral triangle.',
+    'Match the giant’s distance and orbital direction. A small mismatch causes steady drift.',
+    'From a fresh start, open Mass & launch angle. Try 3 AU, 100% speed and 60° or 300°.',
+  ],
+  13: [
+    'Select World 1. Both moons must remain bound to this giant.',
+    'Choose opposite orbital directions in the moon controls. Changing spin will not change the orbit.',
+    'Try two 0.01 Earth moons at 0.035 and 0.065 AU. Reverse the outer one.',
+  ],
+  14: [
+    'Two moons on the same host count as one household.',
+    'Smaller giants disturb each other less. Check the safe moon distance for each.',
+    'Try 100 Earth masses per giant at 2.5 and 5 AU. Add a light moon to each.',
+  ],
+  15: [
+    'Plan six launches. Leave a clear lane between the gardens and the ice worlds.',
+    'The giant needs a moon and a calm orbit. Each ice orbit must stay entirely beyond 3 AU.',
+    'At one solar mass try gardens at 1 and 1.4 AU, a 100 Earth giant at 2.3 AU with a moon, then ice at 3.8 and 5.5 AU.',
+  ],
   3: [
     'Fragments only grow when their paths cross. Keep the disk narrow so neighbours meet.',
     'Disorder spreads speeds: a little makes encounters, too much scatters survivors onto eccentric orbits that never count as calm.',

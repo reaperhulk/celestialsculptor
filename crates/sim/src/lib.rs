@@ -179,7 +179,7 @@ pub struct Body {
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 pub struct Config {
     pub seed: u32,
-    /// None is unrestricted sandbox; Some(0..9) selects a challenge.
+    /// None is unrestricted sandbox; Some(0..=15) selects a challenge.
     pub mission: Option<usize>,
     pub star_mass: f64,
 }
@@ -553,7 +553,7 @@ impl World {
                 ),
                 Some(5) => world.launch_mass(Kind::Giant, 318.0 * EARTH, 3.0, 0.0, 0.95),
                 Some(6) => world.launch_mass(Kind::Giant, 1000.0 * EARTH, 2.0, 0.0, 1.0),
-                Some(7) => world.launch_mass(Kind::Giant, 318.0 * EARTH, 3.0, 0.0, 1.0),
+                Some(7 | 12 | 13) => world.launch_mass(Kind::Giant, 318.0 * EARTH, 3.0, 0.0, 1.0),
                 _ => {}
             }
             world.spent = 0.0;

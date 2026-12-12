@@ -65,11 +65,11 @@ test('WASM rejects bad commands and imports without damaging the running state',
   assert.throws(() => importReplay(sim, '{"version":999}'));
   assert.throws(() => sim.advance(513));
   assert.equal(sim.snapshot(), before);
-  assert.equal(JSON.parse(missions()).length, 10);
+  assert.equal(JSON.parse(missions()).length, 16);
   // The controls mirror the engine's launch limits rather than restating them.
   assert.deepEqual(
     JSON.parse(missions()).map((m) => m.launch_speed),
-    [2.2, 2.2, 2.2, 2.2, 2.2, 2.2, 1.35, 2.2, 2.2, 2.2],
+    [2.2, 2.2, 2.2, 2.2, 2.2, 2.2, 1.35, ...Array(9).fill(2.2)],
   );
   assert.equal(launch_speed(), 2.2);
   sim.free();

@@ -53,6 +53,12 @@ impl World {
             6 => Some((1., 1)),
             7 => Some((0.05, 2)),
             8 => Some((250., 2)),
+            10 => Some((2.0, 2)),
+            11 => Some((5.0, 3)),
+            12 => Some((1.0, 1)),
+            13 => Some((0.025, 2)),
+            14 => Some((205.0, 4)),
+            15 => Some((110.0, 6)),
             _ => None,
         };
         if let Some((matter, actions)) = limits {

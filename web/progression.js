@@ -1,18 +1,22 @@
+export const MISSION_COUNT = 16;
 export const PROFILE_KEY = 'celestial-sculptor.profile.v1';
 export function normalizeProfile(value) {
   if (value?.version !== 1 || !Array.isArray(value.completed) || value.completed.length > 100)
     return { version: 1, completed: [] };
-  const earned = new Set(value.completed.filter((m) => Number.isInteger(m) && m >= 0 && m < 10)),
+  const earned = new Set(
+      value.completed.filter((m) => Number.isInteger(m) && m >= 0 && m < MISSION_COUNT),
+    ),
     completed = [];
-  for (let mission = 0; mission < 10 && earned.has(mission); mission++) completed.push(mission);
+  for (let mission = 0; mission < MISSION_COUNT && earned.has(mission); mission++)
+    completed.push(mission);
   const mastery =
-    Array.isArray(value.mastery) && value.mastery.length <= 20
+    Array.isArray(value.mastery) && value.mastery.length <= 40
       ? [
           ...new Set(
             value.mastery.filter(
               (code) =>
                 typeof code === 'string' &&
-                /^(4|6|7|8):(economy|restraint)$/.test(code) &&
+                /^(4|6|7|8|1[0-5]):(economy|restraint)$/.test(code) &&
                 completed.includes(Number(code.split(':')[0])),
             ),
           ),
@@ -24,14 +28,16 @@ export function canPlay(profile, mission) {
   return (
     Number.isInteger(mission) &&
     mission >= 0 &&
-    mission < 10 &&
+    mission < MISSION_COUNT &&
     Array.from({ length: mission }, (_, i) => i).every((i) => profile.completed.includes(i))
   );
 }
 export function nextMission(profile) {
   return Math.min(
-    9,
-    Array.from({ length: 10 }, (_, i) => i).find((i) => !profile.completed.includes(i)) ?? 9,
+    MISSION_COUNT - 1,
+    Array.from({ length: MISSION_COUNT }, (_, i) => i).find(
+      (i) => !profile.completed.includes(i),
+    ) ?? MISSION_COUNT - 1,
   );
 }
 export function award(profile, mission, mastery = []) {
