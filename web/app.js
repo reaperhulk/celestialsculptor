@@ -69,6 +69,7 @@ const viewSettings = readViewSettings(
 viewSettings.showFps = fpsFlag(location.search, viewSettings.showFps);
 const sound = new Soundscape();
 sound.setVolume(viewSettings.volume);
+sound.setMusicVolume(viewSettings.musicVolume);
 const eventCursor = new EventCursor();
 let notebookEntries = readNotebook(storage);
 let profile = readProfile(storage),
@@ -441,6 +442,8 @@ function renderState(next, forcePresent = false) {
   if (!next.bodies.some((body) => body.id === selectedBody))
     selectedBody = next.bodies[0]?.id ?? null;
   state = next;
+  sound.playing = next.playing;
+  sound.rich = next.bodies.length >= 5;
   if (changedMission) setMissionUI();
   renderer?.setState(next);
   $('universe').dataset.tick = String(next.tick);
@@ -1155,6 +1158,15 @@ $('sound-volume').oninput = () => {
   viewSettings.volume = Number($('sound-volume').value) / 100;
   sound.setVolume(viewSettings.volume);
   $('sound-volume-value').textContent = $('sound-volume').value + '%';
+  writeViewSettings(storage, viewSettings);
+};
+
+$('music-volume').value = String(Math.round(viewSettings.musicVolume * 100));
+$('music-volume-value').textContent = $('music-volume').value + '%';
+$('music-volume').oninput = () => {
+  viewSettings.musicVolume = Number($('music-volume').value) / 100;
+  sound.setMusicVolume(viewSettings.musicVolume);
+  $('music-volume-value').textContent = $('music-volume').value + '%';
   writeViewSettings(storage, viewSettings);
 };
 

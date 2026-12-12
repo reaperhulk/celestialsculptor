@@ -1,10 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Soundscape } from '../web/audio.js';
+import { Soundscape, score } from '../web/audio.js';
 class Node {
   constructor() {
     this.gain = {
       value: 0,
+      cancelScheduledValues() {},
       setTargetAtTime(value) {
         this.value = value;
       },
@@ -14,6 +15,7 @@ class Node {
     };
     this.frequency = {
       value: 0,
+      cancelScheduledValues() {},
       setTargetAtTime(value) {
         this.value = value;
       },
@@ -82,6 +84,38 @@ test('audio only reports enabled after successful resume and bounds voice resour
     await sound.visibility(false);
     assert.equal(sound.context.state, 'running');
   } finally {
+    globalThis.AudioContext = previous;
+  }
+});
+test('the 128 beat score varies by simulation and rests before repeating', () => {
+  const pass = Array.from({ length: 128 }, (_, beat) => score(beat, true, true));
+  for (const notes of pass)
+    for (const [pitch, start, voice, length] of notes) {
+      assert.ok(pitch >= 36 && pitch <= 90 && start >= 0 && start < 0.8);
+      assert.ok(voice.music && length > (voice.attack ?? 0.012));
+    }
+  assert.notDeepEqual(pass[0], pass[32]);
+  assert.ok(pass[2].length > pass[98].length);
+  assert.ok(pass[1].length > score(1, false, false).length);
+});
+test('the score has an independent mixer and skips missed beats', async () => {
+  const previous = globalThis.AudioContext;
+  globalThis.AudioContext = Context;
+  const sound = new Soundscape();
+  try {
+    await sound.toggle();
+    sound.setMusicVolume(0);
+    assert.equal(sound.music.gain.value, 0);
+    sound.schedule();
+    sound.context.currentTime = 101;
+    sound.schedule();
+    assert.equal(sound.beat, 2);
+    assert.equal(sound.voices, 3);
+    assert.ok(sound.musicVoices > 0);
+    sound.event('complete');
+    assert.equal(sound.music.gain.value, 0);
+  } finally {
+    if (sound.enabled) await sound.toggle();
     globalThis.AudioContext = previous;
   }
 });

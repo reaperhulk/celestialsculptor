@@ -75,3 +75,28 @@
 73. Give bass swells a slower onset
 74. Release each voice to silence before stopping
 75. Spread alternating notes gently across headphones
+76. Replace the constant drone with a dedicated score channel
+77. Reserve independent polyphony for music
+78. Anchor the score to the audio clock at 75 BPM
+79. Preserve musical position across mute and resume
+80. Pause score scheduling when the page is hidden
+81. Introduce a rising A minor ninth motif
+82. Answer it over an F major seventh
+83. Lift the register with a C major ninth
+84. Suspend the fourth over G
+85. Recast the theme over D minor
+86. Descend through an F added ninth
+87. Delay resolution on E minor seventh
+88. Lead back to A through an open G sixth
+89. Fade in a sustained lower harmony
+90. Float the upper harmony behind the downbeat
+91. Open the pad into a wide stereo image
+92. Play a glassy melody with a breath on beat two
+93. Syncopate the last bell of each measure
+94. Reverse the melodic contour on the second pass
+95. Leave space between phrases on the fourth pass
+96. Introduce a muted plucked ostinato while running
+97. Add answering harmonics in systems with five or more bodies
+98. Accent the third pass with an octave bass pickup
+99. Duck the music during the completion fanfare
+100. Allow independent music fades and muting

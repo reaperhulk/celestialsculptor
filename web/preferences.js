@@ -7,6 +7,7 @@ const defaults = {
   reduceMotion: false,
   maxDpr: 2,
   volume: 0.7,
+  musicVolume: 0.6,
 };
 export function readViewSettings(storage, reducedMotion = false) {
   const settings = { ...defaults, reduceMotion: reducedMotion, reduceMotionPinned: false };
@@ -21,6 +22,8 @@ export function readViewSettings(storage, reducedMotion = false) {
     settings.reduceMotionPinned = typeof value.reduceMotion === 'boolean';
     if (Number.isFinite(value.volume) && value.volume >= 0 && value.volume <= 1)
       settings.volume = value.volume;
+    if (Number.isFinite(value.musicVolume) && value.musicVolume >= 0 && value.musicVolume <= 1)
+      settings.musicVolume = value.musicVolume;
     if ([1, 2].includes(value.maxDpr)) settings.maxDpr = value.maxDpr;
   } catch {
     /* Device settings are optional. */
