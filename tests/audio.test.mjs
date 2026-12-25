@@ -206,6 +206,8 @@ test('wind and surf start once, ease between levels and leave nothing behind', a
     const made = sound.context.made.length;
     sound.ambience({ wind: 1, sea: 0 });
     sound.ambience({ wind: 0.2, sea: 1 });
+    sound.ambience({ wind: 0.1, sea: 0, rumble: 1 });
+    sound.ambience({ wind: 0.1, sea: 0, hiss: 1 });
     assert.equal(sound.context.made.length, made, 'one set of nodes for the whole visit');
     const { source, nodes } = sound.weather;
     assert.equal(nodes.length, made - before);

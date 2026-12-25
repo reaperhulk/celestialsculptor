@@ -220,8 +220,9 @@ export class Soundscape {
       this.voices--;
     };
   }
-  // What the air sounds like to someone standing in it: wind, and surf where there is
-  // water. Levels ease from 0 to 1; null lets it fade away.
+  // What the air sounds like to someone standing in it: wind, surf where there is
+  // water, and on a moon its giant squeezes the rumble of volcanoes or the hiss of fountains,
+  // felt through the ground. Levels ease from 0 to 1; null lets it fade away.
   ambience(levels) {
     if (!this.enabled || this.context?.state !== 'running') return;
     const ctx = this.context,
@@ -281,15 +282,19 @@ export class Soundscape {
         source,
         wind: branch('bandpass', 420, 0.9, 0.07, 180, 0.35),
         sea: branch('lowpass', 620, 0.3, 0.13, 260, 0.48),
+        rumble: branch('lowpass', 85, 0.8, 0.19, 35, 0.6),
+        hiss: branch('bandpass', 2400, 0.7, 0.11, 700, 0.5),
       };
       source.start(now);
     }
-    const { wind, sea, nodes, source } = this.weather,
-      key = `${levels?.wind} ${levels?.sea}`;
+    const { wind, sea, rumble, hiss, nodes, source } = this.weather,
+      key = `${levels?.wind} ${levels?.sea} ${levels?.rumble} ${levels?.hiss}`;
     if (key === this.weather.key) return;
     this.weather.key = key;
     wind.setTargetAtTime(0.27 * (levels?.wind || 0), now, 0.8);
     sea.setTargetAtTime(0.26 * (levels?.sea || 0), now, 0.8);
+    rumble.setTargetAtTime(0.75 * (levels?.rumble || 0), now, 0.8);
+    hiss.setTargetAtTime(0.05 * (levels?.hiss || 0), now, 0.8);
     if (levels) return;
     this.weather = null;
     for (const node of nodes) node.stop?.(now + 5);

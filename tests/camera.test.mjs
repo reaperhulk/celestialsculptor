@@ -6,6 +6,7 @@ import {
   panCenter,
   pinchCamera,
   MIN_ZOOM,
+  closest,
   MAX_ZOOM,
 } from '../web/camera.js';
 import { FrameMeter, fpsFlag, simulationPace } from '../web/performance.js';
@@ -74,7 +75,7 @@ test('local scene context counts the current moon family and hides absent stella
     ],
     status: { zone_inner: 0.9, zone_outer: 1.4 },
   };
-  assert.equal(sceneContext(state, { x: 3, y: 0 }, 0.1, 390, 400, 1, 2), 'World 1 · 1 bound moon');
+  assert.equal(sceneContext(state, { x: 3, y: 0 }, 0.1, 390, 400, 1, 2), 'World 1 · 1 moon');
   assert.equal(sceneContext(state, { x: 8, y: 0 }, 0.1, 390, 400, 1, null), 'System view');
   assert.equal(
     sceneContext(state, { x: 0, y: 0 }, 2, 390, 400, 1, null),
@@ -96,4 +97,13 @@ test('physics pace distinguishes slow integration, catch-up and pause', () => {
   assert.equal(simulationPace(100, 1, false).throughputRatio, null);
   assert.equal(simulationPace(NaN, 1).achievedSpeed, 0);
   assert.equal(simulationPace(100, 0).throughputRatio, null);
+});
+
+test('no globe swallows the whole view', () => {
+  const star = { radius: 0.045, pos: { x: 0, y: 0 } },
+    moon = { radius: 0.001, pos: { x: 1, y: 0 } };
+  assert.ok(Math.abs(closest([star, moon], { x: 0, y: 0 }) - 0.05) < 1e-9);
+  assert.ok(closest([star, moon], { x: 0.04, y: 0 }) < 0.02, 'looking past the edge is allowed');
+  assert.equal(closest([star, moon], { x: 0.05, y: 0 }), MIN_ZOOM);
+  assert.equal(closest([star, moon], { x: 1, y: 0 }), MIN_ZOOM);
 });

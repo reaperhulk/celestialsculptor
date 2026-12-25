@@ -614,6 +614,23 @@
     "focus": 1
   },
   {
+    "id": "fire-and-water",
+    "name": "Fire and water",
+    "description": "A giant kneads two moons on stretched paths until one runs with lava and the other sprays its sea into space. Stand on either.",
+    "version": 7,
+    "seed": 1610,
+    "focus": 2,
+    "zoom": 0.02,
+    "speed": 0.0625,
+    "config": { "seed": 1610, "mission": null, "star_mass": 1 },
+    "commands": [
+      { "type": "launch_mass", "kind": "giant", "mass": 318, "radius": 2.8, "angle": 0.9, "speed": 1 },
+      { "type": "launch_moon", "parent": 1, "kind": "rocky", "mass": 0.1, "distance": 0.028, "angle": 2, "speed": 0.93 },
+      { "type": "launch_moon", "parent": 1, "kind": "ice", "mass": 0.1, "distance": 0.062, "angle": 5, "speed": 0.88 },
+      { "type": "launch", "kind": "rocky", "radius": 1, "angle": 3.6, "speed": 1 }
+    ]
+  },
+  {
     "id": "resonant-pair",
     "name": "Two worlds, one rhythm",
     "description": "Two giants exchange angular momentum near 2:1. Run for 20 years and watch the resonant angle librate.",
@@ -681,7 +698,7 @@
   {
     "id": "resonant-moons",
     "name": "Clockwork moons",
-    "description": "Two moons share a 2:1 rhythm around their giant. Run for four years, then compare their bounded resonant angle in Orbital resonances.",
+    "description": "Two moons share a 2:1 rhythm around their giant. The inner one erupts as it goes. Run for four years, then compare their bounded resonant angle in Orbital resonances.",
     "version": 7,
     "focus": 1,
     "speed": 4,

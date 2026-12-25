@@ -2983,3 +2983,22 @@ pole. Both can be seen from space, from the ground and in the body panel, and ma
 guide entry. A moon can be made of rock or ice, and the view zooms in four times closer. Ring
 edges no longer use derivatives, which are undefined beside a horizon.
 Validation: node tests for the squeeze and the entry; looked at both moons from above and below.
+
+### 257 — A star up close
+Review needs: zooming in on the star ended in a blank, bright screen with unreadable buttons, and
+on the way there its surface was a grid of square blocks.
+Implemented: up close a star simmers with bright grains and darker lanes, carries a few spots on
+either side of its equator and wears a fringe of flame. The view stops when a globe in the middle
+of it fills most of the height, whatever its size, so a small moon can still be seen from close
+by. Beaches are finer up close, a planet without moons says so in words, and "Stand on The Moon"
+is written as anyone would say it. Standing on an erupting moon has a sound: a rumble through
+rock, or the hiss of water.
+Validation: node tests for the closest view; looked at every kind of star and all of home.
+
+### 258 — Io and Enceladus, ready made
+Review needs: an erupting moon takes a giant, a moon and the right speed, hidden in a closed
+section. Few players would come upon one.
+Implemented: a starting point that opens beside a volcanic moon as it swings around its giant,
+with an icy one farther out. Clockwork moons says that its inner moon erupts, which it now does.
+Validation: a Rust test holds both moons on their stretched paths for forty years; played from
+orbit and from the ground.

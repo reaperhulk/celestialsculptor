@@ -27,6 +27,9 @@ export const redness = (age) =>
     : age?.stage === 'shedding'
       ? 1 - age.progress
       : 0;
+// How much of it is only an ember: 0 while it burns, 1 once a white dwarf or pulsar is left.
+export const burntOut = (age) =>
+  age?.stage === 'shedding' ? age.progress : ['dwarf', 'pulsar'].includes(age?.stage) ? 1 : 0;
 export const isHole = (state) => state?.star_age?.stage === 'hole';
 export const isPulsar = (state) => state?.star_age?.stage === 'pulsar';
 // Neither gives any warmth.

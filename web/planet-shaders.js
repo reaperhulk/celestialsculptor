@@ -117,7 +117,34 @@ void main(){
   }
  if(v_kind.x<-.5)glow=.62*exp(-max(0.,r-.3)*6.5);
  glow*=.68+noise(vec3(uv/max(r,.001)*12.,u_time*.08))*(v_kind.x<-.5?.35:1.);
- col+=.14*(noise(vec3(uv*83.,u_time*.23))-.5)*smoothstep(60.,210.,v_pixels);
+ float near=smoothstep(110.,260.,v_pixels);
+ col+=.14*(noise(vec3(uv*83.,u_time*.23))-.5)*smoothstep(60.,110.,v_pixels)*(1.-near);
+ // Up close an ordinary star is a globe that simmers: bright grains with darker lanes
+ // between them, a few spots near its middle, and flames that lean out from the edge.
+ if(v_kind.x>-.5&&near>0.){
+  // Everything cooler than the grains is redder on most stars, and a deeper blue on a blue one.
+  float quiet=near*(1.-v_style.z)*(1.-v_life),blue=smoothstep(-.05,.1,v_color.b-v_color.r);
+  float edge=1.-smoothstep(.318,.324,r);
+  if(r<.325){
+   vec2 xy=uv/.325;vec3 n=vec3(xy.x,-xy.y,sqrt(max(0.,1.-dot(xy,xy)))),q=n;float a=u_time*.015;
+   q.xz=mat2(cos(a),-sin(a),sin(a),cos(a))*q.xz;
+   float boil=u_time*.09,grains=noise(q*34.+vec3(0.,boil,fbm(q*9.)*3.))*.6+noise(q*71.-boil)*.4,broad=fbm(q*4.5+vec3(boil*.12));
+   // Spots keep to two bands on either side of the equator, dark at heart with a paler rim.
+   float belt=exp(-pow((abs(q.y)-.32)/.17,2.)),spot=noise(q*vec3(7.5,11.,7.5)+4.+v_style.x*31.)*belt+.13*(grains-.5);
+   float shade=smoothstep(.66,.74,spot)*.5+smoothstep(.75,.80,spot)*.38;
+   vec3 bright=mix(v_color,vec3(1.),.72)*1.12,lane=mix(v_color,vec3(1.),.12)*mix(vec3(1.05,.92,.78),vec3(.74,.88,1.04),blue);
+   vec3 skin=mix(lane,bright,smoothstep(.15,.72,grains*.7+broad*.42));
+   skin*=1.-shade*mix(vec3(.55,.72,.85),vec3(.88,.76,.52),blue);
+   skin=mix(v_color*mix(vec3(1.,.62,.36),vec3(.50,.72,1.05),blue),skin,pow(max(0.,n.z),.42));
+   col=mix(col,skin,quiet*edge);core=mix(core,1.,quiet*edge);
+  }
+  if(r>.316&&r<.46){
+   float way=atan(uv.y,uv.x),h=(r-.32)/.1;
+   float tongue=noise(vec3(cos(way)*4.,sin(way)*4.,u_time*.04))*(.35+.65*noise(vec3(uv*46.*(1.+.2*h),h*1.2-u_time*.16)));
+   float flame=(smoothstep(.40,.72,tongue)*exp(-max(0.,h)*3.4)+.5*exp(-max(0.,h)*26.))*quiet*(1.-edge);
+   col=mix(col,v_color*mix(vec3(1.08,.56,.32),vec3(.52,.74,1.1),blue),min(1.,flame*1.4));glow+=flame*.7;
+  }
+ }
   // Up close a companion is a globe of banded, simmering cloud.
   if(v_kind.x<-.5&&v_pixels>70.&&r<.36){
    vec2 xy=uv/.33;vec3 n=vec3(xy.x,-xy.y,sqrt(max(0.,1.-dot(xy,xy))));float rot=v_style.w+u_time*.02;
@@ -206,7 +233,7 @@ void main(){
   float ocean=(1.-smoothstep(shore-.05,shore,terrain))*v_style.z;
   surface=mix(rock,mix(vec3(.018,.10,.20),vec3(.04,.46,.48),smoothstep(.31,.49,terrain)),ocean);
   surface=mix(surface,vec3(.19,.38,.20),smoothstep(.48,.56,terrain)*(1.-smoothstep(.62+.05*green,.72+.08*green,terrain))*v_style.z*green);
-  surface=mix(surface,vec3(.83,.68,.41),v_style.z*.6*(1.-smoothstep(.002,.016,abs(terrain-shore))));
+  surface=mix(surface,vec3(.83,.68,.41),v_style.z*mix(.6,.4,smoothstep(120.,300.,v_pixels))*(1.-smoothstep(.002,mix(.016,.010,smoothstep(120.,300.,v_pixels)),abs(terrain-shore))));
   float frost=max(smoothstep(mix(.70,.93,grain),.98,abs(n.y)+.21*(terrain-.5))*(1.+min(0.,v_style.y)),smoothstep(.52,.76,terrain)*max(0.,v_style.y));
   surface=mix(surface,mix(v_kind.x<1.5?vec3(.41,.68,.76):frozen*.9+.05,vec3(.92,.97,1.),terrain),frost);
   vec3 drift=p*vec3(5.,8.,5.)+vec3(0.,u_time*.012,0.);drift+=1.1*(noise(p*4.)-.5);

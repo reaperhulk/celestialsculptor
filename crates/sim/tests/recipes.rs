@@ -3,7 +3,7 @@ use celestial_sim::*;
 fn sandbox_recipes_exhibit_their_advertised_outcomes() {
     let recipes: Vec<serde_json::Value> =
         serde_json::from_str(include_str!("../../../web/recipes.json")).unwrap();
-    assert_eq!(recipes.len(), 17);
+    assert_eq!(recipes.len(), 18);
     for recipe in recipes {
         let config: Config = serde_json::from_value(recipe["config"].clone()).unwrap();
         assert_eq!(config.mission, None);
@@ -26,7 +26,8 @@ fn sandbox_recipes_exhibit_their_advertised_outcomes() {
                 512 * 19
             } else if recipe["id"] == "resonance-capture" {
                 512 * 80
-            } else if recipe["id"] == "resonant-moons" {
+            } else if ["resonant-moons", "fire-and-water"].contains(&recipe["id"].as_str().unwrap())
+            {
                 512 * 40
             } else if recipe["id"] == "resonant-pair" {
                 512 * 30
@@ -88,6 +89,14 @@ fn sandbox_recipes_exhibit_their_advertised_outcomes() {
             "opposing-worlds" => assert!(w.disruptions > 0 && w.absorbed > 0),
             "glancing-worlds" => assert!(w.grazes > 0),
             "moon-family" => assert!(w.status().moons >= 2),
+            "fire-and-water" => {
+                // Both moons keep their stretched paths, which is what keeps them hot.
+                assert_eq!(w.status().moons, 2);
+                assert!(w.status().habitable >= 1);
+                for moon in w.bodies.iter().filter(|b| b.parent == Some(1)) {
+                    assert!(w.moon_orbit(moon).unwrap().eccentricity > 0.05);
+                }
+            }
             "resonant-moons" => {
                 assert_eq!(w.status().moons, 2);
                 assert!(w

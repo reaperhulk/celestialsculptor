@@ -553,7 +553,7 @@ function inspect() {
   // The way down to a chosen world takes the place of the general hint.
   $('scene-stand').hidden = !ground;
   $('scene-hint').hidden = Boolean(ground) && renderer?.inputMode !== 'place';
-  if (ground) $('scene-stand').textContent = `Stand on ${label(body.id)}`;
+  if (ground) $('scene-stand').textContent = `Stand on ${label(body.id).replace(/^The /, 'the ')}`;
   $('follow-body').disabled = !body;
   $('show-orbit').disabled = !body || body.id === 0;
   $('nudge-controls').hidden = !body || body.id === 0 || !state?.burns_available;

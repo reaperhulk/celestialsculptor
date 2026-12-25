@@ -3,6 +3,18 @@ import { label } from './names.js';
 export const MIN_ZOOM = 0.003,
   MAX_ZOOM = 20;
 export const clampZoom = (value) => Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, value));
+// As close as the middle of the view may come: a globe there fills nine tenths of the
+// height and no more, or a star would leave nothing on screen but white.
+export function closest(bodies, center, at = (body) => body.pos) {
+  let zoom = MIN_ZOOM;
+  for (const body of bodies) {
+    if (!(body.radius / 0.9 > zoom)) continue;
+    const p = at(body),
+      aside = Math.hypot(p.x - center.x, p.y - center.y) / body.radius;
+    if (aside < 1) zoom = Math.max(zoom, (body.radius / 0.9) * (1 - aside * aside));
+  }
+  return zoom;
+}
 export function worldAt(pixel, width, height, center, zoom, tilt) {
   return {
     x: center.x + ((pixel.x - width / 2) * 2 * zoom) / height,
@@ -41,7 +53,7 @@ export function sceneContext(state, center, zoom, width, height, tilt, follow) {
     host = zoom < 0.5 ? (tracked?.parent ?? tracked?.id) : null;
   if (host) {
     const count = state.bodies.filter((b) => b.parent === host).length;
-    return `${label(host)} · ${count} bound moon${count === 1 ? '' : 's'}`;
+    return `${label(host)} · ${count || 'no'} moon${count === 1 ? '' : 's'}`;
   }
   const star = state.bodies[0],
     hx = (zoom * width) / Math.max(1, height),

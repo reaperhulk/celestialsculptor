@@ -8,6 +8,7 @@ import {
   isHole,
   isPulsar,
   redness,
+  burntOut,
   shell,
 } from './old-star.js';
 import { primary, project, unproject } from './geometry.js';
@@ -24,7 +25,7 @@ import {
   lineFragment,
 } from './sky-shaders.js';
 import { squeeze } from './tides.js';
-import { clampZoom, sceneContext } from './camera.js';
+import { clampZoom, closest, sceneContext } from './camera.js';
 import { FrameQueue } from './cadence.js';
 import { interpolationAlpha, sampleBody, MotionSamples, orbitCoordinate } from './motion.js';
 import {
@@ -507,6 +508,11 @@ export class Renderer {
         this.center.y = p.y;
       }
     }
+    if (this.zoom < 0.2 && !this.director && this.state)
+      this.zoom = Math.max(
+        this.zoom,
+        closest(this.state.bodies, this.center, (b) => this.displayPositions.get(b.id) || b.pos),
+      );
   }
   // Four arcs around the world being defended: green in peace, red and restless in danger.
   drawWard(lines, r, time) {
@@ -1215,7 +1221,7 @@ export class Renderer {
         light,
         heats.get(b.id) || -squeeze(this.state, b, this.moonOrbitById.get(b.id)),
         this.secondLight(b, position, companions),
-        this.living(b.id, time),
+        b.id === 0 ? burntOut(this.state.star_age) : this.living(b.id, time),
         (this.ringById.get(b.id) || 0) * this.bodyScale.rings(b.id),
         size > 40 && b.id !== 0 ? this.shadowOn(b, families, star) : undefined,
       );

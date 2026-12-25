@@ -509,8 +509,15 @@ export class Ground {
   }
   // Names beside the largest worlds in view, and a caption for where this is.
   write(state, body) {
-    const { air, life } = this.land;
-    this.app.sound.ambience({ wind: air, sea: life > 0.35 ? 1 : 0 });
+    const { air, life, jets = 0, icy } = this.land,
+      // In steps, so the levels are only touched when something changes.
+      loud = Math.round(jets * 5) / 5;
+    this.app.sound.ambience({
+      wind: air,
+      sea: life > 0.35 ? 1 : 0,
+      rumble: icy ? 0 : loud,
+      hiss: icy ? loud : 0,
+    });
     if (body) {
       const text = `${label(this.id)} · ${describe(body, state)} · ${hourName(this.hour)}`;
       if (text !== this.caption.textContent) this.caption.textContent = text;
