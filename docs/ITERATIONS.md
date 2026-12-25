@@ -2980,7 +2980,7 @@ front of a ringed neighbor.
 Implemented: a moon on a stretched path close to a gas giant is squeezed and erupts, like Io and
 Enceladus. Rock throws up glowing umbrellas and turns yellow; ice sprays fountains from its south
 pole. Both can be seen from space, from the ground and in the body panel, and make a new field
-guide entry. A moon can be made of rock or ice, and the view zooms in four times closer. Ring
+guide entry. A moon can be made of rock or ice, chosen under its speed and phase, and the view zooms in four times closer. Ring
 edges no longer use derivatives, which are undefined beside a horizon.
 Validation: node tests for the squeeze and the entry; looked at both moons from above and below.
 
@@ -3027,3 +3027,10 @@ front of their world, or belong to a moon hidden behind its giant.
 Implemented: such a sky shows only a bright patch where the sun is, and no stars at night. A name
 that would touch a larger world's is left out, as is the name of anything out of sight.
 Validation: a node test; looked at six kinds of ground.
+
+### 262 — A download that never ends
+Review needs: on the build machine the browser download for the tests, half a minute's work,
+stood still for twenty minutes and used up the time for the whole job.
+Implemented: the download gets three minutes and up to three attempts, and what a stuck one leaves
+behind is ended first.
+Validation: a node test with stand-ins that hang, fail, succeed and do not exist.

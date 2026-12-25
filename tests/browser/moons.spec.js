@@ -36,8 +36,8 @@ test('an ice moon on a stretched path around a giant breaks open', async ({ page
   await expect(page.locator('#inspect-body option[value="1"]')).toHaveCount(1);
   await page.locator('#inspect-body').selectOption('1');
   await page.locator('#moon-tools > summary').click();
-  await page.locator('#moon-kind').selectOption('ice');
   await page.locator('.moon-advanced > summary').click();
+  await page.locator('#moon-kind').selectOption('ice');
   await page.locator('#moon-speed').fill('88');
   await page.locator('#add-moon').click();
   await expect(page.locator('#inspect-body option[value="2"]')).toHaveCount(1);
