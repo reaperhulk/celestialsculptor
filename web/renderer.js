@@ -13,6 +13,7 @@ import {
   lineFragment,
 } from './sky-shaders.js';
 import { clampZoom, sceneContext } from './camera.js';
+import { FrameQueue } from './cadence.js';
 import { interpolationAlpha, sampleBody, MotionSamples, orbitCoordinate } from './motion.js';
 import {
   displayDiameter,
@@ -190,6 +191,7 @@ export class Renderer {
   init() {
     const gl = this.gl;
     this.locations = new Map();
+    this.queue = new FrameQueue(gl);
     this.surface = null;
     this.points = this.program(planetVertex, planetFragment);
     this.dust = this.program(planetVertex, dustFragment);
