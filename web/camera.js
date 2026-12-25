@@ -6,7 +6,8 @@ export const clampZoom = (value) => Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, value)
 // As close as the middle of the view may come: a globe there fills nine tenths of the
 // height and no more, or a star would leave nothing on screen but white.
 // A probe is drawn at one size, so there is nothing more to see from nearer.
-const PROBE = 0.03;
+const PROBE = 0.03,
+  SMALL = 0.3 * 3.003e-6;
 export function closest(bodies, center, at = (body) => body.pos) {
   let zoom = MIN_ZOOM;
   for (const body of bodies) {
@@ -57,8 +58,11 @@ export function sceneContext(state, center, zoom, width, height, tilt, follow) {
   if (host && isProbe(host)) return `${label(host)} · on its way`;
   if (host) {
     const count = state.bodies.filter((b) => b.parent === host).length,
+      body = state.bodies.find((b) => b.id === host),
       // What circles another sun is a planet.
-      kept = state.bodies.find((b) => b.id === host)?.kind === 'dwarf' ? 'planet' : 'moon';
+      kept = body?.kind === 'dwarf' ? 'planet' : 'moon';
+    // Nobody expects a moon around a rock or a comet.
+    if (!count && body?.mass <= SMALL) return label(host);
     return `${label(host)} · ${count || 'no'} ${kept}${count === 1 ? '' : 's'}`;
   }
   const star = state.bodies[0],

@@ -160,7 +160,7 @@ void main(){
  }
  if(v_kind.x>3.5){
   vec4 speck=vec4(v_color*(.55+.45*(1.-uv.x)),1.-smoothstep(.42,.67,length(uv*vec2(1.,1.3))));
-  float near=smoothstep(14.,30.,v_pixels);if(near<=0.){outColor=speck;return;}
+  float near=smoothstep(14.,30.,v_pixels),icy=v_style.z;if(near<=0.&&icy<.5){outColor=speck;return;}
   // Up close a fragment is a tumbling, battered rock: no two have the same outline.
   float salt=v_style.x*37.,a=u_time*(.10+.14*fract(salt))+salt;mat2 roll=mat2(cos(a),-sin(a),sin(a),cos(a));
   vec2 q=roll*uv*vec2(1.,1.28),w=q/max(length(q),1e-4);
@@ -171,10 +171,14 @@ void main(){
   n=normalize(n-tilt);n.xy=n.xy*roll;n.y=-n.y;
   float lit=max(0.,dot(n,normalize(v_light)));
   vec3 stone=mix(vec3(.34,.30,.27),vec3(.62,.57,.52),smoothstep(.25,.7,bumps))*mix(vec3(1.),v_color*1.35,.45);
+  stone=mix(stone,mix(vec3(.15,.16,.19),vec3(.72,.86,.94),smoothstep(.42,.62,bumps)),icy);
   stone*=1.+.55*pits;
   vec3 seen=stone*(.09+1.15*lit)*(1.-.72*u_dark)+vec3(1.,.35,.07)*max(0.,v_heat)*.8;
   float edge=max(.01,3./v_pixels),selection=v_kind.y*exp(-pow(abs(r-.91)*90.,2.))*.9;
   vec4 rock=vec4(seen,1.-smoothstep(1.-edge,1.+edge,d));
+  // Gas streams off a comet and lights up around it.
+  float glow=icy*v_life*exp(-max(0.,d-1.)*3.2)*(1.-smoothstep(.8,1.,r));
+  rock=vec4(mix(vec3(.62,.86,1.),rock.rgb+vec3(.12,.20,.24)*glow,rock.a),max(rock.a,glow*.8));
   if(rock.a<selection)rock=vec4(.44,.6,1.,selection);
   outColor=mix(speck,rock,near);return;
  }

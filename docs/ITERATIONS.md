@@ -3034,3 +3034,11 @@ stood still for twenty minutes and used up the time for the whole job.
 Implemented: the download gets three minutes and up to three attempts, and what a stuck one leaves
 behind is ended first.
 Validation: a node test with stand-ins that hang, fail, succeed and do not exist.
+
+### 263 — A mountain of dirty ice
+Review needs: a comet was listed as an ice world, and from close by it was one: a smooth ball with
+strings tied to it. The note that a starting point is ready lay over the first discovery made in it.
+Implemented: a small icy body on a stretched path is called a comet everywhere. It is drawn as a
+tumbling rock of bright ice and dark dust, inside a glow of gas that grows as it nears the star.
+Pressing Run clears the last note, and nobody is told that a rock has no moons.
+Validation: node tests; looked at a comet far out and beside the star.

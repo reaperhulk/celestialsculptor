@@ -1,6 +1,7 @@
 // A name beside the world under the pointer, or beside the selected one.
 import { nearestBody } from './input.js';
 import { worldType } from './appearance.js';
+import { isComet } from './effects.js';
 import { canLive, livingWorld } from './life.js';
 import { isProbe, label } from './names.js';
 
@@ -12,7 +13,9 @@ export function describe(body, state) {
     parts = [
       orbit?.habitable && canLive(state, body.id)
         ? livingWorld(state, body.id)
-        : worldType(body.kind, body.mass),
+        : isComet(body, orbit)
+          ? 'comet'
+          : worldType(body.kind, body.mass),
     ];
   if (orbit && !orbit.bound) parts.push('leaving');
   // What circles another sun is a planet, whatever the books call it.

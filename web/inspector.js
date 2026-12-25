@@ -1,5 +1,6 @@
 import { primary } from './geometry.js';
 import { portrait } from './faces.js';
+import { isComet } from './effects.js';
 import { lifeReading } from './life.js';
 import { isProbe, label } from './names.js';
 import { heatMass, isHole, isPulsar, starName } from './old-star.js';
@@ -10,10 +11,12 @@ import { laneReading, orbitReading, spinReading, quantity } from './readings.js'
 const setText = (node, text) => {
   if (node.textContent !== text) node.textContent = text;
 };
+const pathOf = (state, body) => state.orbits.find(([id]) => id === body.id)?.[1];
 // Its looks. A world in the green band has seas, and one without a star has frozen over.
 function view(state, body) {
-  const orbit = state.orbits.find(([id]) => id === body.id)?.[1];
+  const orbit = pathOf(state, body);
   if (isProbe(body.id) || orbit?.habitable) return '';
+  if (isComet(body, orbit)) return '\nA mountain of dirty ice';
   if (squeeze(state, body) >= ERUPTING)
     return body.kind === 'ice'
       ? `\nIts giant kneads it: water breaks through the ice`
@@ -64,7 +67,7 @@ export class Inspector {
       this.summary,
       body.id === 0
         ? `${starName(state)} · ${quantity(body.mass)} solar mass${quantity(body.mass) === '1' ? '' : 'es'}`
-        : `${label(body.id)}${isProbe(body.id) ? '' : ` · ${worldType(body.kind, body.mass)}`}${body.parent !== null ? ` · Moon of ${label(body.parent)}` : ''}\nMass: ${quantity(body.mass / 3.003e-6)} Earth mass${quantity(body.mass / 3.003e-6) === '1' ? '' : 'es'}${view(state, body)}`,
+        : `${label(body.id)}${isProbe(body.id) ? '' : ` · ${isComet(body, pathOf(state, body)) ? 'comet' : worldType(body.kind, body.mass)}`}${body.parent !== null ? ` · Moon of ${label(body.parent)}` : ''}\nMass: ${quantity(body.mass / 3.003e-6)} Earth mass${quantity(body.mass / 3.003e-6) === '1' ? '' : 'es'}${view(state, body)}`,
     );
     setText(
       this.rotation,

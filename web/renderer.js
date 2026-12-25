@@ -12,7 +12,14 @@ import {
   shell,
 } from './old-star.js';
 import { primary, project, unproject } from './geometry.js';
-import { COMET_LIMIT, cometActivity, cometTail, impactSparks, probeSketch } from './effects.js';
+import {
+  COMET_LIMIT,
+  cometActivity,
+  cometTail,
+  isComet,
+  impactSparks,
+  probeSketch,
+} from './effects.js';
 import { canLive, cueOf, lifeLevel, lifeYears } from './life.js';
 import { VertexStream, PlanetStream, LINE_CAPACITY, POINT_FLOATS } from './vertices.js';
 import { dustFragment, dustVertex, planetVertex, planetFragment } from './planet-shaders.js';
@@ -1209,6 +1216,18 @@ export class Renderer {
         b.id === 0
           ? redness(this.state.star_age)
           : Number((this.orbitById.get(b.id)?.habitable && canLive(this.state, b.id)) || false);
+      // A comet is an icy rock, and its glow grows as it nears the star.
+      const path = this.orbitById.get(b.id),
+        comet = isComet(b, path),
+        boiling = comet
+          ? cometActivity(
+              b,
+              path,
+              Math.hypot(starPosition.x - position.x, starPosition.y - position.y),
+              heat ** 3.5,
+            )
+          : 0;
+      if (comet) style[2] = 1;
       style[3] = position.rotation;
       light[0] = dx / dist;
       light[1] = dy / dist;
@@ -1217,13 +1236,13 @@ export class Renderer {
         position.y,
         size,
         c,
-        KINDS[b.kind],
+        comet ? KINDS.dust : KINDS[b.kind],
         Number(this.selected === b.id && !this.clean),
         style,
         light,
         heats.get(b.id) || -squeeze(this.state, b, this.moonOrbitById.get(b.id)),
         this.secondLight(b, position, companions),
-        b.id === 0 ? burntOut(this.state.star_age) : this.living(b.id, time),
+        b.id === 0 ? burntOut(this.state.star_age) : comet ? boiling : this.living(b.id, time),
         (this.ringById.get(b.id) || 0) * this.bodyScale.rings(b.id),
         size > 40 && b.id !== 0 ? this.shadowOn(b, families, star) : undefined,
       );

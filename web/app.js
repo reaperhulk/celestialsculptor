@@ -48,6 +48,7 @@ import { Forecaster, forecastText, forecastTone, launchCommandFor } from './fore
 import { installCinema } from './cinema.js';
 import { installIdeas } from './ideas.js';
 import { installFieldGuide } from './guide-dialog.js';
+import { isComet } from './effects.js';
 import { installWorldLabel } from './world-label.js';
 import { installChronicle, tell } from './chronicle.js';
 import { installImpactor } from './impactor.js';
@@ -492,6 +493,7 @@ function inspect() {
   const ids = `${state?.config.seed}:${starName(state)}${listed.map((b) => b.id + b.kind[0]).join(',')}`;
   if (ids !== inspectorIds) {
     inspectorIds = ids;
+    const paths = new Map(state?.orbits);
     $('inspect-body').replaceChildren();
     for (const b of listed) {
       const option = document.createElement('option');
@@ -499,7 +501,7 @@ function inspect() {
       option.textContent =
         b.id === 0
           ? starName(state)
-          : `${label(b.id)}${isProbe(b.id) ? '' : ` · ${worldType(b.kind, b.mass)}`}`;
+          : `${label(b.id)}${isProbe(b.id) ? '' : ` · ${isComet(b, paths.get(b.id)) ? 'comet' : worldType(b.kind, b.mass)}`}`;
       $('inspect-body').append(option);
     }
   }
@@ -1396,6 +1398,8 @@ for (const id of ['radius', 'speed'])
     if (id === 'radius') sound.preview($('kind').value, Number($('radius').value));
   };
 $('play').onclick = () => {
+  // What was said before is answered, and the first thing to happen may want its place.
+  $('toast').hidden = true;
   if (restoring && state?.busy) cancelRestore = true;
   return send('play', { value: state?.busy ? false : !playback.playing }).catch((error) =>
     toast(error.message),

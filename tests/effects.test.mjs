@@ -6,6 +6,7 @@ import {
   cometActivity,
   cometTail,
   impactSparks,
+  isComet,
 } from '../web/effects.js';
 import { resultText } from '../web/victory.js';
 
@@ -61,4 +62,15 @@ test('a shared result says what was won and in how long', () => {
     resultText('CONTRACT 8 · The Hidden Garden', assessment, { years: 14.21 }),
     'Celestial Sculptor · CONTRACT 8 · The Hidden Garden · ◆➤ · 14.2 years. Can you do better?',
   );
+});
+
+test('a small icy body on a stretched path is a comet, wherever it is', () => {
+  const mass = 0.1 * 3.003e-6,
+    path = { eccentricity: 0.8 };
+  assert.ok(isComet({ kind: 'ice', parent: null, mass }, path));
+  assert.ok(!isComet({ kind: 'ice', parent: null, mass }, { eccentricity: 0.1 }), 'an ice world');
+  assert.ok(!isComet({ kind: 'ice', parent: null, mass: mass * 20 }, path), 'too large');
+  assert.ok(!isComet({ kind: 'ice', parent: 3, mass }, path), 'a moon');
+  assert.ok(!isComet({ kind: 'rocky', parent: null, mass }, path));
+  assert.ok(!isComet({ kind: 'ice', parent: null, mass }, undefined));
 });

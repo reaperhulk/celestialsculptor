@@ -13,6 +13,12 @@ export function cometActivity(body, orbit, distance, luminosity = 1) {
     t = Math.max(0, Math.min(1, (2.4 - near) / 2));
   return t * t * (3 - 2 * t);
 }
+// A small icy body on such a path is a comet, near the star or far out.
+export const isComet = (body, orbit) =>
+  body.kind === 'ice' &&
+  body.parent == null &&
+  body.mass <= 0.3 * 3.003e-6 &&
+  orbit?.eccentricity > 0.5;
 const DUST = [1, 0.9, 0.72],
   ION = [0.45, 0.72, 1];
 // A straight blue tail blown directly away from the star, and a broader pale one that
