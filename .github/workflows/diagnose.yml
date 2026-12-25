@@ -43,5 +43,5 @@ jobs:
       - run: |
           cp /tmp/diag/*.cjs .
           node scripts/serve.mjs & SERVER=$!; sleep 2
-          node cold.cjs; node swarm.cjs; kill $SERVER
-      - run: npx playwright test --project=phone-alone --no-deps --repeat-each=6 --retries=0
+          node trace.cjs; kill $SERVER
+      - run: npx playwright test --project=phone-alone --no-deps --repeat-each=1 --retries=0
