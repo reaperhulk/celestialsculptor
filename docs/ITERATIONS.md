@@ -2539,3 +2539,53 @@ a busy CI machine it shared four processors with other browsers and timed them i
 Implemented: tests tagged `@alone` belong to a project that starts after every other one
 has finished. The budget is unchanged.
 Validation: a configuration test checks that it runs exactly once and waits for the rest.
+
+### 212 — The world at stake
+Review needs: while the player follows an intruder, nothing on screen marks the world it
+is falling toward, and in a crowded watch that world is easy to lose.
+Implemented: four slow arcs circle the defended world, green while the sky is clear, red
+and pulsing while an impact is on its way. They hold still with reduced motion and stay
+out of cinema view.
+Validation: checked by playing the first years of a watch.
+
+### 213 — The score hears the system
+Review needs: the music repeated every hundred seconds and sounded the same over an empty
+star as over a world full of cities, though life is now the point of a long game.
+Implemented: the theme has an answer, eight new bars that start low and climb home, so the
+score takes twice as long to repeat. Life adds small voices as it advances: birds with the
+forests, a quick lit-window pattern with the cities, one long climbing call with the ships.
+Validation: a test counts that each stage adds notes and that the busiest moment stays
+inside the 22 music voices.
+
+### 214 — A star's last days
+Review needs: the star is the one thing in the sandbox that never changes, and nothing the
+player can do to it is worth watching.
+Implemented: "Let this star grow old". Over twenty years it swells into a red giant that
+swallows near worlds and pushes the green band four times farther out, so ice worlds thaw.
+Over six more it sheds 46% of its mass, which widens every orbit, and glows as a planetary
+nebula. A white dwarf is left with a small warm band close in, where life can begin again.
+The change is a recorded command, so undo, replays, forecasts, branches and the timeline
+all work. Four new field guide entries mark the sights.
+Validation: tests cover what is swallowed, the 1/M widening of slow orbits, the mass,
+momentum and angular momentum ledgers, exact reload mid-shedding in both integrators, and
+life beside the dwarf. Limits: the time scale is compressed a hundred-million-fold, and
+drag inside the envelope, tides and the wind's own push are left out.
+
+### 215 — Moons that can live
+Review needs: a moon's climate was read from its own path around the star. Its motion around
+the planet makes that path look wildly stretched, so no moon of a giant could ever be alive.
+Implemented: a moon now shares the climate of the world it circles. A new starting point,
+"The last days of the Sun", puts an ice moon beside Jupiter that thaws as Mercury is lost.
+Validation: engine tests grow seas on a moon and check both promises of the new starting
+point; the field guide has an entry for it.
+
+### 216 — Exodus
+Review needs: the dying star is a spectacle, but only a spectacle. Burns so far push
+intruders away; none of the missions asks the player to fly a world somewhere.
+Implemented: twelve missions in which a living world must follow the green band outward for
+twenty years while its star swells, past other worlds in the later ones. The goal line says
+how long the world stays warm, or how long life lasts without that. When time is up the
+ships leave, and the card waits for them.
+Validation: engine tests lose all twelve by waiting, win each with at least two different
+timings, earn every medal, and reload one mid-flight. The first was also won in the browser
+by following the goal line alone.

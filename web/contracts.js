@@ -14,8 +14,12 @@ export const watchNumber = (date = new Date()) =>
   WATCH_FIRST -
   2901 +
   Math.floor((Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86_400_000 + 3) / 7);
-// Both kinds put a living world in danger, and share the warnings that go with it.
-export const isDefense = (number) => isRescue(number) || isWatch(number);
+// Exodus: a fixed set where a living world must be carried away from its dying star.
+export const EXODUS_FIRST = 3_000_001;
+export const EXODUS_COUNT = 12;
+export const isExodus = (number) => number >= EXODUS_FIRST && number < EXODUS_FIRST + EXODUS_COUNT;
+// Each of these puts a living world in danger, and they share the tools that go with it.
+export const isDefense = (number) => isRescue(number) || isWatch(number) || isExodus(number);
 const LETTERS = { economy: 'e', restraint: 'r', swift: 's' };
 export const isSandbox = (config) => config?.mission == null && config?.contract == null;
 export const isDaily = (number) => number >= 20_000_101;
@@ -24,6 +28,7 @@ export const dailyNumber = (date = new Date()) =>
 export function contractTitle(number) {
   if (isRescue(number)) return `RESCUE ${number - RESCUE_FIRST + 1} / ${RESCUE_COUNT}`;
   if (isWatch(number)) return 'THE LONG WATCH';
+  if (isExodus(number)) return `EXODUS ${number - EXODUS_FIRST + 1} / ${EXODUS_COUNT}`;
   if (!isDaily(number)) return `CONTRACT ${number}`;
   const date = new Date(
     Math.floor(number / 10_000),
@@ -55,11 +60,18 @@ export function nextRescue(records) {
   while (records?.[number] !== undefined && isRescue(number + 1)) number++;
   return number;
 }
+export function nextExodus(records) {
+  let number = EXODUS_FIRST;
+  while (records?.[number] !== undefined && isExodus(number + 1)) number++;
+  return number;
+}
 export const canContract = (profile, number) =>
   profile.completed.length >= CONTRACT_UNLOCK &&
   (isRescue(number)
     ? number <= nextRescue(profile.contracts)
-    : isDaily(number) || isWatch(number) || number <= nextContract(profile.contracts));
+    : isExodus(number)
+      ? number <= nextExodus(profile.contracts)
+      : isDaily(number) || isWatch(number) || number <= nextContract(profile.contracts));
 export function awardContract(profile, number, codes = []) {
   const records = profile.contracts || {},
     earned = codes.map((code) => LETTERS[code] || '').join('');

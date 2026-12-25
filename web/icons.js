@@ -190,8 +190,16 @@ export function setupIcon({ commands, config }) {
   return { rings, worlds };
 }
 // What a contract asks for, read from its own words.
-export function contractIcon({ brief }, rescue = false) {
-  if (rescue)
+export function contractIcon({ brief }, danger = null) {
+  if (danger === 'exodus')
+    return {
+      band: [17, 22],
+      rings: [circle(12), circle(19.5)],
+      worlds: [sun(9.5), at(12, 215, 1.8, 'dust'), at(19.5, 40, 3.6, 'green')].map((w, i) =>
+        i ? w : [...w.slice(0, 3), 'red'],
+      ),
+    };
+  if (danger)
     return {
       rings: [circle(13), [34, 16, 22, 5, -32]],
       worlds: [sun(4), at(13, 215, 3.6, 'green'), [41, 11, 3, 'red'], [31, 40, 2.2, 'red']],

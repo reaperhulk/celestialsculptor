@@ -187,6 +187,8 @@ impl World {
             || w.resonances.iter().any(|r| !r.valid())
             || w.life.len() > w.bodies.len()
             || w.life.iter().any(|l| !l.valid())
+            || w.aging_since
+                .is_some_and(|t| t > w.tick || !(w.config.is_sandbox() || w.leaving()))
             || w.rng == 0
             || w.work_units > MAX_WORK_UNITS
             || w.held_ticks > w.tick

@@ -65,9 +65,11 @@ precision highp float;
 uniform vec2 u_resolution,u_zone,u_star,u_center;
 uniform float u_zoom,u_tilt,u_time,u_grid,u_dpr,u_starRadius,u_flare;
 uniform vec3 u_starColor;
+uniform vec2 u_shell;
 uniform sampler2D u_sky;
 out vec4 outColor;
 float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float mist(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
 void main(){
  vec2 uv=gl_FragCoord.xy/u_resolution;
  vec2 plane=(uv*2.-1.)*u_zoom*vec2(u_resolution.x/u_resolution.y,1.);
@@ -103,6 +105,17 @@ void main(){
  float near=exp(-max(0.,d-u_starRadius)/(mix(4.+u_starRadius*.42,3.+u_starRadius*.09,resolved))/reach);
  float far=exp(-d/((20.+u_starRadius*1.7)*reach))*rays;
  float wide=exp(-d/((95.+u_starRadius*2.2)*reach));
+ // The layers an old star has shed: a hollow teal shell inside a ragged rose one.
+ if(u_shell.y>0.){
+  vec2 q=(plane-(u_star-u_center)*vec2(1.,u_tilt))/u_shell.x;
+  q=mat2(.86,-.5,.5,.86)*q*vec2(1.,1.22);
+  float wisps=.5*mist(q*5.+3.)+.3*mist(q*13.-u_time*.03)+.2*mist(q*31.);
+  float s=length(q)+(wisps-.5)*.2;
+  float turn=atan(q.y,q.x);
+  float threads=.4+.7*pow(mist(vec2(turn*7.,s*2.5)),2.)+.6*pow(mist(vec2(turn*23.,s*6.)),2.);
+  float teal=exp(-pow((s-.6)/.19,2.))+.2*smoothstep(.75,.0,s),rose=exp(-pow((s-.9)/.12,2.));
+  color+=u_shell.y*(vec3(.05,.34,.33)*teal*(.5+wisps)+vec3(.52,.13,.17)*rose*threads+vec3(.3,.17,.06)*exp(-pow((s-.75)/.09,2.))*wisps);
+ }
  color+=u_starColor*(near*mix(.85,.05,resolved)+far*mix(.46,.16,resolved)+wide*mix(.13,.1,resolved))*(1.+u_flare*1.2)+vec3(1.,.95,.86)*near*near*mix(.55,.1,resolved);
  // Compress highlights so the glow never clips to a flat disk.
  color=1.-exp(-color*1.12);

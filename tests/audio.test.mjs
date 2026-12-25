@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Soundscape, score, starKey } from '../web/audio.js';
+import { SCORE_BEATS, Soundscape, score, starKey } from '../web/audio.js';
 class Node {
   constructor() {
     this.gain = {
@@ -87,24 +87,45 @@ test('audio only reports enabled after successful resume and bounds voice resour
     globalThis.AudioContext = previous;
   }
 });
-test('the 128 beat score varies by simulation and rests before repeating', () => {
-  const pass = Array.from({ length: 128 }, (_, beat) => score(beat, true, true));
+test('the score varies by simulation, has an answer and rests before repeating', () => {
+  const pass = Array.from({ length: SCORE_BEATS }, (_, beat) => score(beat, true, true));
   for (const notes of pass)
     for (const [pitch, start, voice, length] of notes) {
       assert.ok(pitch >= 36 && pitch <= 98 && start >= 0 && start < 0.8);
       assert.ok(voice.music && length > (voice.attack ?? 0.012));
     }
   assert.notDeepEqual(pass[0], pass[32]);
+  assert.notDeepEqual(pass[0], pass[128]);
   assert.ok(pass[2].length > pass[98].length);
   assert.ok(pass[1].length > score(1, false, false).length);
   // A threatened garden adds a heartbeat to every beat, inside the same limits.
-  for (let beat = 0; beat < 128; beat++) {
+  for (let beat = 0; beat < SCORE_BEATS; beat++) {
     const calm = score(beat, true, true),
       tense = score(beat, true, true, true);
     assert.equal(tense.length, calm.length + 2);
     for (const [pitch, start, voice, length] of tense)
       assert.ok(pitch >= 36 && pitch <= 98 && start < 0.8 && length > (voice.attack ?? 0.012));
   }
+});
+test('every stage of life is heard, and the busiest moment fits the voice limit', () => {
+  const played = (life) =>
+    Array.from({ length: SCORE_BEATS }, (_, beat) => score(beat, true, true, true, life));
+  let fewer = 0;
+  for (const life of [1, 2, 3, 4]) {
+    const count = played(life).flat().length;
+    assert.ok(life === 1 ? count === played(0).flat().length : count > fewer);
+    fewer = count;
+  }
+  const sounding = played(4).flatMap((notes, beat) =>
+    notes.map(([pitch, start, , length]) => {
+      assert.ok(pitch >= 36 && pitch <= 104 && start < 0.8);
+      return [beat * 0.8 + start, beat * 0.8 + start + length + 0.05];
+    }),
+  );
+  const most = Math.max(
+    ...sounding.map(([at]) => sounding.filter(([from, to]) => from <= at && to > at).length),
+  );
+  assert.ok(most <= 22, `${most} at once`);
 });
 test('the score has an independent mixer and skips missed beats', async () => {
   const previous = globalThis.AudioContext;

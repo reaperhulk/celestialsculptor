@@ -1,5 +1,6 @@
 //! Deterministic orbital game rules. No clock, browser, GPU, or operating-system RNG.
 use serde::{Deserialize, Serialize};
+pub mod aging;
 pub mod assessment;
 pub mod balances;
 pub mod benchmark;
@@ -10,6 +11,7 @@ mod contact_search;
 pub mod contracts;
 mod encounters;
 pub mod error;
+pub mod exodus;
 pub mod forecast;
 pub mod generation;
 pub mod generator;
@@ -283,6 +285,8 @@ pub enum Command {
     SeedBelt {
         radius: f64,
     },
+    /// Let the star live out its last days.
+    AgeStar,
     SeedDisk {
         radius: f64,
         spread: f64,
@@ -348,6 +352,7 @@ pub enum EventKind {
     Complete,
     Life,
     Intruder,
+    Star,
 }
 impl EventKind {
     pub fn as_str(self) -> &'static str {
@@ -366,6 +371,7 @@ impl EventKind {
             Self::Complete => "complete",
             Self::Life => "life",
             Self::Intruder => "intruder",
+            Self::Star => "star",
         }
     }
     /// Physical outcomes that change what exists, as opposed to player edits.
@@ -427,6 +433,9 @@ pub struct World {
     /// Worlds with something living on them, in body order.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub life: Vec<life::Life>,
+    /// When the star began to grow old, if it has.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub aging_since: Option<u64>,
     pub disk_momentum: V2,
     pub disk_angular_momentum: f64,
     pub disk_energy: f64,
@@ -573,6 +582,7 @@ impl World {
             minimum_substeps: 4,
             resonances: vec![],
             life: vec![],
+            aging_since: None,
             disk_momentum: V2::default(),
             disk_angular_momentum: 0.0,
             disk_energy: 0.,

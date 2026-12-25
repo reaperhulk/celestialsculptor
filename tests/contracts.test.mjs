@@ -7,7 +7,9 @@ import {
   contractTitle,
   isDaily,
   isDefense,
+  isExodus,
   isRescue,
+  nextExodus,
   isWatch,
   dailyNumber,
   dailyStreak,
@@ -61,6 +63,19 @@ test('contracts are not sandboxes', () => {
   assert.equal(isSandbox({ mission: 0 }), false);
 });
 
+test('exoduses open one after another and stay clear of every other number', () => {
+  const first = nextExodus({}),
+    profile = (contracts) => ({ completed: [0, 1, 2], contracts });
+  assert.equal(contractTitle(first), 'EXODUS 1 / 12');
+  assert.equal(nextExodus({ [first]: '' }), first + 1);
+  assert.equal(
+    nextExodus(Object.fromEntries(Array.from({ length: 12 }, (_, i) => [first + i, 'e']))),
+    first + 11,
+  );
+  assert.ok(canContract(profile({}), first) && !canContract(profile({}), first + 1));
+  assert.ok(isExodus(first) && !isExodus(first + 12) && isDefense(first));
+  assert.ok(!isRescue(first) && !isWatch(first) && !isDaily(first));
+});
 test('the long watch turns over each Monday and is open to every contractor', () => {
   const sunday = watchNumber(new Date(2026, 11, 27)),
     monday = watchNumber(new Date(2026, 11, 28));

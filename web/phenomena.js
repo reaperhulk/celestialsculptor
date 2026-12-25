@@ -478,6 +478,26 @@ export const PHENOMENA = [
     ],
   },
   {
+    id: 'ocean-moon',
+    name: 'An ocean under a giant',
+    hint: 'Put a giant in the green band, give it a moon, and wait for seas.',
+    note: 'Giants outside our system often orbit in the warm zone. Nobody has yet found their moons.',
+    test: (s) =>
+      s.fresh.some(
+        (e) =>
+          e.kind === 'life' &&
+          e.text.startsWith('Rain') &&
+          s.bodies.some(
+            (b) => b.id === e.body && s.bodies.some((h) => h.id === b.parent && h.kind === 'giant'),
+          ),
+      ),
+    rings: [[21, 26, 20, 9, -20]],
+    worlds: [
+      [21, 26, 11, 'giant'],
+      [39, 18, 4, 'green'],
+    ],
+  },
+  {
     id: 'forests',
     name: 'Green shores',
     hint: 'Keep a garden calm for 15 years without a break.',
@@ -518,6 +538,56 @@ export const PHENOMENA = [
       [37, 11, 4, 'rock'],
       [31, 17, 1.4, 'dust'],
       [34, 19, 1.2, 'dust'],
+    ],
+  },
+  {
+    id: 'red-giant',
+    name: 'Swallowed at sunset',
+    hint: 'Let a sandbox star grow old with a world close by.',
+    note: 'In five billion years the Sun will swell like this and take Mercury and Venus.',
+    test: (s) => s.star_age && s.fresh.some((e) => e.kind === 'absorb'),
+    rings: [],
+    worlds: [
+      [20, 26, 16, 'red'],
+      [38, 15, 3, 'rock'],
+    ],
+  },
+  {
+    id: 'thaw',
+    name: 'A late spring',
+    hint: 'Let the light of a swelling star reach a calm ice world.',
+    note: 'When the Sun is old, the frozen moons of Jupiter and Saturn may have oceans for a while.',
+    test: (s) =>
+      s.star_age &&
+      s.star_age.stage !== 'dwarf' &&
+      s.bodies.some((b) => b.kind === 'ice' && s.orbit(b)?.habitable),
+    band: [17, 23],
+    rings: [[24, 24, 20, 20]],
+    worlds: [
+      [24, 24, 11, 'red'],
+      [40, 12, 3.6, 'ice'],
+    ],
+  },
+  {
+    id: 'nebula',
+    name: 'The last breath of a star',
+    hint: 'Let a star grow old and stay until only a white dwarf is left.',
+    note: 'Early telescopes made these shells look like planets, so they are still called planetary nebulae.',
+    test: (s) => s.star_age?.stage === 'dwarf',
+    band: [15, 21],
+    rings: [[24, 24, 21, 21]],
+    worlds: [[24, 24, 2.4, 'ice']],
+  },
+  {
+    id: 'second-dawn',
+    name: 'Second dawn',
+    hint: 'Fill the first seas beside a white dwarf. Its green band lies very close.',
+    note: 'A white dwarf cools so slowly that a world beside it could stay warm for billions of years.',
+    test: (s) => s.star_age?.stage === 'dwarf' && told(s, /^Rain/),
+    rings: [[24, 24, 13, 13]],
+    worlds: [
+      [24, 24, 2.4, 'ice'],
+      [35, 17, 4.4, 'green'],
     ],
   },
   {

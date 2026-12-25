@@ -49,6 +49,23 @@ fn nothing_grows_outside_the_band_or_on_a_giant() {
     assert!(w.life.is_empty());
 }
 #[test]
+fn a_moon_shares_the_climate_of_its_giant() {
+    let mut w = world(4., 1.);
+    launch(&mut w, Kind::Giant, 300., 1.15, 2., 1.);
+    w.apply(Command::LaunchMoon {
+        parent: 2,
+        kind: Kind::Rocky,
+        mass: 0.5,
+        distance: 0.02,
+        angle: 0.,
+        speed: 1.,
+    })
+    .unwrap();
+    w.advance(512 * 6);
+    assert_eq!(w.life.len(), 1);
+    assert_eq!((w.life[0].id, w.life[0].stage()), (3, 1));
+}
+#[test]
 fn a_failed_climate_undoes_what_calm_years_built() {
     let mut w = world(1.1, 1.);
     w.advance(512 * 12);

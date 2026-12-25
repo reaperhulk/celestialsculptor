@@ -20,12 +20,20 @@ impl World {
                 && orbit.eccentricity < 0.25
                 && orbit.periapsis > body.radius + parent.radius
                 && orbit.apoapsis < self.hill_radius(parent) * 0.7;
-            orbit.habitable = orbit.calm && self.orbit(body).habitable;
+            // A moon keeps its planet's climate: its own swings around the star are
+            // small, but would show up as a wildly stretched path.
+            let (inner, outer) = self.zone();
+            let path = self.orbit(parent);
+            orbit.habitable = orbit.calm
+                && matches!(body.kind, Kind::Rocky | Kind::Ice)
+                && path.bound
+                && path.periapsis >= inner
+                && path.apoapsis <= outer;
         }
         (orbit.bound && orbit.distance < self.hill_radius(parent)).then_some(orbit)
     }
     pub fn zone(&self) -> (f64, f64) {
-        let scale = libm::pow(self.bodies[0].mass, 1.75);
+        let scale = libm::pow(self.bodies[0].mass, 1.75) * self.glow();
         (0.85 * scale, 1.55 * scale)
     }
     /// Elements about the star, or about the star and any companion star well

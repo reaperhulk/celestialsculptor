@@ -47,8 +47,14 @@ void main(){
   float core=1.-smoothstep(.28,.34,r),glow=exp(-r*5.)*.75;
   float turbulence=fbm(vec3(uv*9.,u_time*.12));
   // Companion stars (kind below zero) are cool enough to keep their color to the core.
-  float white=v_kind.x<-.5?.02+core*.2*smoothstep(.3,.0,r):.22+core*.48;
+  float white=v_kind.x<-.5?.02+core*.2*smoothstep(.3,.0,r):mix(.22+core*.48,.02+.2*smoothstep(.26,.0,r),v_style.z);
   vec3 col=mix(v_color,vec3(1.),white)*(1.12-.34*smoothstep(.08,.34,r))+turbulence*.14;
+  // A red giant boils in a few vast cells and darkens toward its edge.
+  if(v_kind.x>-.5&&v_style.z>0.){
+   float cells=fbm(vec3(uv*13.,u_time*.05)),deep=smoothstep(.22,.72,cells);
+   vec3 skin=mix(v_color*vec3(.86,.62,.5),mix(v_color,vec3(1.,.78,.42),.62),deep)*(1.12-.42*smoothstep(.1,.33,r));
+   col=mix(col,skin,v_style.z*.85*smoothstep(30.,90.,v_pixels));
+  }
  if(v_kind.x<-.5)glow=.62*exp(-max(0.,r-.3)*6.5);
  glow*=.68+noise(vec3(uv/max(r,.001)*12.,u_time*.08))*(v_kind.x<-.5?.35:1.);
  col+=.14*(noise(vec3(uv*83.,u_time*.23))-.5)*smoothstep(60.,210.,v_pixels);

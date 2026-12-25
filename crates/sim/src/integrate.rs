@@ -334,6 +334,7 @@ impl World {
         if self.tick.is_multiple_of(8) {
             self.refresh_satellites();
         }
+        self.age_star();
         self.observe_resonances();
         self.observe_life();
         for i in (1..self.bodies.len()).rev() {

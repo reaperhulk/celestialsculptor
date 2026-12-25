@@ -5,6 +5,7 @@ import { label } from './names.js';
 
 const WEIGHT = {
     ignite: 5,
+    star: 6,
     extinct: 5,
     intruder: 4,
     life: 4,

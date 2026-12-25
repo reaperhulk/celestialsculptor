@@ -69,9 +69,10 @@ impl World {
                 speed,
             } => self.apply_launch(kind, radius, angle, speed)?,
             Command::SeedBelt { radius } => self.apply_seed_belt(radius)?,
+            Command::AgeStar => self.apply_age_star()?,
         }
         if !matches!(command, Command::Spin { .. } | Command::TrackHistory { .. }) {
-            if !self.watching() {
+            if !self.watching() && !self.leaving() {
                 self.held_ticks = 0;
             }
             self.resonances.clear();
@@ -531,6 +532,9 @@ impl World {
             return Err(SimError::Invalid(
                 "Choose a radius of 0.25–6 AU and speed of 0–220%".into(),
             ));
+        }
+        if radius <= self.bodies[0].radius * 1.05 {
+            return Err(SimError::Invalid("That is inside the star".into()));
         }
         if self.config.mission.is_some_and(|m| (3..=5).contains(&m)) {
             let position = self.bodies[0].pos.plus(direction(angle).scale(radius));

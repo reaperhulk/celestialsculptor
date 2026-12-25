@@ -8,6 +8,7 @@ const LABELS = {
   nudge: 'Orbital burn',
   spin: 'Axial spin',
   migration: 'Disk torque',
+  age_star: 'Star grows old',
   generate_system: 'Generate system',
   generate: 'Generate system',
 };

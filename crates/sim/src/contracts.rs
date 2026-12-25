@@ -24,8 +24,10 @@ pub enum Goal {
     Trojan,
     /// A world bound to the companion star.
     Court,
+    /// Life on the world that was here first, wherever its orbit goes.
+    Lineage,
 }
-const GOALS: usize = 9;
+const GOALS: usize = 10;
 impl Goal {
     fn label(self) -> &'static str {
         match self {
@@ -38,6 +40,7 @@ impl Goal {
             Self::Heirloom => "Original garden unharmed",
             Self::Trojan => "Trojans of World 1 (50–70° apart)",
             Self::Court => "Worlds around the second sun",
+            Self::Lineage => "Life on World 1",
         }
     }
     fn phrase(self, count: usize) -> String {
@@ -55,6 +58,7 @@ impl Goal {
                 "a calm world on the giant's own orbit, 50–70° ahead or behind".into()
             }
             (Self::Court, _) => "a world circling the second sun".into(),
+            (Self::Lineage, _) => "life on World 1".into(),
         }
     }
 }
@@ -97,6 +101,7 @@ pub fn valid(number: u32) -> bool {
     (1..LADDER_END).contains(&number)
         || rescues::is_rescue(number)
         || watch::is_watch(number)
+        || exodus::is_exodus(number)
         || (DAILY.contains(&number)
             && (1..=12).contains(&(number / 100 % 100))
             && (1..=31).contains(&(number % 100)))
@@ -142,6 +147,9 @@ const WIDER_DAILY: u32 = 20_270_101;
 pub fn plan(number: u32) -> Plan {
     if watch::is_watch(number) {
         return watch::plan(number);
+    }
+    if exodus::is_exodus(number) {
+        return exodus::plan(number);
     }
     if rescues::is_rescue(number) {
         return rescues::plan(number);
@@ -223,7 +231,7 @@ pub fn plan(number: u32) -> Plan {
                             || has(&goals, Goal::Cold)
                             || has(&goals, Goal::Garden))
                 }
-                Goal::Heirloom => false,
+                Goal::Heirloom | Goal::Lineage => false,
             };
         if !fits {
             continue;
@@ -352,6 +360,9 @@ impl Plan {
     pub fn definition(&self) -> Definition {
         if rescues::is_rescue(self.number) {
             return self.rescue_definition();
+        }
+        if exodus::is_exodus(self.number) {
+            return exodus::definition(self.number);
         }
         if watch::is_watch(self.number) {
             return watch::definition(self.number);
@@ -485,13 +496,18 @@ impl Plan {
         }
         if self.resident == Resident::Garden {
             // A rescue has cities to save; other residents are still forests.
-            let rescue = self.threats[0].is_some() || watch::is_watch(self.number);
+            let rescue = self.threats[0].is_some()
+                || watch::is_watch(self.number)
+                || exodus::is_exodus(self.number);
             world.settle(1, if rescue { 45 } else { 18 });
         }
         if self.threats[0].is_some() {
             self.unleash(world);
         }
         world.call_intruder();
+        if exodus::is_exodus(self.number) {
+            exodus::populate(world, self.number);
+        }
     }
     pub(crate) fn objectives(&self, world: &World) -> [Option<Objective>; 3] {
         let star = &world.bodies[0];
@@ -552,6 +568,8 @@ impl Plan {
                     && orbit.habitable,
             );
         }
+        counts[Goal::Lineage as usize] =
+            usize::from(world.life.iter().any(|l| l.id == 1 && l.stage() > 0));
         self.goals.map(|goal| {
             goal.map(|(goal, target)| Objective {
                 label: goal.label(),

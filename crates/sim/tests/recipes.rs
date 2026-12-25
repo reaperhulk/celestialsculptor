@@ -3,7 +3,7 @@ use celestial_sim::*;
 fn sandbox_recipes_exhibit_their_advertised_outcomes() {
     let recipes: Vec<serde_json::Value> =
         serde_json::from_str(include_str!("../../../web/recipes.json")).unwrap();
-    assert_eq!(recipes.len(), 14);
+    assert_eq!(recipes.len(), 15);
     for recipe in recipes {
         let config: Config = serde_json::from_value(recipe["config"].clone()).unwrap();
         assert_eq!(config.mission, None);
@@ -22,6 +22,8 @@ fn sandbox_recipes_exhibit_their_advertised_outcomes() {
         w.advance(
             if ["second-sun", "two-sunsets"].contains(&recipe["id"].as_str().unwrap()) {
                 512 * 60
+            } else if recipe["id"] == "last-days" {
+                512 * 19
             } else if recipe["id"] == "resonance-capture" {
                 512 * 80
             } else if recipe["id"] == "resonant-moons" {
@@ -41,6 +43,15 @@ fn sandbox_recipes_exhibit_their_advertised_outcomes() {
                 assert_eq!(w.status().moons, 1);
                 assert!(w.status().habitable >= 1);
                 assert_eq!(w.collisions + w.absorbed + w.ejections, 0);
+            }
+            "last-days" => {
+                // Mercury is gone, and an ocean opens on the moon beside Jupiter.
+                assert!(w.absorbed >= 1 && !w.bodies.iter().any(|b| b.id == 1));
+                let europa = w.bodies.iter().find(|b| b.kind == Kind::Ice).unwrap();
+                assert!(w.moon_orbit(europa).unwrap().habitable);
+                w.advance(512 * 12);
+                assert_eq!(w.star_age().unwrap().stage, aging::Stage::Dwarf);
+                assert!(w.bodies.iter().any(|b| b.kind == Kind::Giant));
             }
             "second-sun" => {
                 assert_eq!(w.status().moons, 2);

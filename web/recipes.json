@@ -165,6 +165,83 @@
     ]
   },
   {
+    "id": "last-days",
+    "name": "The last days of the Sun",
+    "description": "The same neighborhood, five billion years on, with an ice moon beside Jupiter. The Sun swells, Mercury goes first, and far out something thaws.",
+    "version": 7,
+    "seed": 1957,
+    "focus": 0,
+    "speed": 4,
+    "config": {
+      "seed": 1957,
+      "mission": null,
+      "star_mass": 1
+    },
+    "commands": [
+      {
+        "type": "launch_mass",
+        "kind": "rocky",
+        "mass": 0.1,
+        "radius": 0.30751,
+        "angle": 1.35193,
+        "speed": 1.097998
+      },
+      {
+        "type": "launch_mass",
+        "kind": "rocky",
+        "mass": 0.815,
+        "radius": 0.71838,
+        "angle": 2.29511,
+        "speed": 1.003394
+      },
+      {
+        "type": "launch_mass",
+        "kind": "rocky",
+        "mass": 1,
+        "radius": 0.9833,
+        "angle": 1.79594,
+        "speed": 1.008315
+      },
+      {
+        "type": "launch_mass",
+        "kind": "rocky",
+        "mass": 0.107,
+        "radius": 1.38139,
+        "angle": 5.86431,
+        "speed": 1.045658
+      },
+      {
+        "type": "launch_mass",
+        "kind": "giant",
+        "mass": 317.8,
+        "radius": 4.95108,
+        "angle": 0.25656,
+        "speed": 1.023914
+      },
+      {
+        "type": "launch_moon",
+        "parent": 3,
+        "kind": "rocky",
+        "mass": 0.0123,
+        "distance": 0.0035,
+        "angle": 0,
+        "speed": 1
+      },
+      {
+        "type": "launch_moon",
+        "parent": 5,
+        "kind": "ice",
+        "mass": 0.05,
+        "distance": 0.05,
+        "angle": 1,
+        "speed": 1
+      },
+      {
+        "type": "age_star"
+      }
+    ]
+  },
+  {
     "id": "quiet-garden",
     "name": "A quiet garden",
     "description": "Three widely spaced worlds and a potentially habitable orbit.",

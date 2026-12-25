@@ -1,3 +1,4 @@
+import { agedColor, heatMass, redness, shell } from './old-star.js';
 import { primary, project, unproject } from './geometry.js';
 import { COMET_LIMIT, cometActivity, cometTail, impactSparks } from './effects.js';
 import { cueOf, lifeLevel, lifeYears } from './life.js';
@@ -61,6 +62,7 @@ const PULSES = {
   life: { color: [0.5, 1, 0.66], reach: 0.1, seconds: 2.2, scaled: true, rings: 2 },
   extinct: { color: [1, 0.36, 0.3], reach: 0.14, seconds: 2.6, scaled: true, rings: 2 },
   complete: { color: [1, 0.83, 0.5], reach: 6.5, seconds: 3.6, rings: 3 },
+  star: { color: [1, 0.62, 0.34], reach: 5, seconds: 3.6, rings: 2 },
   ignite: { color: [1, 0.4, 0.22], reach: 2.4, seconds: 3, rings: 3 },
 };
 const FORECAST_COLORS = {
@@ -100,6 +102,8 @@ export class Renderer {
     this.glowScratch = new Float64Array(3);
     this.lifeById = new Map();
     this.lifeShown = new Map();
+    this.ward = null;
+    this.fleet = null;
     this.center = { x: 0, y: 0 };
     this.follow = null;
     // Cinema view: a director moves the camera and guides stay out of the picture.
@@ -429,6 +433,26 @@ export class Renderer {
       }
     }
   }
+  // Four arcs around the world being defended: green in peace, red and restless in danger.
+  drawWard(lines, r, time) {
+    const garden = this.state.bodies.find((b) => b.id === 1 && b.mergers === 0),
+      at = garden && this.displayPositions.get(1);
+    if (!at) return;
+    const danger = this.ward === 'danger',
+      beat = danger && !this.reduceMotion ? 0.5 + 0.5 * Math.sin(time * 5) : 0,
+      reach = ((this.bodyScale.radius(garden) + 9 + 4 * beat) * 2 * this.zoom) / r.height,
+      turn = this.reduceMotion ? 0 : time * 0.25,
+      color = danger ? [1, 0.42, 0.32] : [0.5, 0.95, 0.68],
+      point = (angle) => [
+        at.x + reach * Math.cos(angle),
+        at.y + (reach * Math.sin(angle)) / this.tilt,
+      ];
+    for (let arc = 0; arc < 4; arc++)
+      for (let i = 0; i < 6; i++) {
+        const from = turn + (arc * Math.PI) / 2 + i * 0.13;
+        lines.line(...point(from), ...point(from + 0.13), color, 0.6 + 0.3 * beat);
+      }
+  }
   // How far life has come on a world, 0–4. The picture eases to a new reading, so a
   // season or a catastrophe spreads across the globe instead of blinking.
   living(id, time) {
@@ -440,6 +464,10 @@ export class Renderer {
     if (value < 0.005 && !target) this.lifeShown.delete(id);
     else this.lifeShown.set(id, { value: Math.abs(target - value) < 0.004 ? target : value, time });
     return value;
+  }
+  sunColor() {
+    // An old star has lost mass, so its first colour comes from the mass it began with.
+    return agedColor(starColor(this.state.config.star_mass), this.state.star_age);
   }
   // The strongest companion star's light on a world, or nothing while there are none.
   secondLight(body, position, companions) {
@@ -558,6 +586,36 @@ export class Renderer {
     const time = performance.now() / 1000;
     this.pulses.push({ position: { ...position }, color, reach, scaled, seconds, rings, time });
   }
+  // Ships leave a world for good, a few at a time.
+  depart(id) {
+    if (!this.reduceMotion) this.fleet = { id, time: performance.now() / 1000 };
+  }
+  drawFleet(lines, time) {
+    const from = this.displayPositions.get(this.fleet.id),
+      age = time - this.fleet.time;
+    if (!from || age > 9) {
+      this.fleet = null;
+      return;
+    }
+    for (let i = 0; i < 26; i++) {
+      const t = age - i * 0.2;
+      if (t <= 0 || t > 4) continue;
+      const angle = i * 2.39996,
+        path = (s) => {
+          const reach = this.zoom * (0.03 * s + 0.055 * s ** 2.4),
+            // They spiral up before they straighten out.
+            turn = angle + 1.4 * Math.exp(-s * 1.3);
+          return [from.x + reach * Math.cos(turn), from.y + reach * Math.sin(turn)];
+        };
+      for (let k = 0; k < 5; k++)
+        lines.line(
+          ...path(Math.max(0, t - 0.09 * (k + 1))),
+          ...path(Math.max(0, t - 0.09 * k)),
+          i % 3 ? [0.72, 0.92, 1] : [1, 0.86, 0.6],
+          Math.min(1, (4 - t) / 1.2) * (1 - k / 5),
+        );
+    }
+  }
   // Repaint the sky only when its size or the experiment changes.
   paintSky(width, height) {
     const gl = this.gl,
@@ -673,7 +731,13 @@ export class Renderer {
     const star = this.state.bodies[0],
       starPosition = this.displayPositions.get(star.id);
     gl.uniform1i(this.location(this.background, 'u_sky'), 0);
-    gl.uniform3fv(this.location(this.background, 'u_starColor'), starColor(star.mass));
+    const nebula = shell(this.state.star_age, this.state.config.star_mass);
+    gl.uniform3fv(this.location(this.background, 'u_starColor'), this.sunColor());
+    gl.uniform2f(
+      this.location(this.background, 'u_shell'),
+      nebula?.radius || 1,
+      nebula?.strength || 0,
+    );
     gl.uniform1f(this.location(this.background, 'u_starRadius'), this.bodyScale.radius(star) || 0);
     gl.uniform1f(
       this.location(this.background, 'u_flare'),
@@ -844,6 +908,8 @@ export class Renderer {
               0.25,
             );
     }
+    if (this.ward && !this.clean) this.drawWard(lines, r, time);
+    if (this.fleet) this.drawFleet(lines, time);
     this.impacts = this.impacts.filter((impact) => time - impact.time < 3);
     if (!this.reduceMotion)
       for (const impact of this.impacts) {
@@ -870,6 +936,7 @@ export class Renderer {
           );
         }
       }
+    const heat = heatMass(this.state.status.zone_inner);
     let comets = 0;
     for (const body of this.state.bodies) {
       if (body.kind !== 'ice') continue;
@@ -878,7 +945,7 @@ export class Renderer {
           body,
           this.orbitById.get(body.id),
           Math.hypot(position.x - starPosition.x, position.y - starPosition.y),
-          star.mass ** 3.5,
+          heat ** 3.5,
         );
       if (activity < 0.01) continue;
       cometTail(lines, position, body.vel, starPosition, activity, body.id, animationTime);
@@ -927,7 +994,7 @@ export class Renderer {
     light[2] = 0.45;
     const companions = this.state.bodies.filter((b) => b.kind === 'dwarf');
     for (const b of this.sortedBodies) {
-      const c = bodyColor(b);
+      const c = b.id === 0 ? this.sunColor() : bodyColor(b);
       const size = this.bodyScale.diameter(b.id),
         position = this.displayPositions.get(b.id);
       if (
@@ -944,11 +1011,11 @@ export class Renderer {
         b.kind === 'giant'
           ? this.bodyScale.rings(b.id)
           : (b.material?.ice || 0) / b.mass ||
-            -scorch(
-              Math.hypot(starPosition.x - position.x, starPosition.y - position.y),
-              star.mass,
-            );
-      style[2] = Number(this.orbitById.get(b.id)?.habitable || false);
+            -scorch(Math.hypot(starPosition.x - position.x, starPosition.y - position.y), heat);
+      style[2] =
+        b.id === 0
+          ? redness(this.state.star_age)
+          : Number(this.orbitById.get(b.id)?.habitable || false);
       style[3] = position.rotation;
       light[0] = dx / dist;
       light[1] = dy / dist;

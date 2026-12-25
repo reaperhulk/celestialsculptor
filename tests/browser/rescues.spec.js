@@ -90,3 +90,24 @@ test('on a phone the first tap previews a burn and the second lights it', async 
   await expect(page.locator('#goal-state')).toContainText('No impact in sight');
   await context.close();
 });
+
+test('an exodus opens on its world and says how long it stays warm', async ({ page }) => {
+  await page.addInitScript(() =>
+    localStorage.setItem(
+      'celestial-sculptor.profile.v1',
+      JSON.stringify({ version: 1, completed: [0, 1, 2] }),
+    ),
+  );
+  await page.goto('./');
+  await expect(page.locator('#play')).toBeEnabled();
+  await page.locator('#campaign').click();
+  await page.locator('.contract-choice', { hasText: 'EXODUS 1 / 12' }).click();
+  await expect(page.locator('#inspect-body')).toHaveValue('1');
+  await expect(page.locator('#goal-state')).toContainText('is warm for');
+  await page.locator('#time-speed').selectOption('16');
+  await page.locator('#play').click();
+  await expect(page.locator('#goal-state')).toContainText('Too hot at the near side', {
+    timeout: 20_000,
+  });
+  await expect(page.locator('#goal-state')).toContainText('is over. Rewind', { timeout: 20_000 });
+});

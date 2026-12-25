@@ -67,16 +67,22 @@ const setups = {
   'two-sunsets': [recipe('two-sunsets'), 12],
   'companion-court': [recipe('second-sun'), 7],
   ignition: [[0, 1, 2, 3, 4].map((k) => launch('giant', 3 + 0.02 * k, 0, 1, 1000)), 2],
+  'ocean-moon': [[launch('giant', 1.15, 0, 1, 300), moon(1, 0.02, 0, 1, 0.5)], 6],
   forests: [[launch('rocky', 1.1, 0)], 16],
   cities: [[launch('rocky', 1.1, 0)], 41],
   // Two worlds on nearly one path, which meet only once both have seas.
   extinction: [[launch('rocky', 1, 0, 1, 5), launch('rocky', 1.05, 3, 1, 5)], 10],
+  'red-giant': [[launch('rocky', 0.6, 0), { type: 'age_star' }], 20],
+  thaw: [[launch('ice', 4.5, 0), { type: 'age_star' }], 20],
+  nebula: [[{ type: 'age_star' }], 27],
+  'second-dawn': [[{ type: 'age_star' }], 34, 1, { 27: launch('rocky', 0.4, 0) }],
   survivor: [
     [launch('giant', 1, 0), ...[1, 2, 3, 4, 5].map((r) => launch('rocky', r, 1 + r, 0))],
     12,
   ],
 };
-const watch = ([commands, years, star_mass = 1]) => {
+// Commands placed at the start, then any others by the year they come in.
+const watch = ([commands, years, star_mass = 1, later = {}]) => {
   const sim = new Simulation(JSON.stringify({ seed: 42, mission: null, star_mass })),
     guide = new FieldGuide(),
     seen = [];
@@ -88,6 +94,7 @@ const watch = ([commands, years, star_mass = 1]) => {
     for (const command of commands) sim.command(JSON.stringify(command));
     look();
     for (let i = 0; i < years * 8; i++) {
+      if (later[i / 8]) sim.command(JSON.stringify(later[i / 8]));
       sim.advance(64);
       look();
     }

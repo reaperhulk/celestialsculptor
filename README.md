@@ -145,7 +145,14 @@ The long watch has no end: intruders keep coming, a little faster each year, and
 for burns trickles in. The score is how many years the lights stay on. A new sky begins
 each Monday, the same for everyone.
 
-In open exploration, select a world to throw a comet, a world or a giant at it, or
+Twelve exoduses put a living world beside a dying star. As the star swells the green band
+moves out, and burns must carry the world along with it for twenty years, until its ships
+can leave. Tests lose every one by waiting and win every one with care.
+
+In open exploration the star can grow old too: it becomes a red giant, sheds a glowing
+nebula and leaves a white dwarf with a small warm band of its own.
+
+There, select a world to throw a comet, a world or a giant at it, or
 send in a comet shower. The chronicle under the journal tells what happened.
 
 Calm worlds come to life. One that keeps its whole orbit in the green band grows seas
@@ -155,7 +162,7 @@ climate undoes them, and a heavy impact ends them at once.
 Share link copies an address that holds the whole experiment; nothing is uploaded.
 Cinema fills the window with your system, tours it, and saves pictures and short clips.
 
-The field guide collects 31 things gravity does, from a first merger to Trojan
+The field guide collects 36 things gravity does, from a first merger to Trojan
 pairs and resonant chains. They count wherever they happen while you watch.
 Its second page keeps your records, such as the longest peace and the fastest impact.
 

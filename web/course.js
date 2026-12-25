@@ -1,7 +1,9 @@
 // Where a selected world is heading, and where a burn would send it instead.
 import { Forecaster } from './forecast.js';
 import { label } from './names.js';
-import { isDefense, isWatch } from './contracts.js';
+import { isDefense, isExodus, isWatch } from './contracts.js';
+import { STAGES, lifeStage, lifeYears } from './life.js';
+import { warmYears } from './old-star.js';
 
 const time = (years) =>
   years < 0.08
@@ -25,6 +27,25 @@ export function courseText({ fate, other, years, lost }, id, elapsed, burn) {
 export function alarmText(forecast, elapsed) {
   if (forecast.fate !== 'contact') return null;
   return `${forecast.other == null ? 'An intruder' : label(forecast.other)} strikes ${label(1)} in ${time(Math.max(0, forecast.years - elapsed))}.`;
+}
+// The goal line while a world is carried away from its star: how long it stays warm, or
+// how long life lasts without that.
+export function exodusText(state) {
+  const name = label(1),
+    years = lifeYears(state, 1),
+    left = state.mission_definition.hold_years - state.status.held_years,
+    orbit = state.orbits.find(([id]) => id === 1)?.[1],
+    until = `Ships leave in ${time(Math.max(0, left))}.`;
+  if (!orbit || !lifeStage(years)) return `Life on ${name} is over. Rewind, then burn earlier.`;
+  if (orbit.habitable) {
+    const warm = warmYears(orbit.periapsis, state.status.zone_inner, state.star_age);
+    return `${name} is warm ${warm >= left ? 'to the end' : `for ${time(warm)}`}. ${until}`;
+  }
+  // Four years of history are lost for each one outside the band.
+  const lasts = time((years - STAGES[0]) / 4);
+  return orbit.periapsis < state.status.zone_inner
+    ? `Too hot at the near side. Raise it, or life ends in ${lasts}. ${until}`
+    : `Too cold at the far side. Life lasts ${lasts} unless the band catches up. ${until}`;
 }
 export function installCourse(app) {
   const { $, send, sound } = app,
@@ -73,6 +94,11 @@ export function installCourse(app) {
         warned = threat;
       }
       // A rescue opens on the first intruder, so its controls are already in hand.
+      if (isExodus(state.config.contract) && greeted !== state.generation && !state.tick) {
+        greeted = state.generation;
+        app.selectBody(1);
+        app.renderer?.fit();
+      }
       if (alarm?.other && greeted !== state.generation && !state.tick) {
         greeted = state.generation;
         app.selectBody(alarm.other);
@@ -80,6 +106,7 @@ export function installCourse(app) {
       }
     });
   let able = false;
+  const gardenWarm = (state) => state.orbits.find(([id]) => id === 1)?.[1].habitable;
   const update = () => {
     const { state } = app;
     if (burn && burn.id !== app.selectedBody) disarm();
@@ -88,6 +115,12 @@ export function installCourse(app) {
       small = state?.burns_available && !state.busy && state.bodies.length <= 64,
       epoch = `${state?.generation}:${state?.observation_stamp?.[1]}:${state?.playing ? Math.floor(state.tick / 128) : state?.tick}`;
     able = Boolean(small && !(state.playing && state.speed > 4));
+    if (app.renderer)
+      app.renderer.ward = isDefense(state?.config.contract)
+        ? warned !== null || (isExodus(state.config.contract) && !gardenWarm(state))
+          ? 'danger'
+          : 'calm'
+        : null;
     sound.tense = Boolean(warned !== null && state?.playing);
     course.update(able && body && body.id !== 0 ? burn || { body: body.id } : null, epoch);
     if (state?.generation !== greeted && !state?.tick) warned = null;
@@ -139,6 +172,8 @@ export function installCourse(app) {
   function message(state) {
     if (!isDefense(state.config.contract) || state.status.completed) return null;
     const garden = state.bodies.find((b) => b.id === 1);
+    if (isExodus(state.config.contract))
+      return (garden && alarm && alarmText(alarm, elapsed(alarm))) || exodusText(state);
     if ((!garden || garden.mergers > 0) && isWatch(state.config.contract))
       return `The watch is over. ${label(1)} stood for ${state.status.held_years.toFixed(1)} years.`;
     if (!garden || garden.mergers > 0)

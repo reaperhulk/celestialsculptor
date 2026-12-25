@@ -19,6 +19,8 @@ const cues = {
   clear: [[62, 66, 69, 74], 0.1, 1.5, { level: 0.22 }],
   // A new sun: a chord that climbs out of the lowest note.
   ignite: [[33, 45, 52, 57, 61, 64, 69], 0.16, 2.6, { level: 0.26, attack: 0.05 }],
+  // A star's last days: a slow, falling fifth far below everything.
+  star: [[50, 45, 38, 33], 0.42, 3.4, { wave: 'triangle', bend: 0.94, level: 0.26, attack: 0.09 }],
   // Life takes hold: a rising pentatonic breath. Its end is the same shape, falling.
   life: [[62, 66, 69, 73, 78], 0.13, 1.9, { level: 0.2, attack: 0.04 }],
   extinct: [[57, 53, 50, 45], 0.26, 1.9, { wave: 'triangle', bend: 0.8, level: 0.24 }],
@@ -113,10 +115,11 @@ export class Soundscape {
         this.playing,
         this.rich,
         this.tense,
+        this.life,
       ))
         this.note(hz(pitch + this.key), this.nextBeat - now + delay, duration, voice);
       this.nextBeat += 0.8;
-      this.beat = (this.beat + 1) % 128;
+      this.beat = (this.beat + 1) % SCORE_BEATS;
     }
   }
   async toggle() {
@@ -315,7 +318,8 @@ export class Soundscape {
   }
 }
 
-// Four passes over an eight-bar theme. Each entry holds bass, pad and bell pitches.
+// Four passes over an eight-bar theme, then four over its answer, which stays lower and
+// moves more slowly before it climbs home. Each entry holds bass, pad and bell pitches.
 const bars = [
   [45, 60, 64, 76, 79, 83],
   [41, 60, 64, 81, 79, 76],
@@ -326,13 +330,24 @@ const bars = [
   [40, 55, 62, 71, 76, 79],
   [43, 59, 64, 81, 76, 74],
 ];
+const answer = [
+  [38, 57, 64, 77, 76, 72],
+  [40, 55, 62, 74, 71, 67],
+  [41, 57, 64, 76, 72, 69],
+  [43, 55, 62, 74, 76, 79],
+  [45, 60, 67, 83, 79, 76],
+  [41, 60, 69, 84, 81, 77],
+  [40, 60, 67, 79, 76, 83],
+  [43, 57, 62, 81, 83, 86],
+];
+export const SCORE_BEATS = 256;
 const bass = { music: true, wave: 'triangle', cutoff: 420, attack: 0.13, level: 0.26 };
 const strings = { music: true, wave: 'sawtooth', detune: 9, cutoff: 820, attack: 1.1 };
-export function score(beat, playing, rich, tense = false) {
+export function score(beat, playing, rich, tense = false, life = 0) {
   const bar = Math.floor(beat / 4) % 8,
     pulse = beat % 4,
-    pass = Math.floor(beat / 32);
-  const [root, low, high, ...melody] = bars[bar],
+    pass = Math.floor(beat / 32) % 4;
+  const [root, low, high, ...melody] = (beat < 128 ? bars : answer)[bar],
     notes = [];
   if (!pulse) notes.push([root, 0, bass, 3.65]);
   if (!pulse) notes.push([low, 0.08, { ...strings, level: 0.052, pan: -0.42 }, 4.5]);
@@ -354,6 +369,26 @@ export function score(beat, playing, rich, tense = false) {
       { music: true, wave: 'triangle', level: 0.074, pan: pulse % 2 ? 0.29 : -0.29 },
       0.72,
     ]);
+  // Each stage of life adds its own small voice: birds once there are forests, a quick
+  // pattern like lit windows over the cities, and one long climbing call for the ships.
+  if (life >= 2 && bar % 2 && pulse === 2)
+    for (const [i, up] of [0, 2, 7].entries())
+      notes.push([
+        high + 24 + up,
+        0.1 + i * 0.09,
+        { music: true, level: 0.035, attack: 0.012, pan: bar % 4 === 1 ? 0.55 : -0.55 },
+        0.2,
+      ]);
+  if (life >= 3 && pass !== 3 && pulse % 2)
+    for (const [i, pitch] of [low + 12, high + 12, low + 24].entries())
+      notes.push([
+        pitch,
+        0.05 + i * 0.2,
+        { music: true, wave: 'triangle', cutoff: 1500, level: 0.04, attack: 0.008, pan: 0.2 },
+        0.3,
+      ]);
+  if (life >= 4 && bar === 6 && !pulse)
+    notes.push([root + 31, 0, { ...strings, level: 0.05, bend: 1.4983, attack: 0.9 }, 3.4]);
   // Something is on course for a living world: a heartbeat under the theme.
   if (tense)
     for (const delay of [0.02, 0.3])

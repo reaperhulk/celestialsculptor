@@ -1,5 +1,6 @@
 import { Headline } from './headline.js';
-import { cueOf } from './life.js';
+import { agingLabel } from './old-star.js';
+import { cueOf, lifeStage, lifeYears } from './life.js';
 import { worldType } from './appearance.js';
 import { BodyFrames } from './body-frame.js';
 const bodyFrames = new BodyFrames();
@@ -60,6 +61,7 @@ import {
   contractTitle,
   isDaily,
   isDefense,
+  isExodus,
   isRescue,
   isWatch,
   isSandbox,
@@ -342,7 +344,7 @@ function setMissionUI() {
     : 'OPEN EXPLORATION';
   $('mission-name').textContent = m?.name || 'Your universe';
   $('mission-brief').textContent =
-    m?.brief || 'No goal, no hurry. Follow an idea and see what gravity makes of it.';
+    (m && named(m.brief)) || 'No goal, no hurry. Follow an idea and see what gravity makes of it.';
   $('mission-hint').textContent =
     (m && named(m.hint)) ||
     'Select a world and throw something at it, send in a comet shower, or try a crowded belt around a smaller star. Save checkpoints in the notebook and compare runs under Observe.';
@@ -419,7 +421,9 @@ async function reset(next = mission, overrides = {}) {
 }
 // Daily contracts and the last rescue have nothing after them.
 const hasNext = (number) =>
-  !isDaily(number) && !isWatch(number) && (!isRescue(number) || isRescue(number + 1));
+  isExodus(number)
+    ? isExodus(number + 1)
+    : !isDaily(number) && !isWatch(number) && (!isRescue(number) || isRescue(number + 1));
 let course = null;
 let moonHost = null,
   offerThrow = null;
@@ -552,6 +556,7 @@ function renderState(next, forcePresent = false) {
     contract = next.config.contract ?? null;
     awardedThisRun = false;
   }
+  showStarAge(next);
   $('star-mass').value = String(next.config.star_mass);
   if (document.activeElement !== $('seed')) $('seed').value = String(next.config.seed);
   $('system-label').textContent = `EXPERIMENT ${String(next.config.seed).padStart(4, '0')}`;
@@ -561,6 +566,7 @@ function renderState(next, forcePresent = false) {
   sound.playing = next.playing;
   sound.key = starKey(next.config.star_mass);
   sound.rich = next.bodies.length >= 5;
+  sound.life = Math.max(0, ...(next.life || []).map(({ id }) => lifeStage(lifeYears(next, id))));
   for (const rung of orbitChimes.update(next))
     if (sound.chimes) sound.chime({ ...rung, level: next.speed > 1 ? 0.5 : 0.8 });
   if (changedMission) setMissionUI();
@@ -603,7 +609,7 @@ function renderState(next, forcePresent = false) {
       const li = document.createElement('li'),
         label = document.createElement('span'),
         value = document.createElement('strong');
-      label.textContent = goal.label;
+      label.textContent = named(goal.label);
       value.textContent = `${goal.current} / ${goal.target}`;
       li.classList.toggle('met', goal.current >= goal.target);
       li.append(label, value);
@@ -636,12 +642,14 @@ function renderState(next, forcePresent = false) {
       toast(
         'Discovery earned. Device storage is unavailable, so progress will last for this session.',
       );
-    victory.show({
-      heading: isDefense(contract)
-        ? 'GARDEN SAVED'
-        : contract !== null
-          ? 'CONTRACT FULFILLED'
-          : 'DISCOVERY MADE',
+    const result = {
+      heading: isExodus(contract)
+        ? 'THE SHIPS ARE AWAY'
+        : isDefense(contract)
+          ? 'GARDEN SAVED'
+          : contract !== null
+            ? 'CONTRACT FULFILLED'
+            : 'DISCOVERY MADE',
       name: m.name,
       reward:
         contract !== null
@@ -655,15 +663,23 @@ function renderState(next, forcePresent = false) {
         contract !== null
           ? !hasNext(contract)
             ? 'More contracts'
-            : isRescue(contract)
-              ? 'Next rescue'
-              : 'Next contract'
+            : isExodus(contract)
+              ? 'Next exodus'
+              : isRescue(contract)
+                ? 'Next rescue'
+                : 'Next contract'
           : last
             ? 'Explore the sandbox'
             : 'Next challenge',
       assessment: next.assessment,
       before,
-    });
+    };
+    // The last act of an exodus plays out before the card covers it.
+    if (isExodus(contract) && renderer && !renderer.reduceMotion) {
+      const run = next.generation;
+      renderer.depart(1);
+      setTimeout(() => state.generation === run && victory.show(result), 3200);
+    } else victory.show(result);
   }
   // A watch ends when its world is struck; the years it stood are the score.
   if (isWatch(contract) && !next.busy && !s.completed) {
@@ -1124,6 +1140,13 @@ $('star-mass').onchange = () => {
     },
   );
 };
+$('age-star').onclick = () => action('command', { command: { type: 'age_star' } });
+function showStarAge({ star_age, mission_definition, config }) {
+  const open = !mission_definition && config.mission === null && !config.contract;
+  $('age-star').hidden = $('age-note').hidden = !open;
+  $('age-star').disabled = Boolean(star_age);
+  $('age-star').textContent = agingLabel(star_age);
+}
 $('seed').onchange = () => {
   try {
     const seed = parseSeed($('seed').value);

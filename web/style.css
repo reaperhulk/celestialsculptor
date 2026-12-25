@@ -2101,6 +2101,9 @@ input[type='text'] {
   border-color: #6d5c3d;
   background: linear-gradient(150deg, #2a2a2b, #142132);
 }
+.contract-choice.wide {
+  grid-column: 1 / -1;
+}
 .contract-choice .contract-label {
   color: var(--amber);
   letter-spacing: 0.1em;
