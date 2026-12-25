@@ -1,3 +1,5 @@
+import { normalizeContracts } from './contracts.js';
+
 export const MISSION_COUNT = 16;
 export const PROFILE_KEY = 'celestial-sculptor.profile.v1';
 export function normalizeProfile(value) {
@@ -22,7 +24,13 @@ export function normalizeProfile(value) {
           ),
         ]
       : [];
-  return { version: 1, completed, ...(mastery.length ? { mastery } : {}) };
+  const contracts = normalizeContracts(value.contracts);
+  return {
+    version: 1,
+    completed,
+    ...(mastery.length ? { mastery } : {}),
+    ...(Object.keys(contracts).length ? { contracts } : {}),
+  };
 }
 export function canPlay(profile, mission) {
   return (
@@ -52,7 +60,7 @@ export function award(profile, mission, mastery = []) {
 export function readProfile(storage) {
   try {
     const text = storage.getItem(PROFILE_KEY);
-    return normalizeProfile(text?.length > 4096 ? null : JSON.parse(text));
+    return normalizeProfile(text?.length > 65536 ? null : JSON.parse(text));
   } catch {
     return normalizeProfile(null);
   }

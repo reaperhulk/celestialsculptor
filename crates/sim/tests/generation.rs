@@ -12,6 +12,7 @@ fn modern_generators_support_boundary_stars_and_counts_without_partial_setup() {
                     SystemStyle::Resonance,
                 ] {
                     let mut w = World::new(Config {
+                        contract: None,
                         seed: 719,
                         mission: None,
                         star_mass,
@@ -37,6 +38,7 @@ fn modern_generators_support_boundary_stars_and_counts_without_partial_setup() {
 fn different_resonance_seeds_change_mass_spacing_and_migration_not_just_spin() {
     let generate = |seed| {
         let mut w = World::new(Config {
+            contract: None,
             seed,
             mission: None,
             star_mass: 1.,

@@ -43,7 +43,7 @@ struct CheckpointRef<'a> {
 
 impl World {
     pub fn checkpoint(&self) -> Result<String, SimError> {
-        if self.config.mission.is_some() {
+        if !self.config.is_sandbox() {
             return Err(SimError::Unsupported(
                 "Campaigns are reconstructed from their commands".into(),
             ));
@@ -108,7 +108,7 @@ impl World {
             || replay.end_tick > MAX_TICKS
             || !(data.schema == 2 || (data.schema == 1 && !w.split_step))
             || data.physics != PHYSICS_ID
-            || (w.config.mission.is_some() && !exact_session)
+            || (!w.config.is_sandbox() && !exact_session)
             || (exact_session
                 && (w.tick != replay.end_tick || w.commands.len() != replay.commands.len()))
             || w.config != replay.config

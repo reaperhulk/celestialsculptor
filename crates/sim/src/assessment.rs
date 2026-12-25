@@ -37,9 +37,10 @@ pub struct Assessment {
 impl World {
     pub fn assessment(&self, status: &Status) -> Assessment {
         let mut result=Assessment {phase:"explore",message:"Follow a question, observe an encounter, then compare a changed starting condition.".into(),evidence:vec![],mastery:vec![]};
-        let Some(mission) = self.config.mission else {
+        let contract = self.contract();
+        if self.config.is_sandbox() {
             return result;
-        };
+        }
         let edits = self
             .commands
             .iter()
@@ -62,13 +63,17 @@ impl World {
         } else if status.condition {
             format!(
                 "Conditions are met. Keep them together for {:.1} more years.",
-                (self.mission().unwrap().hold_years - status.held_years).max(0.)
+                (self.hold_years().unwrap_or(0.) - status.held_years).max(0.)
             )
         } else {
             "Change one condition, run the system, and inspect what it changes.".into()
         };
 
-        let (matter, actions, year) = MEDALS[mission];
+        let (matter, actions, year) = match (contract, self.config.mission) {
+            (Some(plan), _) => (plan.economy, plan.moves, plan.hold_years + 1.),
+            (None, Some(mission)) => MEDALS[mission],
+            (None, None) => return result,
+        };
         result.mastery = vec![
             Mastery {
                 code: "economy",
@@ -89,6 +94,9 @@ impl World {
                 earned: status.completed && self.completed_tick as f64 * DT <= year + 1e-9,
             },
         ];
+        let Some(mission) = self.config.mission else {
+            return result;
+        };
         if mission == 4 {
             let garden = self.bodies.iter().find(|b| b.id == 1 && b.mergers == 0);
             if let Some(body) = garden {

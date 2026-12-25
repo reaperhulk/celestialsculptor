@@ -41,6 +41,16 @@ import { EventCursor } from './events.js';
 import { CoalescedTask } from './coalesce.js';
 import { Forecaster, forecastText, forecastTone, launchCommandFor } from './forecast.js';
 import { installVictory } from './victory.js';
+import {
+  CONTRACT_UNLOCK,
+  awardContract,
+  canContract,
+  contractMedals,
+  contractTitle,
+  isDaily,
+  isSandbox,
+  mergeContracts,
+} from './contracts.js';
 import { goalMessage } from './guidance.js';
 import { diagnosticReport } from './report.js';
 import { diskCommand, diskIssue } from './disk.js';
@@ -57,6 +67,7 @@ let state = null,
   missions = [],
   launchSpeed = null,
   mission = 0,
+  contract = null,
   renderer,
   selectedBody = null,
   ready = false,
@@ -269,7 +280,7 @@ function updateDraft() {
 }
 let speedMission;
 function setMissionUI() {
-  const m = mission === null ? null : state?.mission_definition || missions[mission];
+  const m = state?.mission_definition || missions[mission] || null;
   // First light starts fast on purpose: the first orbit must be corrected, so
   // the lesson about circular speed is a decision rather than a default.
   if (mission !== speedMission) {
@@ -286,12 +297,14 @@ function setMissionUI() {
       : 'Make a world';
   $('scene-brief').hidden = !m;
   if (m) $('scene-brief').textContent = `${m.name} · ${m.brief}`;
-  $('campaign').setAttribute('aria-pressed', String(mission !== null));
-  $('sandbox').setAttribute('aria-pressed', String(mission === null));
-  $('campaign').classList.toggle('active', mission !== null);
-  $('sandbox').classList.toggle('active', mission === null);
+  $('campaign').setAttribute('aria-pressed', String(Boolean(m)));
+  $('sandbox').setAttribute('aria-pressed', String(!m));
+  $('campaign').classList.toggle('active', Boolean(m));
+  $('sandbox').classList.toggle('active', !m);
   $('mission-index').textContent = m
-    ? `CHALLENGE ${String(mission + 1).padStart(2, '0')} / ${missions.length}`
+    ? contract !== null
+      ? contractTitle(contract)
+      : `CHALLENGE ${String(mission + 1).padStart(2, '0')} / ${missions.length}`
     : 'OPEN EXPLORATION';
   $('mission-name').textContent = m?.name || 'Your universe';
   $('mission-brief').textContent =
@@ -316,13 +329,19 @@ function setMissionUI() {
   $('seed-belt').hidden = !dust?.unlocked;
   $('disk-tools').hidden = !dust?.unlocked;
   if (mission !== null && mission >= 3 && mission <= 5) $('disk-tools').open = true;
-  $('recipes').hidden = mission !== null;
-  $('star-mass').disabled = mission !== null && mission < 2;
+  $('recipes').hidden = Boolean(m);
+  $('star-mass').disabled = contract !== null || (mission !== null && mission < 2);
   $('next-mission').hidden = true;
   updateDraft();
 }
 async function reset(next = mission, overrides = {}) {
   if (!ready) return false;
+  // Without another destination, a reset starts the same contract again.
+  const deal = overrides.contract ?? (next === mission && !overrides.leave ? contract : null);
+  if (deal !== null && !canContract(profile, deal)) {
+    toast(`Contracts open after ${CONTRACT_UNLOCK} discoveries, one at a time.`);
+    return false;
+  }
   if (next !== null && !canPlay(profile, next)) {
     toast('Complete the previous challenges first.');
     return false;
@@ -333,7 +352,9 @@ async function reset(next = mission, overrides = {}) {
       mission: next,
       star_mass: next !== null && next < 2 ? 1 : Number($('star-mass').value),
       ...overrides,
+      ...(deal === null ? {} : { contract: deal, mission: null }),
     };
+    delete config.leave;
     saveEpoch++;
     await send('reset', { config });
     awardedThisRun = false;
@@ -352,6 +373,7 @@ async function reset(next = mission, overrides = {}) {
   } catch (error) {
     if (state) {
       mission = state.config.mission;
+      contract = state.config.contract ?? null;
       $('star-mass').value = String(state.config.star_mass);
       $('seed').value = String(state.config.seed);
       setMissionUI();
@@ -379,7 +401,8 @@ function inspect() {
     }
   }
   const body = state?.bodies.find((b) => b.id === selectedBody);
-  $('migration-tools').hidden = mission !== null || !body || body.id === 0 || body.parent !== null;
+  $('migration-tools').hidden =
+    !isSandbox({ mission, contract }) || !body || body.id === 0 || body.parent !== null;
   $('spin-controls').hidden = !body || body.id === 0;
   $('moon-tools').hidden =
     !body || body.id === 0 || body.parent !== null || !state?.moons_available;
@@ -476,9 +499,11 @@ function renderState(next, forcePresent = false) {
     setPlacement(false);
     victory.hide();
   }
-  const changedMission = next.config.mission !== mission;
+  const changedMission =
+    next.config.mission !== mission || (next.config.contract ?? null) !== contract;
   if (changedMission) {
     mission = next.config.mission;
+    contract = next.config.contract ?? null;
     awardedThisRun = false;
   }
   $('star-mass').value = String(next.config.star_mass);
@@ -499,7 +524,7 @@ function renderState(next, forcePresent = false) {
   lastUI = performance.now();
   notebookPanel.updateHistory();
   const s = next.status,
-    m = next.mission_definition || (mission === null ? null : missions[mission]);
+    m = next.mission_definition || missions[mission] || null;
   for (const tool of s.tools) {
     const option = [...$('kind').options].find((option) => option.value === tool.kind);
     if (option) option.disabled = !tool.unlocked;
@@ -534,33 +559,59 @@ function renderState(next, forcePresent = false) {
       $('objectives').append(li);
     }
   }
-  if (s.completed && mission !== null && !awardedThisRun) {
+  if (s.completed && m && !awardedThisRun) {
     awardedThisRun = true;
-    const before = profile.mastery || [];
-    profile = award(
-      profile,
-      mission,
-      next.assessment?.mastery.filter((goal) => goal.earned).map((goal) => goal.code) || [],
-    );
+    const earned =
+      next.assessment?.mastery.filter((goal) => goal.earned).map((goal) => goal.code) || [];
+    const last = mission === missions.length - 1;
+    const before =
+      contract !== null
+        ? contractMedals(profile, contract)
+        : (profile.mastery || [])
+            .filter((code) => code.startsWith(`${mission}:`))
+            .map((code) => code.split(':')[1]);
+    profile =
+      contract !== null
+        ? awardContract(profile, contract, earned)
+        : award(profile, mission, earned);
     if (!writeProfile(storage, profile))
       toast(
         'Discovery earned. Device storage is unavailable, so progress will last for this session.',
       );
     victory.show({
-      mission,
-      definition: m,
+      heading: contract !== null ? 'CONTRACT FULFILLED' : 'DISCOVERY MADE',
+      name: m.name,
+      reward:
+        contract !== null
+          ? isDaily(contract)
+            ? m.unlock
+            : `${m.unlock} is ready`
+          : last
+            ? 'Every discovery is yours. Keeper of the cosmos.'
+            : `Discovered: ${m.unlock}`,
+      nextLabel:
+        contract !== null
+          ? isDaily(contract)
+            ? 'More contracts'
+            : 'Next contract'
+          : last
+            ? 'Explore the sandbox'
+            : 'Next challenge',
       assessment: next.assessment,
       before,
-      last: mission === missions.length - 1,
     });
   }
   $('playback-note').textContent = next.busy
     ? 'Rebuilding experiment…'
     : `${plural(next.bodies.length, 'body', 'bodies')} · ${s.moons} bound moon${s.moons === 1 ? '' : 's'}${s.formed ? ` · ${plural(s.formed, 'world')} formed from debris` : ''}`;
   updateResonanceReadings(next);
-  $('next-mission').hidden = !s.completed || mission === null;
+  $('next-mission').hidden = !s.completed || !m;
   $('next-mission').textContent =
-    mission === missions.length - 1 ? 'Explore the sandbox' : 'Next challenge';
+    contract !== null
+      ? 'More contracts'
+      : mission === missions.length - 1
+        ? 'Explore the sandbox'
+        : 'Next challenge';
   $('collection').textContent =
     `${profile.completed.length} / ${missions.length} discoveries${profile.mastery?.length ? ` · ${profile.mastery.length} medals` : ''}`;
   $('time-speed').value = String(next.speed);
@@ -594,7 +645,7 @@ function renderState(next, forcePresent = false) {
       ? 'Maintain conditions'
       : 'Make a discovery'
     : 'Open exploration';
-  $('goal-progress').hidden = mission === null;
+  $('goal-progress').hidden = !m;
   $('outcome-totals').textContent =
     `${s.collisions} mergers · ${s.grazes || 0} grazes · ${s.disruptions || 0} disruptions · ${s.ejections} escapes · ${s.absorbed} stellar impacts`;
   playback.observe(next);
@@ -667,6 +718,7 @@ async function handleWorkerMessage(data) {
       try {
         const data = parseReplay(replay);
         if (data.config.mission !== null && !canPlay(profile, data.config.mission)) continue;
+        if (data.config.contract != null && !canContract(profile, data.config.contract)) continue;
         await send('reset', { config: data.config });
         await send('import', { replay, restore_session: true });
         toast(
@@ -739,7 +791,9 @@ else if (worker)
 let confirming = false;
 async function confirmReset(callback, onCancel = () => {}) {
   if (confirming) return;
-  if (!state || state.bodies.length === 1) {
+  // An untouched run holds nothing to lose: its seed and mission rebuild it.
+  const untouched = !state?.observation_stamp?.[1] && (!state?.tick || !isSandbox(state.config));
+  if (untouched || state.bodies.length === 1) {
     try {
       await callback();
     } catch (error) {
@@ -846,9 +900,12 @@ $('import-file').onchange = async () => {
       version: 1,
       completed: [...profile.completed, ...(archive.profile?.completed || [])],
       mastery: [...(profile.mastery || []), ...(archive.profile?.mastery || [])],
+      contracts: mergeContracts(profile.contracts, archive.profile?.contracts),
     });
     if (data.config.mission !== null && !canPlay(merged, data.config.mission))
       throw new Error('Complete earlier challenges before importing this challenge.');
+    if (data.config.contract != null && !canContract(merged, data.config.contract))
+      throw new Error('Unlock this contract before importing it.');
     confirmReset(async () => {
       try {
         saveEpoch++;
@@ -874,8 +931,12 @@ $('import-file').onchange = async () => {
   }
 };
 $('confirm-cancel').onclick = () => $('confirm-dialog').close();
-$('sandbox').onclick = () => confirmReset(() => reset(null));
-const advance = () => reset(mission === missions.length - 1 ? null : mission + 1);
+$('sandbox').onclick = () => confirmReset(() => reset(null, { leave: true }));
+const advance = () => {
+  if (contract === null) return reset(mission === missions.length - 1 ? null : mission + 1);
+  if (isDaily(contract)) return $('campaign').click();
+  return reset(null, { contract: contract + 1 });
+};
 $('next-mission').onclick = advance;
 const victory = installVictory({ $ }, { next: advance, retry: () => reset() });
 $('clear').onclick = () => confirmReset(() => reset());
@@ -1313,7 +1374,7 @@ const generatorControls = new GeneratorControls({
   getState: () => state,
   create: ({ seed, command, play }) =>
     confirmReset(async () => {
-      if (await reset(null, { seed })) {
+      if (await reset(null, { seed, leave: true })) {
         await send('command', { command });
         generatorControls.record(state.config, command, state.rules_version);
         renderer?.fit();

@@ -1,5 +1,6 @@
 import { PLAYBACK_SPEEDS, BASE_TICKS_PER_SECOND } from './playback.js';
 import { trailFrame } from './trail-samples.js';
+import { isSandbox } from './contracts.js';
 import { historyView } from './history-view.js';
 // Let pending input run between replay slices without a nested timer's minimum delay.
 function yieldReplay() {
@@ -244,8 +245,7 @@ export class Runtime {
           message.replays.length < 1 ||
           message.replays.length > 3 ||
           message.replays.some(
-            (r) =>
-              typeof r !== 'string' || r.length > 512000 || JSON.parse(r).config.mission !== null,
+            (r) => typeof r !== 'string' || r.length > 512000 || !isSandbox(JSON.parse(r).config),
           )
         )
           throw new Error('Choose up to three sandbox variations');

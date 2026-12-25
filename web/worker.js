@@ -1,4 +1,4 @@
-import init, { Simulation, launch_speed, missions } from './pkg/celestial_wasm.js';
+import init, { Simulation, contract, launch_speed, missions } from './pkg/celestial_wasm.js';
 import { Runtime } from './runtime.js';
 import { CheckpointCache, IndexedCheckpointStore, SessionSnapshots } from './checkpoints.js';
 import { workDelay } from './work-schedule.js';
@@ -56,6 +56,14 @@ try {
     self.postMessage({ type: 'error', id, message: String(error?.message || error) });
   self.onmessage = (event) => {
     try {
+      if (event.data?.type === 'contract') {
+        self.postMessage({
+          type: 'contract',
+          id: event.data.id,
+          definition: JSON.parse(contract(event.data.number)),
+        });
+        return;
+      }
       runtime.receive(event.data)?.catch?.((error) => report(error, event.data?.id));
     } catch (error) {
       report(error, event.data?.id);

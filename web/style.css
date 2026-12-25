@@ -905,12 +905,14 @@ noscript {
   font-size: 20px;
   color: var(--amber);
 }
-.mission-choice strong {
+.mission-choice strong,
+.contract-choice strong {
   display: block;
   font-size: 16px;
   font-weight: 500;
 }
-.mission-choice small {
+.mission-choice small,
+.contract-choice small {
   display: block;
   font-size: 12px;
   line-height: 1.5;
@@ -2045,5 +2047,37 @@ input[type='text'] {
   }
   .victory > strong {
     margin: 0 0 6px;
+  }
+}
+
+.contract-list {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 4px 5px 10px;
+}
+.contract-list h3,
+.contract-list p {
+  grid-column: 1 / -1;
+  margin: 4px 0;
+}
+.contract-choice {
+  display: flex;
+  padding: 14px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  margin: 0;
+  text-align: left;
+  border-color: #6d5c3d;
+  background: linear-gradient(150deg, #2a2a2b, #142132);
+}
+.contract-choice .contract-label {
+  color: var(--amber);
+  letter-spacing: 0.1em;
+}
+@media (max-width: 460px) {
+  .contract-list {
+    grid-template-columns: 1fr;
   }
 }

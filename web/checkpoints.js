@@ -1,3 +1,4 @@
+import { isSandbox } from './contracts.js';
 // Restart caches are local accelerators, never the portable source of truth.
 // Match the actual WASM asset hash, checksum the payload, and fall back to replay.
 const MAX_BYTES = 48_000_000,
@@ -14,7 +15,8 @@ export function matchesCheckpoint(meta, replay, provenance) {
   const saved = meta.replay;
   return (
     meta.provenance === provenance &&
-    saved?.config?.mission === null &&
+    saved?.config &&
+    isSandbox(saved.config) &&
     Array.isArray(saved.commands) &&
     Number.isInteger(saved.end_tick) &&
     saved.end_tick >= 0 &&
@@ -165,7 +167,7 @@ export class CheckpointCache {
         return Promise.resolve(false);
     }
     const replay = JSON.parse(sim.export_replay());
-    if (replay.config.mission !== null) return Promise.resolve(false);
+    if (!isSandbox(replay.config)) return Promise.resolve(false);
     const branch = JSON.stringify([replay.config, replay.commands]);
     if (
       !force &&

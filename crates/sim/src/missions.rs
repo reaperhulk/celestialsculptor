@@ -212,17 +212,26 @@ pub const MISSIONS: [Mission; 16] = [
 
 impl World {
     pub fn max_bodies(&self) -> usize {
-        if self.config.mission.is_none() {
+        if self.config.is_sandbox() {
             MAX_BODIES
         } else {
             MISSION_MAX_BODIES
         }
     }
     pub fn budget(&self) -> f64 {
-        self.mission().map_or(10_000.0, |m| m.budget)
+        match self.contract() {
+            Some(plan) => plan.budget,
+            None => self.mission().map_or(10_000.0, |m| m.budget),
+        }
     }
     pub fn mission(&self) -> Option<Mission> {
         self.config.mission.map(|m| MISSIONS[m])
+    }
+    /// Years the conditions must hold, for a challenge or a contract.
+    pub fn hold_years(&self) -> Option<f64> {
+        self.contract()
+            .map(|plan| plan.hold_years)
+            .or_else(|| self.mission().map(|m| m.hold_years))
     }
     pub fn allowed(&self, kind: Kind) -> bool {
         match self.config.mission {
@@ -419,11 +428,16 @@ impl World {
                     _ => unreachable!("validated mission"),
                 };
             }
+        }
+        if let Some(plan) = self.contract() {
+            s.objectives = plan.objectives(self);
+        }
+        if let Some(hold_years) = self.hold_years() {
             s.condition = s.objectives.iter().flatten().all(|g| g.current >= g.target);
             s.progress = if self.completed {
                 1.0
-            } else if self.mission().expect("mission exists").hold_years > 0.0 {
-                (s.held_years / self.mission().expect("mission exists").hold_years).min(1.0)
+            } else if hold_years > 0.0 {
+                (s.held_years / hold_years).min(1.0)
             } else {
                 f64::from(s.condition)
             };

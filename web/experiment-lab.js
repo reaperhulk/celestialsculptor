@@ -1,8 +1,8 @@
 import { series, chartGeometry, drawChart } from './observatory.js';
+import { isSandbox } from './contracts.js';
 import { quantity } from './readings.js';
 export function variations(replay, field, values) {
-  if (replay.config.mission !== null)
-    throw new Error('Parameter experiments use sandbox checkpoints.');
+  if (!isSandbox(replay.config)) throw new Error('Parameter experiments use sandbox checkpoints.');
   if (
     !Array.isArray(values) ||
     values.length < 1 ||

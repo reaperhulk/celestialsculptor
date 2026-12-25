@@ -130,6 +130,11 @@ Check the field notes for progressively more specific hints. Replay missions
 to earn Economy, Restraint and Swift separately. The collection holds 48 medals.
 Existing profiles keep their discoveries and medals.
 
+Three discoveries open contracts: an endless ladder of generated missions with
+their own star, budget and medals, plus one for each calendar day that is the
+same for everyone. Every contract is planned around a known stable layout, so
+each has at least one solution. Completed contracts travel with profile exports.
+
 Use the music button to enable local synthesis. In view settings, Sound volume
 controls the whole mix. Set Music to zero to hear only event cues.
 See the [audiovisual iteration log](docs/audiovisual.md) for the changes.

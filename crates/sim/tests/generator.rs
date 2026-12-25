@@ -11,6 +11,7 @@ fn generated_systems_are_seeded_bounded_replayable_and_finite() {
     ] {
         for seed in [1, 42, 719] {
             let mut w = World::new(Config {
+                contract: None,
                 seed,
                 mission: None,
                 star_mass: 1.0,

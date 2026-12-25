@@ -132,7 +132,7 @@ proptest! {
         mission in prop_oneof![Just(None), (0usize..MISSIONS.len()).prop_map(Some)],
         commands in prop::collection::vec(any_command(), 1..8),
     ) {
-        let mut w = World::new(Config { mission, seed: 9, star_mass: 1.0 }).unwrap();
+        let mut w = World::new(Config { contract: None, mission, seed: 9, star_mass: 1.0 }).unwrap();
         for command in commands {
             let before = w.clone();
             match w.apply(command.clone()) {

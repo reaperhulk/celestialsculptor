@@ -200,6 +200,7 @@ fn every_tool_is_gated_consistently_across_missions_and_the_sandbox() {
     for mission in missions {
         let fresh = || {
             World::new(Config {
+                contract: None,
                 mission,
                 seed: 42,
                 star_mass: 1.0,

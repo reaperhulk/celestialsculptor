@@ -23,18 +23,18 @@ export function installVictory(app, { next, retry }) {
   $('victory-close').onclick = hide;
   return {
     hide,
-    show({ mission, definition, assessment, before, last }) {
-      $('victory-name').textContent = definition.name;
-      $('victory-reward').textContent = last
-        ? 'Every discovery is yours. Keeper of the cosmos.'
-        : `Discovered: ${definition.unlock}`;
+    // `before` lists the medal codes already owned for this challenge or contract.
+    show({ heading, name, reward, nextLabel, assessment, before }) {
+      $('victory-heading').textContent = heading;
+      $('victory-name').textContent = name;
+      $('victory-reward').textContent = reward;
       const medals = assessment?.mastery || [];
       $('victory-medals').replaceChildren(
         ...medals.map((medal) => {
           const li = document.createElement('li'),
             symbol = document.createElement('span'),
             label = document.createElement('span');
-          const owned = before.includes(`${mission}:${medal.code}`);
+          const owned = before.includes(medal.code);
           li.className = medal.earned ? 'earned' : owned ? 'owned' : 'missed';
           symbol.className = 'medal-symbol';
           symbol.textContent = MEDALS[medal.code]?.symbol || '◆';
@@ -48,9 +48,9 @@ export function installVictory(app, { next, retry }) {
           return li;
         }),
       );
-      $('victory-next').textContent = last ? 'Explore the sandbox' : 'Next challenge';
+      $('victory-next').textContent = nextLabel;
       $('victory-retry').hidden = medals.every(
-        (medal) => medal.earned || before.includes(`${mission}:${medal.code}`),
+        (medal) => medal.earned || before.includes(medal.code),
       );
       $('victory').hidden = false;
     },

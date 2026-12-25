@@ -14,10 +14,62 @@ const ranks = [
   'Keeper of the cosmos',
 ];
 import { canPlay } from './progression.js';
+import {
+  CONTRACT_UNLOCK,
+  contractMedals,
+  contractTitle,
+  dailyNumber,
+  dailyStreak,
+  nextContract,
+} from './contracts.js';
 import { MEDAL_TOTAL, medalName } from './victory.js';
 
 export function installCampaignDialog(app) {
-  const { $, confirmReset, reset } = app;
+  const { $, confirmReset, reset, send } = app;
+  // Two cards above the campaign: the next rung of the ladder and today's contract.
+  async function listContracts(profile) {
+    const list = $('contract-list');
+    if (profile.completed.length < CONTRACT_UNLOCK) {
+      const note = document.createElement('p');
+      note.textContent = `Contracts open after ${CONTRACT_UNLOCK} discoveries: endless generated challenges, and a new one every day.`;
+      list.replaceChildren(note);
+      return;
+    }
+    const rung = nextContract(profile.contracts),
+      today = dailyNumber(),
+      streak = dailyStreak(profile.contracts);
+    const heading = document.createElement('h3');
+    heading.textContent = `Contracts · ${rung - 1} fulfilled${streak ? ` · ${streak}-day streak` : ''}`;
+    const cards = await Promise.all(
+      [rung, today].map(async (number) => {
+        const { definition } = await send('contract', { number }),
+          done = profile.contracts?.[number] !== undefined,
+          button = document.createElement('button'),
+          label = document.createElement('small'),
+          title = document.createElement('strong'),
+          brief = document.createElement('small');
+        button.className = 'contract-choice';
+        label.className = 'contract-label';
+        label.textContent = contractTitle(number) + (done ? ' · ✓' : '');
+        title.textContent = definition.name;
+        brief.textContent = definition.brief;
+        button.append(label, title, brief);
+        const medals = contractMedals(profile, number);
+        if (medals.length) {
+          const badge = document.createElement('small');
+          badge.className = 'mastery-badge';
+          badge.textContent = '◇ ' + medals.map(medalName).join(' · ');
+          button.append(badge);
+        }
+        button.onclick = () => {
+          $('mission-dialog').close();
+          confirmReset(() => reset(null, { contract: number }));
+        };
+        return button;
+      }),
+    );
+    list.replaceChildren(heading, ...cards);
+  }
   $('campaign').onclick = () => {
     if (!app.ready) return;
     const profile = app.profile;
@@ -63,6 +115,7 @@ export function installCampaignDialog(app) {
       };
       $('mission-list').append(button);
     });
+    listContracts(profile).catch((error) => app.toast(error.message));
     $('mission-dialog').showModal();
     if (count >= 3)
       $('mission-list')

@@ -1,11 +1,19 @@
 export function goalMessage(status, mission, bodyCount, state = null) {
   if (status.exhausted)
     return 'Experiment limit reached. Export it to keep it, or start a fresh system.';
-  if (mission === null)
+  const contract = state?.config?.contract != null;
+  if (mission === null && !contract)
     return bodyCount === 1
       ? 'Place worlds or explore a starting point. Every tool is available.'
       : 'No goal is required. Watch what survives, then try another idea.';
-  if (status.completed) return 'Discovery made. Beautifully done.';
+  if (status.completed)
+    return contract ? 'Contract fulfilled.' : 'Discovery made. Beautifully done.';
+  if (contract)
+    return status.condition
+      ? 'Every term is met. Keep them together.'
+      : bodyCount > 1 && status.years > 0 && status.objectives.some((g) => g?.current >= g?.target)
+        ? 'Part of the contract is met. Check the open terms above.'
+        : 'Read the terms above, then shape a system that keeps them all.';
   if (state && mission !== null) {
     if (mission === 12) {
       const [star, giant, ...worlds] = state.bodies;

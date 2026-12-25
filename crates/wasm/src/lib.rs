@@ -1,6 +1,13 @@
 use celestial_sim::{Body, Command, Config, Event, Orbit, Replay, Status, World, MISSIONS};
 use serde::Serialize;
 
+/// What a run is working towards; both forms share their field names.
+#[derive(Serialize)]
+#[serde(untagged)]
+enum Goalpost {
+    Mission(celestial_sim::Mission),
+    Contract(celestial_sim::contracts::Definition),
+}
 #[derive(Serialize)]
 struct Snapshot<'a> {
     rules_version: u32,
@@ -9,7 +16,7 @@ struct Snapshot<'a> {
     moons_available: bool,
     observation_stamp: (u64, usize, u32),
     assessment: celestial_sim::assessment::Assessment,
-    mission_definition: Option<celestial_sim::Mission>,
+    mission_definition: Option<Goalpost>,
     resonances: &'a [celestial_sim::resonance::Resonance],
     #[serde(skip_serializing_if = "Option::is_none")]
     bodies: Option<&'a [Body]>,
@@ -386,6 +393,15 @@ pub fn missions() -> String {
 }
 /// Launch speed limit, as a fraction of circular speed, outside challenges
 /// that set a lower one.
+/// Name, brief and terms of one contract, as shown before it starts.
+#[wasm_bindgen]
+pub fn contract(number: u32) -> Result<String, JsValue> {
+    if !celestial_sim::contracts::valid(number) {
+        return Err(js_error("Unknown contract"));
+    }
+    let definition = celestial_sim::contracts::plan(number).definition();
+    serde_json::to_string(&definition).map_err(js_error)
+}
 #[wasm_bindgen]
 pub fn launch_speed() -> f64 {
     celestial_sim::LAUNCH_SPEED
@@ -490,7 +506,10 @@ impl Simulation {
                 self.world.commands.len(),
                 self.world.history.events.last().map_or(0, |e| e.id),
             ),
-            mission_definition: self.world.mission(),
+            mission_definition: match self.world.contract() {
+                Some(plan) => Some(Goalpost::Contract(plan.definition())),
+                None => self.world.mission().map(Goalpost::Mission),
+            },
             resonances: &self.world.resonances,
             bodies: selected.is_none().then_some(self.world.bodies.as_slice()),
             status,

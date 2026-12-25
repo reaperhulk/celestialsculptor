@@ -364,14 +364,10 @@ impl World {
                 }
             }
         }
-        if !self.completed && self.config.mission.is_some() {
+        if let (false, Some(hold_years)) = (self.completed, self.hold_years()) {
             let condition = self.status().condition;
             self.held_ticks = if condition { self.held_ticks + 1 } else { 0 };
-            if self.config.mission.is_some_and(|_| {
-                condition
-                    && self.held_ticks as f64 * DT
-                        >= self.mission().expect("mission exists").hold_years
-            }) {
+            if condition && self.held_ticks as f64 * DT >= hold_years {
                 self.completed = true;
                 self.completed_tick = self.tick;
                 self.emit(

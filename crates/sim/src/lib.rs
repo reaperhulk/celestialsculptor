@@ -7,6 +7,7 @@ pub mod checkpoint;
 pub mod collisions;
 mod commands;
 mod contact_search;
+pub mod contracts;
 mod encounters;
 pub mod error;
 pub mod forecast;
@@ -183,6 +184,9 @@ pub struct Config {
     /// None is unrestricted sandbox; Some(0..=15) selects a challenge.
     pub mission: Option<usize>,
     pub star_mass: f64,
+    /// A generated contract, by number. Exclusive with `mission`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub contract: Option<u32>,
 }
 impl Default for Config {
     fn default() -> Self {
@@ -190,6 +194,7 @@ impl Default for Config {
             seed: 42,
             mission: Some(0),
             star_mass: 1.0,
+            contract: None,
         }
     }
 }
@@ -490,7 +495,14 @@ pub struct Objective {
 }
 
 impl World {
-    pub fn new(config: Config) -> Result<Self, SimError> {
+    pub fn new(mut config: Config) -> Result<Self, SimError> {
+        if let Some(number) = config.contract {
+            if config.mission.is_some() || !contracts::valid(number) {
+                return Err(SimError::Invalid("Unknown contract".into()));
+            }
+            // The contract chooses its star.
+            config.star_mass = contracts::plan(number).star_mass;
+        }
         if !config.star_mass.is_finite()
             || !(0.6..=1.5).contains(&config.star_mass)
             || config.mission.is_some_and(|m| m >= MISSIONS.len())
@@ -571,6 +583,9 @@ impl World {
                 Some(6) => world.launch_mass(Kind::Giant, 1000.0 * EARTH, 2.0, 0.0, 1.0),
                 Some(7 | 12 | 13) => world.launch_mass(Kind::Giant, 318.0 * EARTH, 3.0, 0.0, 1.0),
                 _ => {}
+            }
+            if let Some(plan) = world.contract() {
+                plan.populate(&mut world);
             }
             world.spent = 0.0;
         }

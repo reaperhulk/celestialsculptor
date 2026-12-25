@@ -9,6 +9,7 @@ fn run_case(
     set: &str,
 ) -> Result<Value, SimError> {
     let mut world = World::new(Config {
+        contract: None,
         seed,
         mission: None,
         star_mass,

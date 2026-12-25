@@ -3,6 +3,7 @@ import { ExperimentLab } from './experiment-lab.js';
 import { experimentDifferences } from './comparison.js';
 import { entry, writeNotebook, compare, summarize } from './notebook.js';
 import { parseReplay } from './storage.js';
+import { canContract } from './contracts.js';
 import { canPlay } from './progression.js';
 
 export function installNotebookPanel(app, sweep) {
@@ -62,6 +63,8 @@ export function installNotebookPanel(app, sweep) {
           const data = parseReplay(item.replay);
           if (data.config.mission !== null && !canPlay(app.profile, data.config.mission))
             throw new Error('Complete the earlier challenges before opening this checkpoint.');
+          if (data.config.contract != null && !canContract(app.profile, data.config.contract))
+            throw new Error('Unlock this contract before opening its checkpoint.');
           app.bumpSaveEpoch();
           await send('import', { replay: item.replay });
           app.renderer?.fit();

@@ -1,0 +1,68 @@
+// Contracts in the browser: which numbers exist, what is unlocked, what was earned.
+// The engine writes every contract; this only names and records them.
+export const LADDER_END = 100_000;
+export const CONTRACT_UNLOCK = 3;
+const LETTERS = { economy: 'e', restraint: 'r', swift: 's' };
+export const isSandbox = (config) => config?.mission == null && config?.contract == null;
+export const isDaily = (number) => number >= LADDER_END;
+export const dailyNumber = (date = new Date()) =>
+  date.getFullYear() * 10_000 + (date.getMonth() + 1) * 100 + date.getDate();
+export function contractTitle(number) {
+  if (!isDaily(number)) return `CONTRACT ${number}`;
+  const date = new Date(
+    Math.floor(number / 10_000),
+    (Math.floor(number / 100) % 100) - 1,
+    number % 100,
+  );
+  return `DAILY · ${date.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}`;
+}
+// Records map a contract number to the medals won, such as { 7: 'er' }.
+export function normalizeContracts(value) {
+  const records = {};
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return records;
+  const entries = Object.entries(value).filter(
+    ([number, medals]) => /^[1-9]\d{0,7}$/.test(number) && typeof medals === 'string',
+  );
+  // Old daily results make room first; the ladder is never forgotten.
+  for (const [number, medals] of entries.slice(-2000))
+    records[number] = [...'ers'].filter((letter) => medals.includes(letter)).join('');
+  return records;
+}
+export function nextContract(records) {
+  let number = 1;
+  while (records?.[number] !== undefined && number < LADDER_END - 1) number++;
+  return number;
+}
+export const canContract = (profile, number) =>
+  profile.completed.length >= CONTRACT_UNLOCK &&
+  (isDaily(number) || number <= nextContract(profile.contracts));
+export function awardContract(profile, number, codes = []) {
+  const records = profile.contracts || {},
+    earned = codes.map((code) => LETTERS[code] || '').join('');
+  return {
+    ...profile,
+    contracts: normalizeContracts({ ...records, [number]: (records[number] || '') + earned }),
+  };
+}
+export const contractMedals = (profile, number) =>
+  Object.entries(LETTERS)
+    .filter(([, letter]) => profile.contracts?.[number]?.includes(letter))
+    .map(([code]) => code);
+// Consecutive days with a finished daily contract, ending today or yesterday.
+export function dailyStreak(records, today = new Date()) {
+  const day = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  let streak = 0;
+  if (records?.[dailyNumber(day)] === undefined) day.setDate(day.getDate() - 1);
+  while (records?.[dailyNumber(day)] !== undefined) {
+    streak++;
+    day.setDate(day.getDate() - 1);
+  }
+  return streak;
+}
+// Joining two devices' records keeps every medal from both.
+export function mergeContracts(a = {}, b = {}) {
+  const merged = { ...a };
+  for (const [number, medals] of Object.entries(b || {}))
+    merged[number] = (merged[number] || '') + medals;
+  return normalizeContracts(merged);
+}

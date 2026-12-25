@@ -1,3 +1,4 @@
+import { isSandbox } from './contracts.js';
 import { SAVE_VERSION } from './version.js';
 const STYLES = ['calm', 'nursery', 'chaos', 'moons', 'resonance', 'swarm'],
   KEY = 'celestial-sculptor.generation.v1';
@@ -24,7 +25,7 @@ export function readGeneration(storage) {
       Number.isInteger(value.config?.seed) &&
       value.config.seed >= 0 &&
       value.config.seed <= 4294967295 &&
-      [null].includes(value.config.mission) &&
+      isSandbox(value.config) &&
       Number.isFinite(value.config.star_mass) &&
       value.config.star_mass >= 0.6 &&
       value.config.star_mass <= 1.5
@@ -137,7 +138,7 @@ export class GeneratorControls {
     this.update();
   }
   update() {
-    const sandbox = this.getState()?.config.mission === null;
+    const sandbox = isSandbox(this.getState()?.config ?? { mission: 0 });
     this.$('repeat-system').hidden = !sandbox || !this.last;
     this.$('keep-system').hidden = !sandbox;
   }

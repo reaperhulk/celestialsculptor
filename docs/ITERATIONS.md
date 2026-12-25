@@ -2201,3 +2201,18 @@ after a win never changes the result. Meeting one objective of several chimes.
 Phones drop the scene title that overlapped the view buttons.
 Validation: a Rust test wins all 48 medals with authored replays, adding four
 light-mass scenarios; browser tests win every Twin gardens medal through the card.
+
+### 182 — Contracts: missions that do not run out
+Review needs: after sixteen challenges the only goals left were medals. The
+sandbox offers freedom but asks for nothing. An untouched mission still asked
+for confirmation before leaving it.
+Implemented: three discoveries open a ladder of generated contracts and a daily
+one shared by everyone. A contract number alone decides its star, wanted worlds,
+hold time, budget and medals, so saves and replays carry one integer. The plan
+places residents in lanes first and derives the wording and budget from that
+layout, so a solution always exists. The atlas shows the next rung, the day's
+contract and the current streak; profiles record medals per contract. Leaving a
+mission without having placed anything no longer asks.
+Validation: Rust tests fly the planned layout for the first 200 rungs and 372
+daily dates, at full and half mass, winning every medal. Node tests cover
+unlocking, streaks and merging; a browser test accepts, fulfils and advances.

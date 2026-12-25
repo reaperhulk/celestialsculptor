@@ -105,7 +105,7 @@ impl World {
     }
 
     pub(crate) fn apply_seed_swarm(&mut self, count: u32, disorder: f64) -> Result<(), SimError> {
-        if self.config.mission.is_some()
+        if !self.config.is_sandbox()
             || !(4..MAX_BODIES as u32).contains(&count)
             || self.bodies.len() + count as usize > self.max_bodies()
             || !disorder.is_finite()
@@ -141,7 +141,7 @@ impl World {
         count: u32,
         chaos: f64,
     ) -> Result<(), SimError> {
-        if self.config.mission.is_some() || self.bodies.len() != 1 || self.tick != 0 {
+        if !self.config.is_sandbox() || self.bodies.len() != 1 || self.tick != 0 {
             return Err(SimError::Locked(
                 "Generate a random system from an empty sandbox".into(),
             ));
@@ -160,7 +160,7 @@ impl World {
     }
 
     pub(crate) fn apply_migration(&mut self, id: u32, timescale: f64) -> Result<(), SimError> {
-        if self.config.mission.is_some()
+        if !self.config.is_sandbox()
             || !timescale.is_finite()
             || (timescale != 0.0 && !(20.0..=2000.0).contains(&timescale))
         {

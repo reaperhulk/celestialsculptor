@@ -65,7 +65,7 @@ test('corrupt completion gaps retain only a valid campaign prefix', () => {
   ]) {
     assert.deepEqual(normalizeProfile({ version: 1, completed: input }).completed, expected);
   }
-  assert.deepEqual(readProfile({ getItem: () => ' '.repeat(4097) }).completed, []);
+  assert.deepEqual(readProfile({ getItem: () => ' '.repeat(65537) }).completed, []);
 });
 test('legacy finishers continue at Twin gardens and retain all medals on replay and import', () => {
   let profile = normalizeProfile({
