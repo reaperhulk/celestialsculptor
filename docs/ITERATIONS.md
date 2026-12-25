@@ -3064,3 +3064,11 @@ was on its way still lay over the line that told what it broke.
 Implemented: each spark is a thin streak that glows near its head and comes to a point at both ends.
 When there is news, a note that has had its moment makes room.
 Validation: node tests; a browser test throws a world and reads the news; looked at both bursts.
+
+### 267 — Room for the sky on a phone held sideways
+Review needs: on a phone held sideways the scene was a slit 212 pixels high, with bars above and below
+it, and "Watch it again" lay behind the first sighting.
+Implemented: the counts float on the sky, the bars are slimmer and a heading that repeats the button
+below it is gone, which gives the scene 288 pixels and brings distance and speed into view together.
+The replay offer sits between the news and the sighting.
+Validation: looked at 780, 844 and 932 pixels, a win and a collision; browser tests at that size.

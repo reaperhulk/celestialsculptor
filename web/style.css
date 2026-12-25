@@ -2957,3 +2957,43 @@ dialog,
     display: block;
   }
 }
+
+/* A phone on its side is short, so the sky takes the whole height and the counts float on it. */
+@media (min-width: 761px) and (max-height: 500px) {
+  .topbar {
+    height: 48px;
+  }
+  .workspace {
+    grid-template-rows: minmax(0, 1fr) 54px;
+  }
+  .timeline {
+    padding: 4px 18px;
+  }
+  .observatory {
+    padding-bottom: 0;
+  }
+  .telemetry {
+    height: 34px;
+    padding: 6px 18px;
+    gap: 18px;
+    background: linear-gradient(#0b152200, #0b1522cc);
+    border: 0;
+  }
+  .telemetry strong {
+    font-size: 16px;
+  }
+  .telemetry span {
+    white-space: nowrap;
+  }
+  .scene-bottom {
+    bottom: 38px;
+  }
+  #sculpt-title {
+    display: none;
+  }
+  /* Between the news above it and a first sighting below. */
+  .watch-again {
+    top: 88px;
+    bottom: auto;
+  }
+}
