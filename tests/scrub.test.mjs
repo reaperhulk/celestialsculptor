@@ -51,6 +51,20 @@ test('great moments stay on the line until another road is taken', () => {
     [40, 90],
   );
   assert.equal(moments.layers().split('no-repeat').length - 1, 2);
+  // From the end back to a little before each moment, to the start, and forward again.
+  assert.deepEqual(
+    [
+      moments.beside(200, -1),
+      moments.beside(66, -1),
+      moments.beside(16, -1),
+      moments.beside(0, -1),
+    ],
+    [66, 16, 0, 0],
+  );
+  assert.deepEqual(
+    [moments.beside(0, 1), moments.beside(70, 1), moments.beside(200, 1)],
+    [16, 200, 200],
+  );
   moments.hear(at(60, []));
   assert.deepEqual(
     moments.list.map((m) => m.tick),

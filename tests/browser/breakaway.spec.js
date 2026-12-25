@@ -15,6 +15,7 @@ test('a probe waits for the lowest point, boosts once and is free', async ({ pag
   await expect(page.locator('#inspect-body')).toHaveValue('1');
   await expect(page.locator('#course')).toContainText('still held by the black hole');
   await expect(page.locator('#creation-tools')).toBeHidden();
+  await expect(page.locator('#place-mode')).toBeHidden();
   await page.locator('#to-lowest').click();
   await expect(goal).toContainText('At the lowest point', { timeout: 20_000 });
   await expect(page.locator('#play')).toContainText('Run');

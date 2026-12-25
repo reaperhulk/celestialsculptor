@@ -46,6 +46,7 @@ const COLORS = {
   postcard: '#f3e6c8',
 };
 const MOST_MARKS = 32,
+  LEAD = 24,
   isDebris = (id) => id != null && isFragment(id);
 // The great moments of this run, kept as they go by, since a state only carries the latest.
 export class Moments {
@@ -71,6 +72,15 @@ export class Moments {
       this.list.push({ tick, kind });
       if (this.list.length > MOST_MARKS) this.list.shift();
     }
+  }
+  // The next moment on the line from here, shown a little before it, or either end.
+  beside(tick, way) {
+    const stops = [0, ...this.list.map((m) => Math.max(0, m.tick - LEAD)), this.end].sort(
+      (a, b) => a - b,
+    );
+    return way > 0
+      ? (stops.find((stop) => stop > tick) ?? this.end)
+      : (stops.findLast((stop) => stop < tick) ?? 0);
   }
   // Ticks on the line, as background layers. The thumb is 16 pixels wide, so its center
   // never reaches the ends of the slider.
@@ -105,6 +115,13 @@ export function installScrub(app) {
     void seeker.to(Number(slider.value));
   };
   return {
+    async jump(way) {
+      const { state } = app,
+        to = moments.beside(state.tick, way);
+      if (to === state.tick || seeker.busy || state.busy) return;
+      if (state.playing) await app.send('play', { value: false }).catch(() => {});
+      await seeker.to(to);
+    },
     update(state) {
       const end = state.timeline_end || 0;
       moments.hear(state);

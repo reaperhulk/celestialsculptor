@@ -156,6 +156,9 @@ export class Renderer {
     this.motion = new MotionSamples();
     this.showTrails = true;
     this.showPreview = true;
+    this.untouched = false;
+    // The next moon as it is set up in the panel.
+    this.moonDraft = null;
     this.showGhost = true;
     this.ghost = new Ghost();
     this.reduceMotion = false;
@@ -313,8 +316,8 @@ export class Renderer {
       this.showPreview &&
       this._draft &&
       this.launchAvailable &&
-      // A lone star invites the first launch before any mode is chosen.
-      (this.inputMode === 'place' || this.state?.bodies.length === 1),
+      // An untouched system invites the first launch before any mode is chosen.
+      (this.inputMode === 'place' || this.state?.bodies.length === 1 || this.untouched),
     );
   }
   // Screen positions, in CSS pixels from the canvas corner, of the draggable draft.
@@ -616,6 +619,36 @@ export class Renderer {
   }
 
   // The launch arrow, its grab ring, and a cross where a doomed forecast ends.
+  // The path a new moon would take around its host, where it starts and which way it goes.
+  drawMoonDraft(lines, height) {
+    const { host, distance, angle, direction, crowded } = this.moonDraft,
+      center = this.displayPositions.get(host);
+    if (!center) return;
+    const color = FORECAST_COLORS[crowded ? 'danger' : 'good'],
+      pixel = (2 * this.zoom) / height,
+      at = (turn, reach = distance) => [
+        center.x + reach * Math.cos(turn),
+        center.y + reach * Math.sin(turn),
+      ],
+      stroke = (from, to, alpha) => lines.line(...from, ...to, color, alpha),
+      sides = 96;
+    for (let i = 0; i < sides; i += 2)
+      stroke(at((i / sides) * 2 * Math.PI), at(((i + 1) / sides) * 2 * Math.PI), 0.7);
+    const start = at(angle);
+    for (let i = 0; i < 12; i++) {
+      const [a, b] = [i, i + 1].map((k) => (k * Math.PI) / 6);
+      stroke(
+        [start[0] + 5 * pixel * Math.cos(a), start[1] + 5 * pixel * Math.sin(a)],
+        [start[0] + 5 * pixel * Math.cos(b), start[1] + 5 * pixel * Math.sin(b)],
+        1,
+      );
+    }
+    const size = Math.min(12 * pixel, distance * 0.3),
+      way = angle + direction * 0.42,
+      tip = at(way);
+    for (const side of [-1, 1])
+      stroke(at(way - (direction * size) / distance, distance + side * size * 0.7), tip, 1);
+  }
   drawAim(lines, origin, height, forecast, end) {
     const d = this._draft,
       pixel = (2 * this.zoom) / height,
@@ -1018,6 +1051,7 @@ export class Renderer {
               0.25,
             );
     }
+    if (this.moonDraft && !this.clean) this.drawMoonDraft(lines, r.height);
     if (this.ward && !this.clean) this.drawWard(lines, r, time);
     if (this.tour && !this.clean) this.drawTour(lines, starPosition, time);
     if (this.fleet) this.drawFleet(lines, time);

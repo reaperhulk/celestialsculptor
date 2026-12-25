@@ -187,7 +187,7 @@ The hole has the mass of the star, so every orbit stays as it was, only in the d
 Share link copies an address that holds the whole experiment; nothing is uploaded.
 Cinema fills the window with your system, tours it, and saves pictures and short clips.
 
-The field guide collects 47 things gravity does, from a first merger to Trojan
+The field guide collects 49 things gravity does, from a first merger to Trojan
 pairs and resonant chains. They count wherever they happen while you watch.
 Its second page keeps your records, such as the longest peace and the fastest impact.
 

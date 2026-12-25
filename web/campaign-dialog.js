@@ -181,13 +181,31 @@ export function installCampaignDialog(app) {
       };
       $('mission-list').append(button);
     });
-    listContracts(profile).catch((error) => app.toast(error.message));
-    $('mission-dialog').showModal();
-    if (count >= 3)
-      $('mission-list')
-        .querySelector('[aria-current], .mission-choice:last-child')
-        ?.scrollIntoView({ block: 'center' });
-    else $('mission-list').scrollTop = 0;
+    const dialog = $('mission-dialog'),
+      open = count >= CONTRACT_UNLOCK;
+    $('atlas-parts').hidden = !open;
+    dialog.showModal();
+    dialog.scrollTop = 0;
+    listContracts(profile)
+      .catch((error) => app.toast(error.message))
+      .then(() => {
+        // The next discovery is the way on, until all of them are made.
+        const next = open && $('mission-list').querySelector('[aria-current]');
+        if (next) next.scrollIntoView({ block: 'center' });
+        mark();
+      });
   };
+  const parts = [...document.querySelectorAll('#atlas-parts button')];
+  for (const button of parts)
+    button.onclick = () => $(button.dataset.part).scrollIntoView({ block: 'start' });
+  // Which part of the atlas is on screen.
+  function mark() {
+    const middle = $('mission-dialog').getBoundingClientRect(),
+      below = $('mission-list').getBoundingClientRect().top < middle.top + middle.height / 2,
+      here = below ? 'mission-list' : 'contract-list';
+    for (const button of parts)
+      button.toggleAttribute('aria-current', button.dataset.part === here);
+  }
+  $('mission-dialog').addEventListener('scroll', mark, { passive: true });
   $('close-missions').onclick = () => $('mission-dialog').close();
 }

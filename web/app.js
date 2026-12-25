@@ -79,7 +79,7 @@ import { diagnosticReport } from './report.js';
 import { diskCommand, diskIssue } from './disk.js';
 import { readViewSettings, writeViewSettings } from './preferences.js';
 import { readNotebook, preserveOriginal } from './notebook.js';
-import { moonRegion } from './moons.js';
+import { laneGap, moonLanes, moonRegion, openLane } from './moons.js';
 import { laneReading, spinRate } from './readings.js';
 import { Observatory } from './observatory.js';
 import { ChallengeGuide } from './challenges.js';
@@ -353,8 +353,11 @@ function setMissionUI() {
   document
     .querySelector('.sculpt-panel')
     .classList.toggle('rescue', isDefense(contract) || isBreakaway(contract));
+  // Where only moons can be made, the form for them comes first.
+  document.querySelector('.sculpt-panel').classList.toggle('moons', [7, 13].includes(mission));
+  $('add-moon').classList.toggle('primary', [7, 13].includes(mission));
   // Nothing can be launched there, so the tools for it stay away.
-  $('creation-tools').hidden = $('place-mode').hidden = isBreakaway(contract);
+  $('creation-tools').hidden = isBreakaway(contract);
   $('sculpt-title').textContent = [7, 13].includes(mission)
     ? 'Create a moon'
     : mission !== null && mission >= 3 && mission <= 5
@@ -392,12 +395,15 @@ function setMissionUI() {
   $('launch-form').hidden = Boolean(
     mission !== null && ((mission >= 3 && mission <= 5) || [7, 13].includes(mission)),
   );
-  if (renderer) renderer.launchAvailable = !$('launch-form').hidden;
+  $('place-mode').hidden = $('launch-form').hidden || isBreakaway(contract);
+  if (renderer) renderer.launchAvailable = !$('place-mode').hidden;
   const dust = state?.status.tools.find((t) => t.kind === 'dust');
   $('seed-belt').hidden = !dust?.unlocked;
   $('disk-tools').hidden = !dust?.unlocked;
   if (mission !== null && mission >= 3 && mission <= 5) $('disk-tools').open = true;
   $('recipes').hidden = Boolean(m);
+  // A contract brings its own star, and its number is its seed.
+  document.querySelector('.star-settings').hidden = contract !== null;
   $('star-mass').disabled = contract !== null || (mission !== null && mission < 2);
   $('next-mission').hidden = true;
   updateDraft();
@@ -494,19 +500,24 @@ function inspect() {
   offerThrow?.(body, isSandbox({ mission, contract }));
   $('moon-tools').hidden =
     !body || body.id === 0 || body.parent !== null || !state?.moons_available;
+  if (renderer) renderer.moonDraft = null;
   if (body && !$('moon-tools').hidden) {
-    const hostKey = `${state.generation}:${body.id}`;
+    const lanes = moonLanes(state, body.id),
+      hostKey = `${state.generation}:${body.id}:${lanes.length}`;
     if (hostKey !== moonHost) {
+      // A moon that has just gone up keeps the mass chosen for it.
+      const same = moonHost?.startsWith(`${state.generation}:${body.id}:`);
       moonHost = hostKey;
       const mass = Math.max(0.001, Math.min(0.1, (body.mass / 3.003e-6) * 0.01));
-      $('moon-mass').value = String(Number(mass.toFixed(3)));
+      if (!same) $('moon-mass').value = String(Number(mass.toFixed(3)));
       const region = moonRegion(
         body,
         state.orbits.find(([id]) => id === body.id)?.[1],
         state.bodies[0].mass,
-        mass,
+        Number($('moon-mass').value),
       );
-      $('moon-distance').value = String(Number(Math.sqrt(region.min * region.max).toFixed(4)));
+      if (region.available)
+        $('moon-distance').value = String(Number(openLane(region, lanes).toFixed(4)));
     }
     updateMoonRegion(body);
   }
@@ -551,12 +562,29 @@ function updateMoonRegion(body = state?.bodies.find((b) => b.id === selectedBody
     distance < region.min ||
     distance > region.max ||
     mass > state.status.remaining;
-  $('moon-guidance').textContent = region.available
-    ? `${label(body.id)}. For this mass, start between ${region.min.toFixed(4)} and ${region.max.toFixed(4)} AU. Space moons apart; all bodies can perturb them.`
-    : 'This mass or host orbit has no supported starting region. Try a lighter moon or a calmer, more distant host.';
+  const crowded = laneGap(distance, moonLanes(state, body.id)) < 0.1;
+  if (renderer)
+    renderer.moonDraft =
+      $('add-moon').disabled || !$('moon-tools').open || state.status.completed
+        ? null
+        : {
+            host: body.id,
+            distance,
+            angle: (Number($('moon-angle').value) * Math.PI) / 180,
+            direction: Number($('moon-direction').value),
+            crowded,
+          };
+  $('moon-guidance').textContent = crowded
+    ? 'Another moon already travels here, and the two would meet. Choose a distance well apart from it.'
+    : region.available
+      ? `${label(body.id)}. For this mass, start between ${region.min.toFixed(4)} and ${region.max.toFixed(4)} AU. Space moons apart; all bodies can perturb them.`
+      : 'This mass or host orbit has no supported starting region. Try a lighter moon or a calmer, more distant host.';
 }
 $('moon-mass').oninput = () => updateMoonRegion();
 $('moon-distance').oninput = () => updateMoonRegion();
+$('moon-tools').ontoggle = () => !$('moon-tools').hidden && updateMoonRegion();
+$('moon-angle').oninput = () => updateMoonRegion();
+$('moon-direction').onchange = () => updateMoonRegion();
 function selectBody(id, reveal = false) {
   selectedBody = id;
   if (state?.bodies.length > 256)
@@ -626,6 +654,13 @@ function renderState(next, forcePresent = false) {
     if (sound.chimes) sound.chime({ ...rung, level: next.speed > 1 ? 0.5 : 0.8 });
   if (changedMission) setMissionUI();
   renderer?.setState(next);
+  // Others already circle some stars before the first launch; it is aimed the same way.
+  if (renderer)
+    renderer.untouched =
+      !next.tick &&
+      Boolean(next.mission_definition) &&
+      next.status.remaining === next.mission_definition.budget &&
+      !isDefense(contract);
   $('universe').dataset.tick = String(next.tick);
   $('universe').dataset.playing = String(next.playing);
   if (!present) return;
@@ -1571,7 +1606,8 @@ document.addEventListener('keydown', (event) => {
       speeds.selectedIndex = index;
       speeds.dispatchEvent(new Event('change'));
     }
-  } else if (event.key === '+' || event.key === '=') $('zoom-in').click();
+  } else if (event.key === ',' || event.key === '.') void scrub?.jump(event.key === '.' ? 1 : -1);
+  else if (event.key === '+' || event.key === '=') $('zoom-in').click();
   else if (event.key === '-') $('zoom-out').click();
   else if (event.target === $('universe') && event.key.startsWith('Arrow')) {
     event.preventDefault();

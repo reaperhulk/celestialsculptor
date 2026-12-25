@@ -48,7 +48,7 @@ export function goalMessage(status, mission, bodyCount, state = null) {
     if (mission === 13 && !status.condition)
       return status.moons
         ? 'Check the missing direction above. Choose it for your next moon.'
-        : 'Select the giant and open Create a moon.';
+        : 'Add a moon, then change the orbit direction for the second one and give it its own distance.';
     if (mission === 14 && !status.condition && status.giants >= 2)
       return 'Select each giant in turn and create a moon around it.';
     if (mission === 4) {
@@ -61,7 +61,9 @@ export function goalMessage(status, mission, bodyCount, state = null) {
     if (mission === 6 && !status.completed)
       return 'A bound launch needs a close encounter to escape. Try a trailing approach to the giant and compare nearby angles.';
     if (mission === 7 && status.moons < 2)
-      return 'Select the giant, open Create a moon, and separate the satellite orbits. Double tap the giant for a close view.';
+      return status.moons
+        ? 'One moon is up. Give the second its own distance, well apart from the first.'
+        : 'Add a moon beside the giant. The dotted circle shows its path.';
     if (mission >= 3 && mission <= 5 && !status.condition && status.years > 8)
       return status.collisions === 0
         ? 'Fragments have not met yet. Try a narrower disk or more orbital disorder; save this outcome to compare.'

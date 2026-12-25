@@ -2806,3 +2806,33 @@ own sound, two field guide entries and a starting point. What is left can still 
 Validation: engine tests check that mass, momentum, angular momentum and the energy ledger
 balance, who stays, and exact checkpoints and replays; node tests reach both sightings; a
 browser test explodes a star and undoes it; looked at from outside and from the ground.
+
+### 237 — From mark to mark
+Review needs: the marks on the line of time could only be reached by dragging, which is hard
+to do exactly and not possible from the keyboard.
+Implemented: the comma and the period jump back and forth between the marks, a little before
+each, and to both ends of the line. The help text names them.
+Validation: node tests walk the line both ways; a browser test jumps back to before a
+collision.
+
+### 238 — An atlas that opens fully
+Review needs: with contracts open, their cards filled the atlas, and the list of discoveries
+below them was squeezed to a line one pixel high. Nobody could go on with the campaign or
+play a mission again for its medals.
+Implemented: the atlas is one page that scrolls as a whole. Its close button and two buttons
+for contracts and discoveries stay in view, and it opens at the next discovery until all of
+them are made.
+Validation: a browser test with every contract open reaches and starts the second mission
+on desktop and phone.
+
+### 239 — Two moons, two presses
+Review needs: playing all sixteen challenges again showed that the moon challenges hid their
+only tool below the star, the seed and the statistics, showed nothing of the path a moon
+would take, and put a second moon exactly on top of the first. Challenges that begin with a
+giant showed no preview of the first launch.
+Implemented: where only moons can be made, the form for them comes first. A dotted ring shows
+the path, start and direction of the next moon, and turns red with a warning where another
+moon already travels. The next moon is offered the widest gap left. Challenges and contracts
+that begin with other worlds show the first launch and its forecast like all the others do.
+Validation: node tests for the choice of a gap; a browser test wins the first moon challenge
+with two presses; looked at every challenge on desktop and phone.

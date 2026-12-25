@@ -52,3 +52,23 @@ test('a contract is accepted, fulfilled, recorded and followed by the next', asy
   await page.locator('#sandbox').click();
   await expect(page.locator('#mission-name')).toHaveText('Your universe');
 });
+
+test('every discovery can still be reached below a full list of contracts', async ({ page }) => {
+  await page.addInitScript(() =>
+    localStorage.setItem(
+      'celestial-sculptor.profile.v1',
+      JSON.stringify({ version: 1, completed: [...Array(16).keys()] }),
+    ),
+  );
+  await page.goto('./');
+  await expect(page.locator('#play')).toBeEnabled();
+  await page.locator('#campaign').click();
+  await expect(page.locator('.contract-choice')).toHaveCount(7);
+  await expect(page.locator('#atlas-parts [aria-current]')).toHaveText('Contracts');
+  await page.locator('#atlas-parts button', { hasText: 'Discoveries' }).click();
+  await expect(page.locator('#atlas-parts [aria-current]')).toHaveText('Discoveries');
+  await expect(page.locator('.mission-choice').first()).toBeInViewport({ ratio: 0.9 });
+  await expect(page.locator('#close-missions')).toBeInViewport();
+  await page.locator('.mission-choice').nth(1).click();
+  await expect(page.locator('#mission-name')).toHaveText('A place for life');
+});

@@ -1908,8 +1908,6 @@ input[type='text'] {
   padding-block: 9px;
 }
 #mission-dialog[open] {
-  display: flex;
-  flex-direction: column;
   padding: clamp(14px, 4vw, 28px);
 }
 #mission-dialog h2 {
@@ -1918,9 +1916,36 @@ input[type='text'] {
 #campaign-rank {
   margin: 0 0 12px;
 }
+/* The atlas is one long page. Its way out, and the way to each part, stay in view. */
+#atlas-head {
+  --edge: clamp(14px, 4vw, 28px);
+  position: sticky;
+  z-index: 2;
+  top: calc(-1 * var(--edge));
+  margin: calc(-1 * var(--edge)) calc(-1 * var(--edge)) 10px;
+  padding: 10px var(--edge) 8px;
+  background: #101d2b;
+}
+#atlas-parts {
+  display: flex;
+  gap: 8px;
+  margin: 8px 5px 0;
+}
+#atlas-parts[hidden] {
+  display: none;
+}
+#atlas-parts button {
+  flex: 1;
+  margin: 0;
+}
+#atlas-parts button[aria-current] {
+  border-color: var(--amber);
+}
+#mission-list,
+#contract-list {
+  scroll-margin-top: 96px;
+}
 #mission-list {
-  overflow-y: auto;
-  overscroll-behavior: contain;
   border-top: 1px solid var(--line);
   padding: 0 5px;
 }
@@ -2544,6 +2569,34 @@ body[data-panel='sculpt'] .sculpt-panel.rescue {
 }
 .sculpt-panel.rescue > #creation-tools {
   margin-top: 18px;
+}
+/* Where only moons can be made, the choice of a host and the form for a moon come first. */
+body[data-panel='sculpt'] .sculpt-panel.moons {
+  display: flex;
+  flex-direction: column;
+}
+@media (min-width: 761px) {
+  body .sculpt-panel.moons {
+    display: flex;
+    flex-direction: column;
+  }
+}
+.sculpt-panel.moons > #creation-tools {
+  display: contents;
+}
+.sculpt-panel.moons > *,
+.sculpt-panel.moons > #creation-tools > * {
+  order: 2;
+  flex: none;
+}
+.sculpt-panel.moons > #creation-tools > .row:first-child,
+.sculpt-panel.moons > #creation-tools > #sculpt-title {
+  order: 0;
+}
+.sculpt-panel.moons > .inspect-label,
+.sculpt-panel.moons > #inspect-body,
+.sculpt-panel.moons > #moon-tools {
+  order: 1;
 }
 @media (min-width: 800px) {
   #mission-dialog {
