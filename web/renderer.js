@@ -1,6 +1,6 @@
 import { agedColor, heatMass, redness, shell } from './old-star.js';
 import { primary, project, unproject } from './geometry.js';
-import { COMET_LIMIT, cometActivity, cometTail, impactSparks } from './effects.js';
+import { COMET_LIMIT, cometActivity, cometTail, impactSparks, probeSketch } from './effects.js';
 import { cueOf, lifeLevel, lifeYears } from './life.js';
 import { VertexStream, PlanetStream, LINE_CAPACITY, POINT_FLOATS } from './vertices.js';
 import { dustFragment, dustVertex, planetVertex, planetFragment } from './planet-shaders.js';
@@ -30,6 +30,8 @@ import {
 import { BodyScale } from './body-scale.js';
 import { decodeTrailSamples } from './trail-samples.js';
 import { forecastTone } from './forecast.js';
+import { REACH } from './tour.js';
+import { isProbe } from './names.js';
 import { updateTrails } from './trails.js';
 import { PreviewCache, aimPoint } from './preview.js';
 
@@ -123,6 +125,9 @@ export class Renderer {
     this.launchAvailable = true;
     this.forecast = null;
     this.course = null;
+    // On a grand tour: the worlds still to see, and how near the flight comes to each.
+    this.tour = null;
+    this.approaches = [];
     this.cameraActiveUntil = 0;
     this.cameraTween = null;
     this.panVelocity = null;
@@ -480,6 +485,42 @@ export class Renderer {
       for (let i = 0; i < 6; i++) {
         const from = turn + (arc * Math.PI) / 2 + i * 0.13;
         lines.line(...point(from), ...point(from + 0.13), color, 0.6 + 0.3 * beat);
+      }
+  }
+  // A ring around each world a probe has yet to pass, as wide as counts as a visit, and a
+  // fainter one where that world will be when the flight on screen comes nearest.
+  drawTour(lines, star, time) {
+    const ring = (x, y, color, alpha, dashes) => {
+      const turn = this.reduceMotion ? 0 : time * 0.15,
+        sides = 48;
+      for (let i = 0; i < sides; i++) {
+        if (dashes && i % 4 > 1) continue;
+        const a = turn + (i * Math.PI * 2) / sides,
+          b = turn + ((i + 1) * Math.PI * 2) / sides;
+        lines.line(
+          x + REACH * Math.cos(a),
+          y + REACH * Math.sin(a),
+          x + REACH * Math.cos(b),
+          y + REACH * Math.sin(b),
+          color,
+          alpha,
+        );
+      }
+    };
+    for (const id of this.tour) {
+      const at = this.displayPositions.get(id);
+      if (at) ring(at.x, at.y, [0.55, 0.8, 1], 0.7, true);
+    }
+    for (const { id, at, distance } of this.approaches)
+      if (this.tour.includes(id)) {
+        const met = distance < REACH;
+        ring(
+          star.x + at.x,
+          star.y + at.y,
+          met ? [0.5, 0.95, 0.68] : [1, 0.72, 0.4],
+          met ? 1 : Math.max(0.25, 0.8 - distance),
+          false,
+        );
       }
   }
   // How far life has come on a world, 0–4. The picture eases to a new reading, so a
@@ -940,6 +981,7 @@ export class Renderer {
             );
     }
     if (this.ward && !this.clean) this.drawWard(lines, r, time);
+    if (this.tour && !this.clean) this.drawTour(lines, starPosition, time);
     if (this.fleet) this.drawFleet(lines, time);
     this.impacts = this.impacts.filter((impact) => time - impact.time < 3);
     if (!this.reduceMotion)
@@ -970,7 +1012,7 @@ export class Renderer {
     const heat = heatMass(this.state.status.zone_inner);
     let comets = 0;
     for (const body of this.state.bodies) {
-      if (body.kind !== 'ice') continue;
+      if (body.kind !== 'ice' || isProbe(body.id)) continue;
       const position = this.displayPositions.get(body.id),
         activity = cometActivity(
           body,
@@ -982,6 +1024,16 @@ export class Renderer {
       cometTail(lines, position, body.vel, starPosition, activity, body.id, animationTime);
       if (++comets === COMET_LIMIT) break;
     }
+    for (const { id, vel } of this.state.bodies)
+      if (isProbe(id))
+        probeSketch(
+          lines,
+          this.displayPositions.get(id),
+          vel,
+          starPosition,
+          (2 * this.zoom) / r.height,
+          this.tilt,
+        );
     this.pulses = this.pulses.filter((pulse) => time - pulse.time < pulse.seconds);
     if (!this.reduceMotion)
       for (const { color, reach, seconds, scaled, rings = 1, position, time: began } of this.pulses)
@@ -1026,6 +1078,7 @@ export class Renderer {
     const companions = this.state.bodies.filter((b) => b.kind === 'dwarf');
     let loose = 0;
     for (const b of this.sortedBodies) {
+      if (isProbe(b.id)) continue;
       const c = b.id === 0 ? this.sunColor() : bodyColor(b);
       const size = this.bodyScale.diameter(b.id),
         position = this.displayPositions.get(b.id);

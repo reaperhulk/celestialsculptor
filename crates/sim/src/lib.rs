@@ -38,6 +38,7 @@ pub mod satellites;
 pub mod scenarios;
 pub mod split;
 pub mod sweep;
+pub mod tour;
 pub mod watch;
 mod wh;
 pub use error::SimError;
@@ -355,6 +356,7 @@ pub enum EventKind {
     Intruder,
     Star,
     Ring,
+    Postcard,
 }
 impl EventKind {
     pub fn as_str(self) -> &'static str {
@@ -375,6 +377,7 @@ impl EventKind {
             Self::Intruder => "intruder",
             Self::Star => "star",
             Self::Ring => "ring",
+            Self::Postcard => "postcard",
         }
     }
     /// Physical outcomes that change what exists, as opposed to player edits.
@@ -439,6 +442,9 @@ pub struct World {
     /// Rings that fallen moons have left, by the world that wears them.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub rings: Vec<ring::Ring>,
+    /// Worlds a probe has already seen on a grand tour, in order.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub visited: Vec<u32>,
     /// When the star began to grow old, if it has.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub aging_since: Option<u64>,
@@ -589,6 +595,7 @@ impl World {
             resonances: vec![],
             life: vec![],
             rings: vec![],
+            visited: vec![],
             aging_since: None,
             disk_momentum: V2::default(),
             disk_angular_momentum: 0.0,

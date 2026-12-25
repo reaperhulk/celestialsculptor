@@ -1,3 +1,4 @@
+import { isTour } from './contracts.js';
 // Every world has a name. The experiment's seed and the world's number decide it, so
 // replays, shared systems and reloads agree without storing anything.
 const POOL =
@@ -49,6 +50,7 @@ export function nameOf(seed, id) {
 
 // The names of the system on screen. Until one is set, worlds keep their numbers.
 let seed = null,
+  crew = Infinity,
   system,
   debris = new Set(),
   worlds = new Set();
@@ -58,6 +60,8 @@ export function nameSystem(state) {
     worlds = new Set();
   }
   seed = state?.config?.seed ?? null;
+  // On a tour everything launched is a probe, numbered after the worlds it visits.
+  crew = isTour(state?.config?.contract) ? state.status.objectives[0].target + 1 : Infinity;
   system = state?.generation;
   // Fragments keep their number after they are gone, unless one grew into a world.
   // A world keeps its name even when a collision leaves only a fragment of it.
@@ -67,8 +71,17 @@ export function nameSystem(state) {
       debris.delete(body.id);
     } else if (!worlds.has(body.id)) debris.add(body.id);
 }
+export const isProbe = (id) => id > crew;
 export const label = (id) =>
-  seed === null || !(id > 0) ? `World ${id}` : debris.has(id) ? `Fragment ${id}` : nameOf(seed, id);
+  seed === null || !(id > 0)
+    ? `World ${id}`
+    : id > crew
+      ? id > crew + 1
+        ? `Probe ${id - crew}`
+        : 'Probe'
+      : debris.has(id)
+        ? `Fragment ${id}`
+        : nameOf(seed, id);
 // Engine messages speak of numbered worlds.
 export const named = (text) =>
   seed === null

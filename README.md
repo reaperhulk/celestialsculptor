@@ -149,6 +149,11 @@ Twelve exoduses put a living world beside a dying star. As the star swells the g
 moves out, and burns must carry the world along with it for twenty years, until its ships
 can leave. Tests lose every one by waiting and win every one with care.
 
+Sixteen grand tours send a small probe from your home world past every other world in the
+system. Aim it, let the worlds move until the forecast lines up, launch, and correct the
+flight with burns. Some launchers are too weak to reach the far worlds without a push from
+a giant. Each world passed sends back a postcard. Tests fly every tour.
+
 In open exploration the star can grow old too: it becomes a red giant, sheds a glowing
 nebula and leaves a white dwarf with a small warm band of its own.
 

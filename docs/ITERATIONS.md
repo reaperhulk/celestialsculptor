@@ -2681,3 +2681,30 @@ launch command, so replays and shared links hold it. A field guide entry goes wi
 guide has 44.
 Validation: in the neighborhood recipe it passes within a quarter AU of the distance chosen
 and leaves inside four years for three draws; a browser test sends one and counts it out.
+
+### 226 — Grand tours
+Review needs: every mission asks the player to build a system or guard one. Nothing uses
+the most famous thing gravity does for people, which is to carry a probe from world to
+world, and nothing makes the moment of a launch matter.
+Implemented: sixteen tours. A probe leaves from World 1, wherever that is by now, and must
+pass within 0.12 AU of every other world. The forecast follows the whole flight, marks
+where each world will be when the probe comes nearest, and says what it passes and what it
+misses, so running the system shows launch windows opening and closing. The probe is drawn
+as a small spacecraft with its wings toward the star. Burns correct the
+flight, and a gentle 2% burn joins the 10% ones everywhere. In three tours the launcher is
+too weak and a giant has to lend speed. Each world passed sends a postcard: a small picture
+of the morning there, drawn by the same shader as the view from the ground, with its own
+sky at that moment. The winning card shows them all, and saves
+any of them as a picture.
+Validation: engine tests fly every tour with a recorded flight that earns every medal,
+check that idle worlds stay calm and that nothing is seen without a probe, and reload one
+mid-flight. Node tests cover the wording and the launch site. A browser test waits for a
+window, launches, wins and looks at the picture, on desktop and phone.
+
+### 227 — Play it again
+Review needs: only the next contract, rescue, exodus or tour could be opened. Once won, a
+mission with medals missing was out of reach after leaving its winning card.
+Implemented: under each of those cards, a list of the ones already won, newest first, with
+the medals held. Choosing one starts it.
+Validation: a node test covers the order and the series; both sizes were checked by eye and
+an earlier tour started from the list.

@@ -338,6 +338,7 @@ impl World {
         self.observe_resonances();
         self.observe_life();
         self.fade_rings();
+        self.collect_postcards();
         for i in (1..self.bodies.len()).rev() {
             // Bodies inside the escape boundary cannot be removed. Avoid a full
             // osculating orbit (angles, period and habitability) for this common case.

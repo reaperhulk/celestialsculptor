@@ -303,6 +303,7 @@ impl World {
         speed: f64,
         radial: f64,
     ) -> Result<(), SimError> {
+        let (radius, angle) = self.porch()?.unwrap_or((radius, angle));
         let (min, max) = kind.mass_range();
         if !mass.is_finite() || !(min..=max).contains(&mass) {
             return Err(SimError::Invalid(format!(
@@ -458,6 +459,9 @@ impl World {
         angle: f64,
         speed: f64,
     ) -> Result<(), SimError> {
+        if self.touring() {
+            return self.apply_launch_vector(kind, kind.cost(), radius, angle, speed, 0.);
+        }
         self.validate_launch(kind, radius, angle, speed, kind.cost())?;
         self.launch(kind, radius, angle, speed);
         self.emit(
@@ -515,8 +519,8 @@ impl World {
                 "That body is not unlocked in this challenge".into(),
             ));
         }
-        let cap = self.mission().map_or(LAUNCH_SPEED, |m| m.launch_speed);
-        if cap < LAUNCH_SPEED && speed.abs() > cap {
+        let cap = self.fastest_launch();
+        if cap < LAUNCH_SPEED && speed.abs() > cap + 1e-9 {
             return Err(SimError::Locked(format!(
                 "This challenge caps launch speed at {:.0}%; use the giant's gravity",
                 cap * 100.0
@@ -548,7 +552,7 @@ impl World {
             }
         }
         if self.bodies.len() >= self.max_bodies()
-            || self.spent + kind.price(mass) > self.budget() + 1e-8
+            || self.spent + self.fare(kind, mass) > self.budget() + 1e-8
         {
             return Err(SimError::Capacity(
                 "Not enough matter or body capacity".into(),
@@ -592,7 +596,7 @@ impl World {
             migration_rate: 0.0,
         };
         self.next_id += 1;
-        self.spent += kind.price(mass / EARTH);
+        self.spent += self.fare(kind, mass / EARTH);
         self.bodies.push(body);
         if kind == Kind::Dwarf {
             self.hold_barycentre();

@@ -26,8 +26,10 @@ pub enum Goal {
     Court,
     /// Life on the world that was here first, wherever its orbit goes.
     Lineage,
+    /// Worlds a probe has flown past.
+    Postcard,
 }
-const GOALS: usize = 10;
+const GOALS: usize = 11;
 impl Goal {
     fn label(self) -> &'static str {
         match self {
@@ -41,6 +43,7 @@ impl Goal {
             Self::Trojan => "Trojans of World 1 (50–70° apart)",
             Self::Court => "Worlds around the second sun",
             Self::Lineage => "Life on World 1",
+            Self::Postcard => "Postcards from other worlds",
         }
     }
     fn phrase(self, count: usize) -> String {
@@ -59,6 +62,7 @@ impl Goal {
             }
             (Self::Court, _) => "a world circling the second sun".into(),
             (Self::Lineage, _) => "life on World 1".into(),
+            (Self::Postcard, n) => format!("{n} postcards"),
         }
     }
 }
@@ -102,6 +106,7 @@ pub fn valid(number: u32) -> bool {
         || rescues::is_rescue(number)
         || watch::is_watch(number)
         || exodus::is_exodus(number)
+        || tour::is_tour(number)
         || (DAILY.contains(&number)
             && (1..=12).contains(&(number / 100 % 100))
             && (1..=31).contains(&(number % 100)))
@@ -150,6 +155,9 @@ pub fn plan(number: u32) -> Plan {
     }
     if exodus::is_exodus(number) {
         return exodus::plan(number);
+    }
+    if tour::is_tour(number) {
+        return tour::plan(number);
     }
     if rescues::is_rescue(number) {
         return rescues::plan(number);
@@ -231,7 +239,7 @@ pub fn plan(number: u32) -> Plan {
                             || has(&goals, Goal::Cold)
                             || has(&goals, Goal::Garden))
                 }
-                Goal::Heirloom | Goal::Lineage => false,
+                Goal::Heirloom | Goal::Lineage | Goal::Postcard => false,
             };
         if !fits {
             continue;
@@ -363,6 +371,9 @@ impl Plan {
         }
         if exodus::is_exodus(self.number) {
             return exodus::definition(self.number);
+        }
+        if tour::is_tour(self.number) {
+            return tour::definition(self.number);
         }
         if watch::is_watch(self.number) {
             return watch::definition(self.number);
@@ -508,6 +519,9 @@ impl Plan {
         if exodus::is_exodus(self.number) {
             exodus::populate(world, self.number);
         }
+        if tour::is_tour(self.number) {
+            tour::populate(world, self.number);
+        }
     }
     pub(crate) fn objectives(&self, world: &World) -> [Option<Objective>; 3] {
         let star = &world.bodies[0];
@@ -570,6 +584,7 @@ impl Plan {
         }
         counts[Goal::Lineage as usize] =
             usize::from(world.life.iter().any(|l| l.id == 1 && l.stage() > 0));
+        counts[Goal::Postcard as usize] = world.visited.len();
         self.goals.map(|goal| {
             goal.map(|(goal, target)| Objective {
                 label: goal.label(),

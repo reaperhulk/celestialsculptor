@@ -18,6 +18,10 @@ export const watchNumber = (date = new Date()) =>
 export const EXODUS_FIRST = 3_000_001;
 export const EXODUS_COUNT = 12;
 export const isExodus = (number) => number >= EXODUS_FIRST && number < EXODUS_FIRST + EXODUS_COUNT;
+// Grand tours: a fixed set of flights past other worlds.
+export const TOUR_FIRST = 4_000_001;
+export const TOUR_COUNT = 16;
+export const isTour = (number) => number >= TOUR_FIRST && number < TOUR_FIRST + TOUR_COUNT;
 // Each of these puts a living world in danger, and they share the tools that go with it.
 export const isDefense = (number) => isRescue(number) || isWatch(number) || isExodus(number);
 const LETTERS = { economy: 'e', restraint: 'r', swift: 's' };
@@ -29,6 +33,7 @@ export function contractTitle(number) {
   if (isRescue(number)) return `RESCUE ${number - RESCUE_FIRST + 1} / ${RESCUE_COUNT}`;
   if (isWatch(number)) return 'THE LONG WATCH';
   if (isExodus(number)) return `EXODUS ${number - EXODUS_FIRST + 1} / ${EXODUS_COUNT}`;
+  if (isTour(number)) return `TOUR ${number - TOUR_FIRST + 1} / ${TOUR_COUNT}`;
   if (!isDaily(number)) return `CONTRACT ${number}`;
   const date = new Date(
     Math.floor(number / 10_000),
@@ -65,13 +70,30 @@ export function nextExodus(records) {
   while (records?.[number] !== undefined && isExodus(number + 1)) number++;
   return number;
 }
+export function nextTour(records) {
+  let number = TOUR_FIRST;
+  while (records?.[number] !== undefined && isTour(number + 1)) number++;
+  return number;
+}
+// Numbers already won in the same series as `number`, newest first.
+export function wonBefore(records, number) {
+  const series = [isRescue, isExodus, isTour, (n) => n < LADDER_END].find((of) => of(number));
+  if (!series) return [];
+  return Object.keys(records || {})
+    .map(Number)
+    .filter((won) => won !== number && series(won))
+    .sort((a, b) => b - a)
+    .slice(0, 100);
+}
 export const canContract = (profile, number) =>
   profile.completed.length >= CONTRACT_UNLOCK &&
   (isRescue(number)
     ? number <= nextRescue(profile.contracts)
     : isExodus(number)
       ? number <= nextExodus(profile.contracts)
-      : isDaily(number) || isWatch(number) || number <= nextContract(profile.contracts));
+      : isTour(number)
+        ? number <= nextTour(profile.contracts)
+        : isDaily(number) || isWatch(number) || number <= nextContract(profile.contracts));
 export function awardContract(profile, number, codes = []) {
   const records = profile.contracts || {},
     earned = codes.map((code) => LETTERS[code] || '').join('');

@@ -299,11 +299,7 @@ export function installCinema(app) {
       );
       const blob = await new Promise((resolve) => page.toBlob(resolve, 'image/png'));
       if (!blob) throw new Error('This browser could not save the picture.');
-      const link = document.createElement('a');
-      link.href = URL.createObjectURL(blob);
-      link.download = `celestial-${state.config.seed}-year-${years}.png`;
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+      app.saveFile(blob, `celestial-${state.config.seed}-year-${years}.png`);
       toast('Picture saved.');
     } catch (error) {
       toast(error.message);

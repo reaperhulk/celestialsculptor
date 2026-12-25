@@ -139,7 +139,8 @@ export function installInput(canvas, renderer, { onDraft, onAim = () => {}, onSe
     if (!gesture) return;
     if (gesture.handle) {
       gesture.moved = true;
-      if (gesture.handle === 'aim') updateAim(event);
+      // A probe leaves from home, so only its direction and speed can be drawn.
+      if (gesture.handle === 'aim' || renderer.tour) updateAim(event);
       else updateDraft(event);
       return;
     }
@@ -152,7 +153,7 @@ export function installInput(canvas, renderer, { onDraft, onAim = () => {}, onSe
       active();
     }
     if (gesture.moved) {
-      if (renderer.inputMode === 'place') updateDraft(event);
+      if (renderer.inputMode === 'place' && !renderer.tour) updateDraft(event);
       else {
         const now = performance.now(),
           dt = Math.max(8, now - gesture.time),

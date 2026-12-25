@@ -1,6 +1,6 @@
 // Where a selected world is heading, and where a burn would send it instead.
 import { Forecaster } from './forecast.js';
-import { label } from './names.js';
+import { isProbe, label } from './names.js';
 import { isDefense, isExodus, isWatch } from './contracts.js';
 import { STAGES, lifeStage, lifeYears } from './life.js';
 import { warmYears } from './old-star.js';
@@ -67,13 +67,22 @@ export function installCourse(app) {
     show = () => {
       const danger = seen && ['contact', 'star'].includes(seen.fate);
       $('course').hidden = !seen;
-      if (app.renderer) app.renderer.course = seen && (danger || burn) ? seen : null;
+      if (app.renderer)
+        app.renderer.course = seen && (danger || burn || app.tour.active()) ? seen : null;
       if (!seen) return;
-      $('course').textContent = courseText(seen, app.selectedBody, elapsed(seen), burn);
-      $('course').dataset.tone = danger || seen.fate === 'escape' ? 'danger' : 'good';
+      const flight = isProbe(app.selectedBody) && app.tour.read(seen, true);
+      $('course').textContent = flight
+        ? flight.text
+        : courseText(seen, app.selectedBody, elapsed(seen), burn);
+      $('course').dataset.tone = flight
+        ? flight.tone
+        : danger || seen.fate === 'escape'
+          ? 'danger'
+          : 'good';
     },
     course = new Forecaster(ask, (forecast) => {
       seen = forecast;
+      if (!app.renderer?.previewVisible) app.tour.show(forecast);
       show();
     }),
     watch = new Forecaster(ask, (forecast) => {
@@ -131,6 +140,16 @@ export function installCourse(app) {
       epoch,
     );
     if (seen) show();
+  };
+  // Small corrections: the same four burns at a fifth of the strength.
+  $('gentle-burns').onchange = ({ target }) => {
+    disarm();
+    for (const button of document.querySelectorAll('[data-nudge]')) {
+      const size = target.checked ? 0.02 : 0.1;
+      button.dataset.amount = String(Math.sign(button.dataset.amount) * size);
+      button.textContent = button.textContent.replace(/\d+%/, `${size * 100}%`);
+    }
+    update();
   };
   // A finger cannot point without pressing, so the first tap previews a burn and the
   // second one lights it.

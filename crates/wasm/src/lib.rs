@@ -21,6 +21,8 @@ struct Snapshot<'a> {
     life: &'a [celestial_sim::life::Life],
     #[serde(skip_serializing_if = "<[_]>::is_empty")]
     rings: &'a [celestial_sim::ring::Ring],
+    #[serde(skip_serializing_if = "<[_]>::is_empty")]
+    visited: &'a [u32],
     #[serde(skip_serializing_if = "Option::is_none")]
     star_age: Option<celestial_sim::aging::Age>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -525,6 +527,7 @@ impl Simulation {
             resonances: &self.world.resonances,
             life: &self.world.life,
             rings: &self.world.rings,
+            visited: &self.world.visited,
             star_age: self.world.star_age(),
             bodies: selected.is_none().then_some(self.world.bodies.as_slice()),
             status,

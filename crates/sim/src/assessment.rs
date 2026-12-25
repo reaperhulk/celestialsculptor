@@ -70,6 +70,9 @@ impl World {
         };
 
         let (matter, actions, year) = match (contract, self.config.mission) {
+            (Some(plan), _) if self.touring() => {
+                (plan.economy, plan.moves, crate::tour::swift(plan.number))
+            }
             (Some(plan), _) => (plan.economy, plan.moves, plan.hold_years + 1.),
             (None, Some(mission)) => MEDALS[mission],
             (None, None) => return result,

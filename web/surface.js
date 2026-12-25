@@ -166,6 +166,54 @@ export function violence(event, id) {
   return clamp(0.3 + 0.35 * Math.sqrt(share) + impact.relative_speed / 60, 0, 1);
 }
 
+// A small picture of the morning on world `id`, as a canvas to keep.
+export function postcard(renderer, id, width = 640, height = 400) {
+  const { gl, state } = renderer,
+    body = state.bodies.find((b) => b.id === id),
+    hour = -1.05,
+    last = body && skyFrom(state, id, hour);
+  if (!last || last.distance <= 0) return null;
+  const view = Object.assign(Object.create(Ground.prototype), {
+      id,
+      hour,
+      last,
+      land: terrain(state, body, last.distance),
+      // The sun low on one side, and the land running away from it.
+      look: [Math.atan2(last.sun[0], last.sun[2]) - 0.3, 0.2],
+      shake: [0, 0],
+      time: 40,
+      canvas: { clientWidth: width, clientHeight: height },
+    }),
+    texture = gl.createTexture(),
+    frame = gl.createFramebuffer(),
+    pixels = new Uint8ClampedArray(width * height * 4);
+  gl.activeTexture(gl.TEXTURE0);
+  const held = gl.getParameter(gl.TEXTURE_BINDING_2D);
+  gl.bindTexture(gl.TEXTURE_2D, texture);
+  gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, width, height);
+  gl.bindTexture(gl.TEXTURE_2D, held);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, frame);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0);
+  view.paint(renderer, 0, width, height);
+  gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  gl.deleteFramebuffer(frame);
+  gl.deleteTexture(texture);
+  // Rows arrive from the bottom up, and the sky is as opaque as the ground.
+  const card = document.createElement('canvas'),
+    image = new ImageData(width, height);
+  for (let y = 0; y < height; y++)
+    image.data.set(
+      pixels.subarray((height - 1 - y) * width * 4, (height - y) * width * 4),
+      y * width * 4,
+    );
+  for (let i = 3; i < image.data.length; i += 4) image.data[i] = 255;
+  card.width = width;
+  card.height = height;
+  card.getContext('2d').putImageData(image, 0, 0);
+  return card;
+}
+
 export class Ground {
   constructor(app, id, { lost }) {
     this.app = app;
@@ -307,7 +355,7 @@ export class Ground {
       this.shake = [Math.sin(t * 47) * 0.016 * strength, Math.sin(t * 61 + 1) * 0.022 * strength];
     return 0.85 * this.blast.force * Math.exp(-t * 2.6);
   }
-  paint(renderer, flash) {
+  paint(renderer, flash, width = renderer.gl.canvas.width, height = renderer.gl.canvas.height) {
     const { gl } = renderer,
       { sun, bodies, distance, shade: hidden } = this.last,
       { deck, rock, air, tint, heat, frost, life } = this.land,
@@ -320,9 +368,9 @@ export class Ground {
       zone = (state.status.zone_inner + state.status.zone_outer) / 2,
       // Eyes adapt, so a far sun is only a little dimmer.
       bright = clamp(Math.sqrt(zone / distance), 0.42, 1.25);
-    gl.viewport(0, 0, gl.canvas.width, gl.canvas.height);
+    gl.viewport(0, 0, width, height);
     gl.useProgram(program);
-    gl.uniform2f(at('u_resolution'), gl.canvas.width, gl.canvas.height);
+    gl.uniform2f(at('u_resolution'), width, height);
     gl.uniform2f(at('u_look'), this.look[0] + this.shake[0], this.look[1] + this.shake[1]);
     const { blast } = this;
     gl.uniform3f(

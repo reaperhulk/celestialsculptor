@@ -189,6 +189,7 @@ impl World {
             || w.life.iter().any(|l| !l.valid())
             || w.rings.len() > w.bodies.len()
             || w.rings.iter().any(|r| !r.valid(w.tick))
+            || w.visited.len() >= w.last_stop().max(1) as usize
             || w.aging_since
                 .is_some_and(|t| t > w.tick || !(w.config.is_sandbox() || w.leaving()))
             || w.rng == 0

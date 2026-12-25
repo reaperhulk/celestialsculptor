@@ -2,9 +2,10 @@
 import { nearestBody } from './input.js';
 import { worldType } from './appearance.js';
 import { livingWorld } from './life.js';
-import { label } from './names.js';
+import { isProbe, label } from './names.js';
 
 export function describe(body, state) {
+  if (isProbe(body.id)) return 'on its way';
   if (body.parent !== null && body.parent !== undefined) return `moon of ${label(body.parent)}`;
   const moons = state.bodies.filter((b) => b.parent === body.id).length,
     orbit = state.orbits.find(([id]) => id === body.id)?.[1],

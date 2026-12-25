@@ -23,21 +23,24 @@ import {
   dailyStreak,
   isDefense,
   isExodus,
+  isTour,
   nextContract,
   nextExodus,
   nextRescue,
+  nextTour,
   watchNumber,
+  wonBefore,
 } from './contracts.js';
 import { MEDAL_TOTAL, medalName } from './victory.js';
 
 export function installCampaignDialog(app) {
   const { $, confirmReset, reset, send } = app;
-  // Cards above the campaign: the ladder, today's contract, the next rescue and exodus, and the long watch.
+  // Cards above the campaign: the ladder, today's contract, the next rescue, exodus and tour, and the long watch.
   async function listContracts(profile) {
     const list = $('contract-list');
     if (profile.completed.length < CONTRACT_UNLOCK) {
       const note = document.createElement('p');
-      note.textContent = `Contracts open after ${CONTRACT_UNLOCK} discoveries: endless generated challenges, rescues, worlds to carry away from dying stars, and a new one every day.`;
+      note.textContent = `Contracts open after ${CONTRACT_UNLOCK} discoveries: endless generated challenges, rescues, probes to fly past other worlds, worlds to carry away from dying stars, and a new one every day.`;
       list.replaceChildren(note);
       return;
     }
@@ -52,6 +55,7 @@ export function installCampaignDialog(app) {
         today,
         nextRescue(profile.contracts),
         nextExodus(profile.contracts),
+        nextTour(profile.contracts),
         watchNumber(),
       ].map(async (number) => {
         const { definition } = await send('contract', { number }),
@@ -67,7 +71,10 @@ export function installCampaignDialog(app) {
         brief.textContent = definition.brief;
         button.append(
           systemIcon(
-            contractIcon(definition, isExodus(number) ? 'exodus' : isDefense(number) && 'rescue'),
+            contractIcon(
+              definition,
+              isExodus(number) ? 'exodus' : isTour(number) ? 'tour' : isDefense(number) && 'rescue',
+            ),
           ),
           label,
           title,
@@ -75,7 +82,6 @@ export function installCampaignDialog(app) {
         );
         if (number === watchNumber()) {
           const best = profile.records?.watch;
-          button.classList.add('wide');
           brief.textContent = `${definition.brief} A new sky each Monday.${best ? ` Your longest: ${best} years.` : ''}`;
         }
         const medals = contractMedals(profile, number);
@@ -85,11 +91,38 @@ export function installCampaignDialog(app) {
           badge.textContent = '◇ ' + medals.map(medalName).join(' · ');
           button.append(badge);
         }
-        button.onclick = () => {
-          $('mission-dialog').close();
-          confirmReset(() => reset(null, { contract: number }));
-        };
-        return button;
+        const begin = (chosen) => {
+            $('mission-dialog').close();
+            confirmReset(() => reset(null, { contract: chosen }));
+          },
+          slot = document.createElement('div');
+        button.onclick = () => begin(number);
+        slot.className = 'contract-slot';
+        slot.append(button);
+        // Everything won before stays open, for the medals still missing.
+        const earlier = wonBefore(profile.contracts, number);
+        if (earlier.length) {
+          const again = document.createElement('select'),
+            first = document.createElement('option'),
+            series = contractTitle(number).split(' ')[0].toLowerCase();
+          again.className = 'contract-again';
+          again.setAttribute('aria-label', `Play an earlier ${series} again`);
+          first.textContent = `Play an earlier ${series} again`;
+          first.value = '';
+          again.append(
+            first,
+            ...earlier.map((won) => {
+              const option = document.createElement('option'),
+                held = contractMedals(profile, won);
+              option.value = String(won);
+              option.textContent = `${contractTitle(won)} · ${held.length === 3 ? 'every medal' : `${held.length} of 3 medals`}`;
+              return option;
+            }),
+          );
+          again.onchange = () => again.value && begin(Number(again.value));
+          slot.append(again);
+        }
+        return slot;
       }),
     );
     list.replaceChildren(heading, ...cards);

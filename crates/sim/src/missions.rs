@@ -235,6 +235,9 @@ impl World {
             .or_else(|| self.mission().map(|m| m.hold_years))
     }
     pub fn allowed(&self, kind: Kind) -> bool {
+        if self.touring() {
+            return kind == Kind::Ice;
+        }
         match self.config.mission {
             Some(3..=5) => kind == Kind::Dust,
             Some(6) => matches!(kind, Kind::Rocky | Kind::Ice),

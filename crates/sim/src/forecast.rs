@@ -31,6 +31,9 @@ pub struct Forecast {
     pub habitable: bool,
     /// Existing worlds and moons that this launch's future loses.
     pub lost: Vec<u32>,
+    /// On a grand tour, how near this flight comes to each world left to see.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub approaches: Vec<tour::Approach>,
     /// Positions relative to the star, oldest first.
     pub path: Vec<V2>,
 }
@@ -79,6 +82,8 @@ impl World {
         if let Some(command) = command {
             world.apply(command)?;
         }
+        // A probe is worth following to the end, not for one lap.
+        let shortest = if world.touring() { 8. } else { shortest };
         let period = world
             .bodies
             .iter()
@@ -103,6 +108,7 @@ impl World {
             years: 0.,
             habitable: false,
             lost: vec![],
+            approaches: vec![],
             path: vec![],
         };
         let mut seen = world.next_event;
@@ -118,6 +124,7 @@ impl World {
             }
             world.step();
             result.years = (world.tick - self.tick) as f64 * DT;
+            world.note_approaches(&self.visited, id, &mut result);
             for event in world.events.iter().filter(|e| e.id >= seen) {
                 let consumed = event.impact.as_ref().and_then(|i| i.consumed);
                 let partner = event.impact.as_ref().map(|_| event.body);

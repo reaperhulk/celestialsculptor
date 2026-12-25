@@ -52,6 +52,7 @@ import { installWorldLabel } from './world-label.js';
 import { installChronicle, tell } from './chronicle.js';
 import { installImpactor } from './impactor.js';
 import { installCourse } from './course.js';
+import { PROBE_MASS, installTour } from './tour.js';
 import { installVictory, resultText } from './victory.js';
 import {
   CONTRACT_UNLOCK,
@@ -63,11 +64,12 @@ import {
   isDefense,
   isExodus,
   isRescue,
+  isTour,
   isWatch,
   isSandbox,
   mergeContracts,
 } from './contracts.js';
-import { label, named, nameSystem } from './names.js';
+import { isProbe, label, named, nameSystem } from './names.js';
 import { goalMessage } from './guidance.js';
 import { diagnosticReport } from './report.js';
 import { diskCommand, diskIssue } from './disk.js';
@@ -243,26 +245,31 @@ function launchVector() {
     direction = Number($('orbit-direction').value);
   return {
     ...d,
+    ...(tour?.site() && { ...tour.site(), mass: PROBE_MASS }),
     speed: d.speed * (pitch ? Math.cos(pitch) : 1) * direction,
     radial: pitch ? d.speed * Math.sin(pitch) : 0,
   };
 }
 function updateForecast(vector) {
   const wanted = vector && ready && !restoring && !state?.busy && renderer?.previewVisible;
-  // A running system changes under the draft, so refresh about twice a simulated year.
+  // A running system changes under the draft, so refresh about twice a simulated year, and
+  // far more often while waiting for the moment to launch a probe.
+  const beat = tour?.active() ? 16 : 256;
   forecaster.update(
     wanted ? launchCommandFor(vector) : null,
-    `${state?.generation}:${state?.observation_stamp?.[1]}:${state?.playing ? Math.floor(state.tick / 256) : state?.tick}`,
+    `${state?.generation}:${state?.observation_stamp?.[1]}:${state?.playing ? Math.floor(state.tick / beat) : state?.tick}`,
   );
 }
 const forecaster = new Forecaster(
   async (command) => (await send('forecast', { command })).forecast,
   (forecast) => {
     if (renderer) renderer.forecast = forecast;
+    if (forecast) tour.show(forecast);
     $('forecast').hidden = !forecast;
     if (!forecast) return;
-    $('forecast').textContent = forecastText(forecast);
-    $('forecast').dataset.tone = forecastTone(forecast);
+    const flight = tour.read(forecast, false);
+    $('forecast').textContent = flight?.text ?? forecastText(forecast);
+    $('forecast').dataset.tone = flight?.tone ?? forecastTone(forecast);
   },
 );
 function updateDraft() {
@@ -283,7 +290,9 @@ function updateDraft() {
   const tool = state?.status.tools.find((t) => t.kind === d.kind);
   $('body-mass').min = String(tool?.min_mass ?? 0.1);
   $('body-mass').max = String(tool?.max_mass ?? 10);
-  $('mass-summary').textContent = `Mass & launch angle · ${d.mass} Earth${d.mass === 1 ? '' : 's'}`;
+  $('mass-summary').textContent = tour?.active()
+    ? 'Flight angle & direction'
+    : `Mass & launch angle · ${d.mass} Earth${d.mass === 1 ? '' : 's'}`;
   $('mass-help').textContent =
     d.kind === 'dwarf'
       ? `Costs ${tool?.cost ?? 0} matter. ${worldType(d.kind, d.mass * 3.003e-6)[0].toUpperCase()}${worldType(d.kind, d.mass * 3.003e-6).slice(1)}, ${(d.mass * 3.003e-6).toFixed(2)} solar masses.`
@@ -333,9 +342,11 @@ function setMissionUI() {
     ? 'Create a moon'
     : mission !== null && mission >= 3 && mission <= 5
       ? 'Seed a debris disk'
-      : 'Make a world';
+      : isTour(contract)
+        ? 'Launch a probe'
+        : 'Make a world';
   $('scene-brief').hidden = !m;
-  if (m) $('scene-goal').textContent = `${m.name} · ${m.brief}`;
+  if (m) $('scene-goal').textContent = `${m.name} · ${named(m.brief)}`;
   $('campaign').setAttribute('aria-pressed', String(Boolean(m)));
   $('sandbox').setAttribute('aria-pressed', String(!m));
   $('campaign').classList.toggle('active', Boolean(m));
@@ -426,8 +437,11 @@ async function reset(next = mission, overrides = {}) {
 const hasNext = (number) =>
   isExodus(number)
     ? isExodus(number + 1)
-    : !isDaily(number) && !isWatch(number) && (!isRescue(number) || isRescue(number + 1));
-let course = null;
+    : isTour(number)
+      ? isTour(number + 1)
+      : !isDaily(number) && !isWatch(number) && (!isRescue(number) || isRescue(number + 1));
+let course = null,
+  tour = null;
 let moonHost = null,
   offerThrow = null;
 let inspectorIds = '';
@@ -444,7 +458,9 @@ function inspect() {
       const option = document.createElement('option');
       option.value = String(b.id);
       option.textContent =
-        b.id === 0 ? 'The star' : `${label(b.id)} · ${worldType(b.kind, b.mass)}`;
+        b.id === 0
+          ? 'The star'
+          : `${label(b.id)}${isProbe(b.id) ? '' : ` · ${worldType(b.kind, b.mass)}`}`;
       $('inspect-body').append(option);
     }
   }
@@ -473,7 +489,7 @@ function inspect() {
     updateMoonRegion(body);
   }
   $('watch-orbit').disabled = !body || body.id === 0;
-  const ground = body && !['star', 'dwarf'].includes(body.kind);
+  const ground = body && !['star', 'dwarf'].includes(body.kind) && !isProbe(body.id);
   $('stand-here').disabled = !ground;
   // The way down to a chosen world takes the place of the general hint.
   $('scene-stand').hidden = !ground;
@@ -483,9 +499,10 @@ function inspect() {
   $('show-orbit').disabled = !body || body.id === 0;
   $('nudge-controls').hidden = !body || body.id === 0 || !state?.burns_available;
   if (body && body.id !== 0)
-    $('nudge-controls').querySelector('p').textContent = isDefense(contract)
-      ? `${plural(Math.floor(state.status.remaining + 1e-6), 'burn')} left${isWatch(contract) ? ', and one more every 2 years' : ''}. ${matchMedia('(hover: none)').matches ? 'Tap one to see where it leads, and again to burn.' : 'Point at one to see where it leads.'}`
-      : `Adjust orbit around ${state.moon_orbits?.some(([id]) => id === body.id) ? label(body.parent) : 'the star'} · 1 matter per burn. Boost follows the orbital direction; strength is a fraction of circular speed around this host.`;
+    $('nudge-controls').querySelector('p').textContent =
+      isDefense(contract) || isProbe(body.id)
+        ? `${plural(Math.floor(state.status.remaining + 1e-6), 'burn')} left${isWatch(contract) ? ', and one more every 2 years' : ''}. ${matchMedia('(hover: none)').matches ? 'Tap one to see where it leads, and again to burn.' : 'Point at one to see where it leads.'}`
+        : `Adjust orbit around ${state.moon_orbits?.some(([id]) => id === body.id) ? label(body.parent) : 'the star'} · 1 matter per burn. Boost follows the orbital direction; strength is a fraction of circular speed around this host.`;
   bodyInspector.update(state, body);
   if (body) $('inspect-body').value = String(body.id);
 }
@@ -654,11 +671,13 @@ function renderState(next, forcePresent = false) {
     const result = {
       heading: isExodus(contract)
         ? 'THE SHIPS ARE AWAY'
-        : isDefense(contract)
-          ? 'GARDEN SAVED'
-          : contract !== null
-            ? 'CONTRACT FULFILLED'
-            : 'DISCOVERY MADE',
+        : isTour(contract)
+          ? 'EVERY POSTCARD SENT'
+          : isDefense(contract)
+            ? 'GARDEN SAVED'
+            : contract !== null
+              ? 'CONTRACT FULFILLED'
+              : 'DISCOVERY MADE',
       name: m.name,
       reward:
         contract !== null
@@ -674,14 +693,17 @@ function renderState(next, forcePresent = false) {
             ? 'More contracts'
             : isExodus(contract)
               ? 'Next exodus'
-              : isRescue(contract)
-                ? 'Next rescue'
-                : 'Next contract'
+              : isTour(contract)
+                ? 'Next tour'
+                : isRescue(contract)
+                  ? 'Next rescue'
+                  : 'Next contract'
           : last
             ? 'Explore the sandbox'
             : 'Next challenge',
       assessment: next.assessment,
       before,
+      album: isTour(contract) ? tour.finish(next) : [],
     };
     // The last act of an exodus plays out before the card covers it.
     if (isExodus(contract) && renderer && !renderer.reduceMotion) {
@@ -750,7 +772,8 @@ function renderState(next, forcePresent = false) {
         : 'Discovery'
     : 'Free play';
   $('goal-state').textContent = goalMessage(s, mission, next.bodies.length, next);
-  const rescue = course?.message(next);
+  tour?.update(next);
+  const rescue = course?.message(next) || tour?.message(next);
   if (rescue) $('goal-state').textContent = rescue;
   if ([4, 6, 8].includes(mission) && !s.exhausted && next.assessment)
     $('goal-state').textContent = named(next.assessment.message);
@@ -997,7 +1020,10 @@ function autosave() {
 }
 setInterval(autosave, 3000);
 function download(content, name) {
-  const url = URL.createObjectURL(new Blob([content], { type: 'application/json' }));
+  saveFile(new Blob([content], { type: 'application/json' }), name);
+}
+function saveFile(blob, name) {
+  const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
   a.download = name;
@@ -1313,7 +1339,9 @@ function setPlacement(enabled, reveal = false) {
   $('place-mode').setAttribute('aria-pressed', String(enabled));
   $('place-mode').classList.toggle('active', enabled);
   $('scene-hint').textContent = enabled
-    ? 'Drag the world to move it, the arrow to aim · Place world to launch'
+    ? isTour(contract)
+      ? 'Drag the arrow to aim · Run to let the worlds move · Launch when they line up'
+      : 'Drag the world to move it, the arrow to aim · Place world to launch'
     : 'Drag to pan · Pinch to zoom · Tap a body for statistics';
 }
 $('place-mode').onclick = () => {
@@ -1670,6 +1698,7 @@ const app = {
   send,
   action,
   download,
+  saveFile,
   storage,
   viewSettings,
   inspect,
@@ -1677,6 +1706,7 @@ const app = {
   autosave,
   reset,
   setPlacement,
+  redraft: updateDraft,
   selectBody,
   sound,
   bumpSaveEpoch: () => saveEpoch++,
@@ -1730,6 +1760,7 @@ const ideaCard = installIdeas(app);
 const fieldGuide = (app.fieldGuide = installFieldGuide(app)),
   cinema = installCinema(app);
 installRecipesDialog(app);
+tour = app.tour = installTour(app);
 course = installCourse(app);
 offerThrow = installImpactor(app);
 installChronicle(app);

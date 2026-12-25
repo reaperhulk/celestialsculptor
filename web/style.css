@@ -2109,8 +2109,20 @@ input[type='text'] {
   border-color: #6d5c3d;
   background: linear-gradient(150deg, #2a2a2b, #142132);
 }
-.contract-choice.wide {
-  grid-column: 1 / -1;
+.contract-slot {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.contract-slot .contract-choice {
+  flex: 1;
+}
+.contract-slot .contract-again {
+  margin: 0;
+  width: 100%;
+  min-height: 34px;
+  color: #b7c6d6;
+  font-size: 12px;
 }
 .contract-choice .contract-label {
   color: var(--amber);
@@ -2623,4 +2635,102 @@ body[data-panel='sculpt'] .sculpt-panel.rescue {
 }
 .sky-name[hidden] {
   display: none;
+}
+
+/* A probe leaves from home as it is, so only its speed and direction are open. */
+.sculpt-panel.tour .off-tour {
+  display: none !important;
+}
+
+/* A picture sent home by a probe, and all of them together on the winning card. */
+#postcard {
+  position: absolute;
+  z-index: 5;
+  top: 132px;
+  left: 22px;
+  pointer-events: none;
+}
+#postcard figure,
+#victory-album figure {
+  margin: 0;
+  padding: 7px 7px 0;
+  background: #f4ecdc;
+  border-radius: 3px;
+  box-shadow: 0 10px 28px rgb(0 0 0 / 45%);
+}
+#postcard figure {
+  width: 214px;
+  rotate: -2.5deg;
+  animation: postcard 0.7s cubic-bezier(0.2, 0.9, 0.3, 1.1);
+}
+#postcard canvas,
+#victory-album canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+#postcard figcaption,
+#victory-album figcaption {
+  padding: 6px 2px 7px;
+  color: #3a3530;
+  font:
+    italic 13px Georgia,
+    'Times New Roman',
+    serif;
+}
+@keyframes postcard {
+  from {
+    opacity: 0;
+    rotate: -14deg;
+    translate: -60px 30px;
+  }
+}
+#victory-album:not([hidden]) {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin: 12px 0 4px;
+}
+#victory-album button {
+  flex: 0 1 132px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+#victory-album figure {
+  padding: 4px 4px 0;
+}
+#victory-album button:hover figure {
+  scale: 1.06;
+}
+#victory-album button:nth-child(odd) figure {
+  rotate: -2deg;
+}
+#victory-album button:nth-child(even) figure {
+  rotate: 1.6deg;
+}
+#victory-album figcaption {
+  overflow: hidden;
+  padding: 4px 1px;
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (max-width: 760px) {
+  #postcard {
+    top: 96px;
+    left: 12px;
+  }
+  #postcard figure {
+    width: 156px;
+  }
+}
+.nudges .gentle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  color: #b7c6d6;
+  font-size: 13px;
 }

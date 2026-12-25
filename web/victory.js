@@ -34,11 +34,22 @@ export function installVictory(app, { next, retry, share }) {
   return {
     hide,
     // `before` lists the medal codes already owned for this challenge or contract.
-    show({ heading, name, reward, nextLabel, again, assessment, before }) {
+    show({ heading, name, reward, nextLabel, again, assessment, before, album = [] }) {
       onward = again ? retry : next;
       $('victory-heading').textContent = heading;
       $('victory-name').textContent = name;
       $('victory-reward').textContent = reward;
+      $('victory-album').hidden = !album.length;
+      $('victory-album').replaceChildren(
+        ...album.map(({ card, save }) => {
+          const keep = document.createElement('button');
+          keep.title = 'Save this picture';
+          keep.setAttribute('aria-label', `Save the postcard: ${card.textContent}`);
+          keep.append(card);
+          keep.onclick = save;
+          return keep;
+        }),
+      );
       const medals = assessment?.mastery || [];
       $('victory-medals').replaceChildren(
         ...medals.map((medal) => {

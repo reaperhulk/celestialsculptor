@@ -18,6 +18,7 @@ import {
   nextContract,
   normalizeContracts,
   watchNumber,
+  wonBefore,
 } from '../web/contracts.js';
 import { normalizeProfile } from '../web/progression.js';
 
@@ -86,4 +87,14 @@ test('the long watch turns over each Monday and is open to every contractor', ()
   assert.ok(canContract({ completed: [0, 1, 2] }, monday));
   assert.ok(!canContract({ completed: [] }, monday));
   assert.equal(contractTitle(monday), 'THE LONG WATCH');
+});
+
+test('contracts won before can be played again, newest first and series by series', () => {
+  const records = { 1: '', 2: 'ers', 1000001: 'e', 1000002: '', 4000001: '', 20260301: 'e' };
+  assert.deepEqual(wonBefore(records, 3), [2, 1]);
+  assert.deepEqual(wonBefore(records, 1000003), [1000002, 1000001]);
+  assert.deepEqual(wonBefore(records, 4000002), [4000001]);
+  assert.deepEqual(wonBefore(records, 3000001), []);
+  assert.deepEqual(wonBefore(records, 20260302), [], 'a day comes once');
+  assert.deepEqual(wonBefore(undefined, 1), []);
 });

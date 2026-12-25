@@ -86,3 +86,81 @@ export function impactSparks(lines, impact, age, tilt) {
     );
   }
 }
+
+// A small spacecraft, always the same size on screen: two solar wings turned to face the
+// star, a boxy hull between them, and a dish that looks back along its path.
+export function probeSketch(lines, at, vel, star, pixel, tilt) {
+  const toward = [star.x - at.x, (star.y - at.y) * tilt],
+    far = Math.hypot(...toward) || 1,
+    s = [toward[0] / far, toward[1] / far],
+    w = [-s[1], s[0]],
+    // `along` the wings and `up` toward the star, in pixels.
+    place = (along, up) => [
+      at.x + (w[0] * along + s[0] * up) * pixel,
+      at.y + ((w[1] * along + s[1] * up) * pixel) / tilt,
+    ],
+    path = (points, color, alpha) => {
+      for (let i = 1; i < points.length; i++)
+        lines.line(...place(...points[i - 1]), ...place(...points[i]), color, alpha);
+    },
+    wing = [0.45, 0.72, 1],
+    hull = [1, 0.94, 0.82];
+  for (const side of [1, -1]) {
+    const x = (v) => v * side;
+    path(
+      [
+        [x(6), 3.5],
+        [x(18), 3.5],
+        [x(18), -3.5],
+        [x(6), -3.5],
+        [x(6), 3.5],
+      ],
+      wing,
+      1,
+    );
+    for (const rib of [10, 14])
+      path(
+        [
+          [x(rib), 3.5],
+          [x(rib), -3.5],
+        ],
+        wing,
+        0.7,
+      );
+    for (const row of [1.2, -1.2])
+      path(
+        [
+          [x(6), row],
+          [x(18), row],
+        ],
+        wing,
+        0.45,
+      );
+    path(
+      [
+        [x(3), 0],
+        [x(6), 0],
+      ],
+      hull,
+      1,
+    );
+  }
+  for (const row of [-3, -1.5, 0, 1.5, 3])
+    path(
+      [
+        [-3, row],
+        [3, row],
+      ],
+      hull,
+      1,
+    );
+  const speed = Math.hypot(vel.x, vel.y * tilt) || 1,
+    back = [-vel.x / speed, (-vel.y * tilt) / speed],
+    aim = Math.atan2(back[0] * s[0] + back[1] * s[1], back[0] * w[0] + back[1] * w[1]),
+    dish = Array.from({ length: 7 }, (_, i) => {
+      const angle = aim + (i - 3) * 0.32;
+      return [Math.cos(angle) * 8, Math.sin(angle) * 8];
+    });
+  path(dish, hull, 0.95);
+  path([[Math.cos(aim) * 3, Math.sin(aim) * 3], dish[3]], hull, 0.8);
+}

@@ -201,6 +201,17 @@ export function contractIcon({ brief }, danger = null) {
         i ? w : [...w.slice(0, 3), 'red'],
       ),
     };
+  if (danger === 'tour')
+    return {
+      rings: [circle(9), circle(14), circle(20), [27, 27, 16, 9, -40]],
+      worlds: [
+        sun(3.6),
+        at(9, 200, 2.4, 'green'),
+        at(14, 40, 2.6, 'amber'),
+        at(20, 300, 3.6, 'giant'),
+        [37.5, 14, 1.4, 'ice'],
+      ],
+    };
   if (danger)
     return {
       rings: [circle(13), [34, 16, 22, 5, -32]],
