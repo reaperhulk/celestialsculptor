@@ -3080,3 +3080,9 @@ Implemented: when the newcomer is the heavier one, it swallows the other and tak
 The chronicle no longer says that a world swallowed a moon and hardly noticed when that moon became its
 ring, and writes "the Moon" inside a sentence. A second sun is no longer called the largest world, at 100000 Earths.
 Validation: node test with the masses both ways round and for the moon; read the story of a run with three throws.
+
+### 269 — One row of controls on a small tablet
+Review needs: at 768 pixels the zoom-out button stood alone on a second row, and two of the three counts
+broke over two lines.
+Implemented: tighter controls and counts between 761 and 840 pixels, so each fits one row.
+Validation: measured the buttons at 768, 780, 820 and 844 pixels.

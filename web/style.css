@@ -2997,3 +2997,28 @@ dialog,
     bottom: auto;
   }
 }
+/* Between two side panels a narrow scene keeps its controls in one row. */
+@media (min-width: 761px) and (max-width: 840px) {
+  .view-controls {
+    gap: 2px;
+  }
+  .view-controls button {
+    padding-inline: 5px;
+    min-width: 25px;
+  }
+}
+@media (min-width: 761px) and (max-width: 840px) and (min-height: 501px) {
+  .view-controls {
+    left: 12px;
+    right: auto;
+    max-width: none;
+    flex-wrap: nowrap;
+  }
+  .telemetry {
+    padding-inline: 12px;
+    gap: 12px;
+  }
+  .telemetry span {
+    white-space: nowrap;
+  }
+}
