@@ -1,3 +1,4 @@
+import { cometActivity, isComet } from './effects.js';
 import { ERUPTING, squeeze } from './tides.js';
 import { ignited, primary } from './geometry.js';
 import { lifeStage, lifeYears } from './life.js';
@@ -743,6 +744,24 @@ export const PHENOMENA = [
     worlds: [
       [29, 17, 10, 'blue'],
       [9, 9, 1.4, 'star'],
+    ],
+  },
+  {
+    id: 'comet-ride',
+    name: 'Riding a comet',
+    hint: 'Stand on a comet while it boils beside the star.',
+    note: 'In 2014 a small lander named Philae touched down on a comet, bounced twice, and stayed.',
+    sight: ({ here, state }) => {
+      const path = here && state.orbits.find(([id]) => id === here.id)?.[1];
+      return path && isComet(here, path) && cometActivity(here, path, path.distance) > 0.5;
+    },
+    ground: true,
+    rings: [],
+    worlds: [
+      [36, 11, 5, 'star'],
+      [14, 26, 1.6, 'ice'],
+      [17, 20, 1.2, 'ice'],
+      [21, 25, 1, 'ice'],
     ],
   },
   {

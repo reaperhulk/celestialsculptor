@@ -3,7 +3,7 @@
 import { fullscreenVertex } from './sky-shaders.js';
 import { SKY_BODIES, surfaceFragment } from './surface-shader.js';
 import { ringGlow, scorch } from './appearance.js';
-import { cometActivity } from './effects.js';
+import { cometActivity, isComet } from './effects.js';
 import { CLOUDED, faceOf, groundOf } from './faces.js';
 import { canLive, lifeLevel, lifeYears } from './life.js';
 import { label } from './names.js';
@@ -137,10 +137,28 @@ export function terrain(state, body, distance) {
     ice = (body.material?.ice || 0) / body.mass,
     // Lava runs on a moon its giant squeezes, or water breaks through the ice.
     pressed = squeeze(state, body),
+    // A comet boils as it nears its star, and gas roars out of the ground.
+    comet = isComet(body, orbits.get(body.id)),
+    boiling = comet
+      ? cometActivity(body, orbits.get(body.id), distance, heatMass(state.status.zone_inner) ** 3.5)
+      : 0,
     icy = body.kind === 'ice';
   const ground = groundOf(salt),
     // Thick yellow air that never clears.
     clouded = ground === CLOUDED && !mild && !chill(state) && ice < 0.3 && body.kind !== 'dust';
+  if (comet && !mild)
+    return {
+      deck: 0,
+      rock: [0.24, 0.24, 0.27],
+      // The gas is an air of sorts, for as long as it lasts.
+      air: 0.04 + 0.3 * boiling,
+      tint: [0.42, 0.72, 0.9],
+      heat: 0,
+      jets: boiling,
+      icy,
+      frost: 0.42,
+      life: 0,
+    };
   return {
     deck: 0,
     rock:

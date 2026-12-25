@@ -3040,5 +3040,6 @@ Review needs: a comet was listed as an ice world, and from close by it was one: 
 strings tied to it. The note that a starting point is ready lay over the first discovery made in it.
 Implemented: a small icy body on a stretched path is called a comet everywhere. It is drawn as a
 tumbling rock of bright ice and dark dust, inside a glow of gas that grows as it nears the star.
-Pressing Run clears the last note, and nobody is told that a rock has no moons.
+From the ground the gas roars out in
+fountains, and riding one past the star is the 52nd field guide entry. Pressing Run clears the last note, and nobody is told that a rock has no moons.
 Validation: node tests; looked at a comet far out and beside the star.
