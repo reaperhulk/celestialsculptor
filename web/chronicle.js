@@ -139,7 +139,7 @@ function present(state) {
     ],
     gardens = worlds.filter((b) => orbits.get(b.id)?.habitable),
     suns = worlds.filter((b) => b.kind === 'dwarf'),
-    heaviest = worlds.reduce((a, b) => (b.mass > a.mass ? b : a)),
+    planets = worlds.filter((b) => b.kind !== 'dwarf'),
     leaving = worlds.filter((b) => orbits.get(b.id)?.bound === false);
   // The most alive first, each stage with its own words.
   for (const [stage, one, many] of [
@@ -155,8 +155,10 @@ function present(state) {
         `${list(here.slice(0, 4).map((b) => label(b.id)))} ${here.length === 1 ? one : many}.`,
       );
   }
-  if (worlds.length > 1)
+  if (planets.length > 1) {
+    const heaviest = planets.reduce((a, b) => (b.mass > a.mass ? b : a));
     sentences.push(`${label(heaviest.id)} is the largest, at ${earths(heaviest.mass)}.`);
+  }
   if (suns.length)
     sentences.push(
       `${list(suns.slice(0, 4).map((b) => label(b.id)))} ${suns.length === 1 ? 'is a sun of its own' : 'are suns of their own'}.`,

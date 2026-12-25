@@ -101,3 +101,17 @@ test('a moon that becomes a ring is not also swallowed, and is written like a wo
     ['Earth and the Moon set out together', 'A moon falls to pieces, and Earth wears a ring'],
   );
 });
+
+test('a second sun is not the largest of the worlds', () => {
+  const body = (id, kind, mass) => ({ id, kind, mass, parent: null }),
+    state = {
+      tick: 9,
+      bodies: [{ id: 0 }, body(1, 'dwarf', 0.3), body(2, 'rocky', 3e-6), body(3, 'giant', 9e-4)],
+      orbits: [],
+      status: {},
+      config: { seed: 42 },
+      generation: 3,
+    };
+  nameSystem(state);
+  assert.match(chronicle(state, []).now, /at 300 Earths\. \S+ is a sun of its own\.$/);
+});

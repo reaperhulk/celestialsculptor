@@ -3078,5 +3078,5 @@ Review needs: a gas giant thrown at Mars was told as "Mars swallows Sable and ha
 that was there first keeps its identity, however small it was.
 Implemented: when the newcomer is the heavier one, it swallows the other and takes its name.
 The chronicle no longer says that a world swallowed a moon and hardly noticed when that moon became its
-ring, and writes "the Moon" inside a sentence.
+ring, and writes "the Moon" inside a sentence. A second sun is no longer called the largest world, at 100000 Earths.
 Validation: node test with the masses both ways round and for the moon; read the story of a run with three throws.
