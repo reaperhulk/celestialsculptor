@@ -6,7 +6,7 @@ test('a first sighting is announced, recorded and kept after reload', async ({ p
   await page.locator('#sandbox').click();
   // The switch resets the launch fields, so type only once it is done.
   await expect(page.locator('#sandbox')).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('#field-guide')).toHaveText('Field guide · 0 / 24');
+  await expect(page.locator('#field-guide')).toHaveText('Field guide · 0 / 28');
   await page.locator('#speed').fill('0');
   await page.locator('#launch').click();
   await expect(page.locator('#planet-count')).toHaveText('1');
@@ -19,8 +19,8 @@ test('a first sighting is announced, recorded and kept after reload', async ({ p
   await expect(entry).toBeInViewport();
   await expect(entry).toHaveClass('found');
   await expect(entry).toContainText('chemical trace');
-  await expect(page.locator('.guide-list .unseen')).toHaveCount(23);
+  await expect(page.locator('.guide-list .unseen')).toHaveCount(27);
   await page.locator('#close-guide').click();
   await page.reload();
-  await expect(page.locator('#field-guide')).toHaveText('Field guide · 1 / 24');
+  await expect(page.locator('#field-guide')).toHaveText('Field guide · 1 / 28');
 });

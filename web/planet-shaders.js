@@ -6,6 +6,7 @@ layout(location=3) in vec2 a_kind;
 layout(location=4) in vec4 a_style;
 layout(location=5) in vec3 a_light;
 layout(location=6) in float a_heat;
+layout(location=7) in vec3 a_glow;
 uniform vec2 u_resolution,u_center;
 uniform float u_zoom,u_tilt,u_dpr;
 out vec3 v_color,v_light;
@@ -13,13 +14,14 @@ out vec2 v_kind,v_uv;
 out float v_pixels;
 out vec4 v_style;
 out float v_heat;
+out vec3 v_glow;
 void main(){
  vec2 p=a_pos-u_center;
  const vec2 corners[6]=vec2[6](vec2(-1,-1),vec2(1,-1),vec2(-1,1),vec2(-1,1),vec2(1,-1),vec2(1,1));
  vec2 corner=corners[gl_VertexID];v_uv=vec2(corner.x,-corner.y)*max(a_size,6.)/max(a_size,.000001);v_pixels=a_size*u_dpr;
  vec2 center=vec2(p.x/u_zoom*u_resolution.y/u_resolution.x,p.y/u_zoom*u_tilt);
  gl_Position=vec4(center+corner*max(a_size,6.)*u_dpr/u_resolution,0,1);
- v_color=a_color;v_kind=a_kind;v_style=a_style;v_light=a_light;v_heat=a_heat;
+ v_color=a_color;v_kind=a_kind;v_style=a_style;v_light=a_light;v_heat=a_heat;v_glow=a_glow;
 }`;
 export const planetFragment = `#version 300 es
 precision highp float;
@@ -28,6 +30,7 @@ in vec2 v_kind,v_uv;
 in float v_pixels;
 in vec4 v_style;
 in float v_heat;
+in vec3 v_glow;
 uniform float u_time;
 out vec4 outColor;
 float hash(vec3 p){p=fract(p*.3183099+vec3(.1,.2,.3));p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
@@ -40,8 +43,11 @@ void main(){
  if(v_kind.x<.5){
   float core=1.-smoothstep(.28,.34,r),glow=exp(-r*5.)*.75;
   float turbulence=fbm(vec3(uv*9.,u_time*.12));
-  vec3 col=mix(v_color,vec3(1.),.22+core*.48)*(1.12-.34*smoothstep(.08,.34,r))+turbulence*.14;
- glow*=.68+noise(vec3(uv/max(r,.001)*12.,u_time*.08));
+  // Companion stars (kind below zero) are cool enough to keep their color to the core.
+  float white=v_kind.x<-.5?.02+core*.2*smoothstep(.3,.0,r):.22+core*.48;
+  vec3 col=mix(v_color,vec3(1.),white)*(1.12-.34*smoothstep(.08,.34,r))+turbulence*.14;
+ if(v_kind.x<-.5)glow=.62*exp(-max(0.,r-.3)*6.5);
+ glow*=.68+noise(vec3(uv/max(r,.001)*12.,u_time*.08))*(v_kind.x<-.5?.35:1.);
  col+=.14*(noise(vec3(uv*83.,u_time*.23))-.5)*smoothstep(60.,210.,v_pixels);
   outColor=vec4(col,max(core,glow)*(1.-smoothstep(.8,1.,r)));return;
  }
@@ -119,6 +125,8 @@ void main(){
   vec3 h=normalize(light+vec3(0.,0.,1.));surface+=vec3(.7,.84,1.)*pow(max(0.,dot(n,h)),48.)*ocean*.6;
  }
  float rim=pow(1.-n.z,3.);float small=1.-smoothstep(26.,90.,v_pixels);surface=mix(surface,max(surface,v_color*.85),small*.55);vec3 color=surface*(mix(.10,.34,small)+diffuse*mix(.98,1.05,small))+vec3(.22,.40,.67)*rim*max(.1,diffuse)*.65;
+ // A companion star warms the side that faces it.
+ color+=(surface*.8+.08)*vec3(1.,.36,.16)*v_glow.z*max(0.,dot(n,normalize(vec3(v_glow.xy,.25))));
  color=mix(color,vec3(1.,.35,.07)*(1.+terrain),v_heat*.7);
  // Worlds too near their star glow through the cracks, brightest at night.
  if(v_kind.x<2.5&&v_style.y<0.){float seam=1.-smoothstep(.0,.05,abs(terrain-.47));color+=vec3(1.,.27,.05)*-v_style.y*(seam*(1.15-.6*diffuse)+.12*smoothstep(.5,.3,terrain));}

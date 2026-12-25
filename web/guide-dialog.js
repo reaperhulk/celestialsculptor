@@ -1,22 +1,6 @@
 // The field guide's pages, and the note that appears when something new is seen.
+import { systemIcon } from './icons.js';
 import { PHENOMENA, FieldGuide } from './phenomena.js';
-
-const SVG = 'http://www.w3.org/2000/svg';
-export function phenomenonIcon({ rings, worlds }) {
-  const svg = document.createElementNS(SVG, 'svg');
-  svg.setAttribute('viewBox', '0 0 48 48');
-  svg.setAttribute('aria-hidden', 'true');
-  const add = (tag, attributes, className) => {
-    const node = document.createElementNS(SVG, tag);
-    for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, value);
-    node.setAttribute('class', className);
-    svg.append(node);
-  };
-  for (const [cx, cy, rx, ry, turn = 0] of rings)
-    add('ellipse', { cx, cy, rx, ry, transform: `rotate(${turn} ${cx} ${cy})` }, 'ring');
-  for (const [cx, cy, r, color] of worlds) add('circle', { cx, cy, r }, `body-${color}`);
-  return svg;
-}
 
 export function installFieldGuide(app) {
   const { $ } = app,
@@ -44,7 +28,7 @@ export function installFieldGuide(app) {
         name.textContent = item.name;
         note.textContent = found ? item.note : item.hint;
         text.append(name, note);
-        li.append(phenomenonIcon(item), text);
+        li.append(systemIcon(item), text);
         return li;
       }),
     );
@@ -67,7 +51,7 @@ export function installFieldGuide(app) {
     eyebrow.textContent = 'Field guide · first sighting';
     name.textContent = item.name;
     text.append(eyebrow, name);
-    note.replaceChildren(phenomenonIcon(item), text);
+    note.replaceChildren(systemIcon(item), text);
     note.onclick = () => open(item.id);
     timer = setTimeout(present, 5500);
   }

@@ -16,7 +16,8 @@ export function parseLaunchFields({ kind, radius, speed, angle, pitch = 0 }) {
     if (String(raw).trim() === '' || !Number.isFinite(value) || value < min || value > max)
       throw new Error(`${label} must be between ${min} and ${max}.`);
   }
-  if (!['rocky', 'ice', 'giant', 'dust'].includes(kind)) throw new Error('Choose a world type.');
+  if (!['rocky', 'ice', 'giant', 'dust', 'dwarf'].includes(kind))
+    throw new Error('Choose a world type.');
   return {
     kind,
     radius: Number(radius),
@@ -36,8 +37,10 @@ export function placementIssue(status, kind, mass) {
   if (mass !== undefined) {
     if (!Number.isFinite(mass) || mass < tool.min_mass || mass > tool.max_mass)
       return 'Choose a mass within the range for this world type.';
-    if (mass > status.remaining)
-      return `This world needs ${mass} matter. Undo an edit or begin again.`;
+    // A companion star has a flat price; everything else costs its weight.
+    const cost = kind === 'dwarf' ? tool.cost : mass;
+    if (cost > status.remaining)
+      return `This world needs ${cost} matter. Undo an edit or begin again.`;
   } else if (!tool.affordable)
     return `This world needs ${tool.cost} matter. Undo an edit or begin again.`;
   return '';

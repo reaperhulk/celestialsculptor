@@ -45,8 +45,8 @@ impl World {
     pub(crate) fn resolve_solid_contact(&mut self, i: usize, j: usize, sweep: f64) -> bool {
         let a = self.bodies[i].clone();
         let b = self.bodies[j].clone();
-        if matches!(a.kind, Kind::Star | Kind::Giant) || matches!(b.kind, Kind::Star | Kind::Giant)
-        {
+        let gaseous = |b: &Body| matches!(b.kind, Kind::Star | Kind::Giant | Kind::Dwarf);
+        if gaseous(&a) || gaseous(&b) {
             return false;
         }
         let Some(hit) = geometry(&a, &b, sweep) else {

@@ -1,12 +1,13 @@
 // The render loop: paced by FrameClock, measured by FrameMeter, never fatal.
-import { FrameClock } from './cadence.js';
+import { FrameClock, ResolutionGovernor, resolutionFloor } from './cadence.js';
 import { FrameMeter, simulationPace } from './performance.js';
 import { writeViewSettings } from './preferences.js';
 
 export function installFrameLoop(app, device) {
   const { $, toast, viewSettings, storage } = app;
   const frameClock = new FrameClock(),
-    frameMeter = new FrameMeter();
+    frameMeter = new FrameMeter(),
+    governor = new ResolutionGovernor();
   $('show-fps').checked = viewSettings.showFps;
   $('fps-overlay').hidden = !viewSettings.showFps;
   $('show-fps').onchange = () => {
@@ -16,8 +17,20 @@ export function installFrameLoop(app, device) {
     frameMeter.reset(performance.now(), app.state?.tick || 0);
   };
   let drawFailures = 0,
-    cost = 0;
+    cost = 0,
+    // When the last frame was drawn, until its true cost is known.
+    drawnAt = null;
   function frame(time) {
+    if (drawnAt !== null) {
+      const gap = performance.now() - drawnAt;
+      drawnAt = null;
+      cost = Math.max(cost, gap - 17);
+      if (app.renderer)
+        app.renderer.resolution = governor.record(
+          gap,
+          resolutionFloor(Math.min(devicePixelRatio || 1, app.renderer.maxDpr)),
+        );
+    }
     try {
       drawFrame(time);
     } catch (error) {
@@ -47,6 +60,7 @@ export function installFrameLoop(app, device) {
     const start = performance.now(),
       drawn = renderer?.draw(time / 1000);
     cost = performance.now() - start;
+    if (drawn) drawnAt = start;
     if (drawn) app.worldLabel?.update();
     if (drawn && $('scene-context').textContent !== renderer.sceneLabel)
       $('scene-context').textContent = renderer.sceneLabel;
@@ -71,6 +85,8 @@ export function installFrameLoop(app, device) {
   requestAnimationFrame(frame);
   document.addEventListener('visibilitychange', () => {
     frameMeter.reset(performance.now(), app.state?.tick || 0);
+    // Time spent out of sight says nothing about the graphics.
+    drawnAt = null;
     device.idle();
   });
   return { frameMeter };

@@ -249,6 +249,7 @@ impl Simulation {
                         celestial_sim::Kind::Ice => 2.,
                         celestial_sim::Kind::Giant => 3.,
                         celestial_sim::Kind::Dust => 4.,
+                        celestial_sim::Kind::Dwarf => 5.,
                     },
                     b.mass,
                     b.radius,
@@ -499,6 +500,7 @@ impl Simulation {
         };
         let limit = if selected.is_some() { 65 } else { usize::MAX };
         let status = self.world.status();
+        let (companions, zone) = (self.world.companions(), self.world.zone());
         let assessment = self.world.assessment(&status);
         serde_json::to_string(&Snapshot {
             assessment,
@@ -536,7 +538,7 @@ impl Simulation {
                 .skip(1)
                 .filter(included)
                 .take(limit)
-                .map(|body| (body.id, self.world.orbit(body)))
+                .map(|body| (body.id, self.world.orbit_among(body, &companions, zone)))
                 .collect(),
         })
         .expect("finite snapshot")

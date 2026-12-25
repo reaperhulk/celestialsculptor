@@ -38,12 +38,26 @@ export class VertexStream {
     this.length = i;
   }
 }
+// Floats in one point() record.
+export const POINT_FLOATS = 19;
 const NO_STYLE = [0, 0, 0, 0],
   DEFAULT_LIGHT = [-0.6, 0.5, 1];
 export class PlanetStream extends VertexStream {
-  point(x, y, size, c, kind, selected, style = NO_STYLE, light = DEFAULT_LIGHT, heat = 0) {
+  point(
+    x,
+    y,
+    size,
+    c,
+    kind,
+    selected,
+    style = NO_STYLE,
+    light = DEFAULT_LIGHT,
+    heat = 0,
+    glow = NO_STYLE,
+  ) {
     let i = this.length;
-    if (i + 16 > this.data.length) throw new RangeError('Planet vertex capacity exceeded');
+    if (i + POINT_FLOATS > this.data.length)
+      throw new RangeError('Planet vertex capacity exceeded');
     const d = this.data;
     d[i++] = x;
     d[i++] = y;
@@ -61,6 +75,9 @@ export class PlanetStream extends VertexStream {
     d[i++] = light[1];
     d[i++] = light[2];
     d[i++] = heat;
+    d[i++] = glow[0];
+    d[i++] = glow[1];
+    d[i++] = glow[2];
     this.length = i;
   }
 }

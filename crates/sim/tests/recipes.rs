@@ -3,7 +3,7 @@ use celestial_sim::*;
 fn sandbox_recipes_exhibit_their_advertised_outcomes() {
     let recipes: Vec<serde_json::Value> =
         serde_json::from_str(include_str!("../../../web/recipes.json")).unwrap();
-    assert_eq!(recipes.len(), 12);
+    assert_eq!(recipes.len(), 14);
     for recipe in recipes {
         let config: Config = serde_json::from_value(recipe["config"].clone()).unwrap();
         assert_eq!(config.mission, None);
@@ -19,15 +19,19 @@ fn sandbox_recipes_exhibit_their_advertised_outcomes() {
             w.apply(serde_json::from_value(value.clone()).unwrap())
                 .unwrap();
         }
-        w.advance(if recipe["id"] == "resonance-capture" {
-            512 * 80
-        } else if recipe["id"] == "resonant-moons" {
-            512 * 40
-        } else if recipe["id"] == "resonant-pair" {
-            512 * 30
-        } else {
-            2048
-        });
+        w.advance(
+            if ["second-sun", "two-sunsets"].contains(&recipe["id"].as_str().unwrap()) {
+                512 * 60
+            } else if recipe["id"] == "resonance-capture" {
+                512 * 80
+            } else if recipe["id"] == "resonant-moons" {
+                512 * 40
+            } else if recipe["id"] == "resonant-pair" {
+                512 * 30
+            } else {
+                2048
+            },
+        );
         assert!(w.energy().is_finite());
         assert!(!w.completed);
         match recipe["id"].as_str().unwrap() {
@@ -35,6 +39,16 @@ fn sandbox_recipes_exhibit_their_advertised_outcomes() {
                 assert_eq!(w.status().planets, 5);
                 assert_eq!(w.status().giants, 1);
                 assert_eq!(w.status().moons, 1);
+                assert!(w.status().habitable >= 1);
+                assert_eq!(w.collisions + w.absorbed + w.ejections, 0);
+            }
+            "second-sun" => {
+                assert_eq!(w.status().moons, 2);
+                assert!(w.status().habitable >= 1);
+                assert_eq!(w.collisions + w.absorbed + w.ejections, 0);
+            }
+            "two-sunsets" => {
+                assert_eq!((w.status().planets, w.status().calm), (3, 3));
                 assert!(w.status().habitable >= 1);
                 assert_eq!(w.collisions + w.absorbed + w.ejections, 0);
             }

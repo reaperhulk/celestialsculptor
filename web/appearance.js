@@ -1,6 +1,17 @@
 // Sizes are sprite widths in CSS pixels, including space for the halo.
+// Suns of either rank are drawn at their own size, glow included.
+const shines = (kind) => kind === 'star' || kind === 'dwarf';
+// Below this a companion only smoulders; above it hydrogen burns.
+export const RED_DWARF = 0.08;
+export const worldType = (kind, mass) =>
+  kind === 'dwarf'
+    ? mass < RED_DWARF
+      ? 'brown dwarf'
+      : 'red dwarf'
+    : { rocky: 'rocky world', ice: 'ice world', giant: 'gas giant', dust: 'debris' }[kind] ||
+      'the star';
 export function bodyDiameter(body, height, zoom) {
-  if (body.kind === 'star') {
+  if (shines(body.kind)) {
     const radius = body.radius ?? contactRadius(body.kind, body.mass);
     return (radius * height) / (2 * zoom * solidFraction(body.kind));
   }
@@ -12,10 +23,10 @@ export function bodyDiameter(body, height, zoom) {
   );
 }
 // Fraction of the drawn quad occupied by the solid globe; the rest holds rings and haze.
-export const solidFraction = (kind) => (kind === 'star' ? 0.17 : kind === 'dust' ? 0.335 : 0.31);
+export const solidFraction = (kind) => (shines(kind) ? 0.17 : kind === 'dust' ? 0.335 : 0.31);
 // Physical contact radius in AU, matching the engine's radius law.
 export const contactRadius = (kind, mass) =>
-  kind === 'star' ? 0.055 * Math.cbrt(mass) : 0.002 * Math.cbrt(mass / 3.003e-6);
+  shines(kind) ? 0.055 * Math.cbrt(mass) : 0.002 * Math.cbrt(mass / 3.003e-6);
 // Hill radius of a body about its primary at its current separation.
 export const hillRadius = (mass, primaryMass, distance) =>
   distance * Math.cbrt(mass / (3 * (primaryMass + mass)));
@@ -24,7 +35,8 @@ export const hillRadius = (mass, primaryMass, distance) =>
 // always a real close interaction, while sizes depend on nothing but the body itself.
 export const HILL_FRACTION = 0.5;
 // Unresolved bodies keep a fixed solid glyph in CSS pixels, as icons in system views do.
-export const glyphDiameter = (kind) => (kind === 'dust' ? 2 : kind === 'giant' ? 8 : 6);
+export const glyphDiameter = (kind) =>
+  kind === 'dust' ? 2 : kind === 'giant' ? 8 : kind === 'dwarf' ? 5 : 6;
 // Drawn quad diameter in CSS pixels: the exaggerated size, capped by the Hill fraction,
 // never below the contact radius, and never below the glyph. A function of the body,
 // its primary and the view only, so it is smooth in time and ignores neighbours.
@@ -79,7 +91,7 @@ export function strongestPerturber(body, bodies, softening = 0.0001) {
 export function fitZoom(bodies, width, height, tilt, center = { x: 0, y: 0 }) {
   let extent = 1.8;
   for (const b of bodies) {
-    const pad = b.kind === 'star' ? 0.4 : 0.25 + Math.cbrt(b.mass / 3.003e-6) * 0.16;
+    const pad = shines(b.kind) ? 0.4 : 0.25 + Math.cbrt(b.mass / 3.003e-6) * 0.16;
     extent = Math.max(
       extent,
       (Math.abs(b.pos.x - center.x) * height) / width + pad,
@@ -95,3 +107,8 @@ export function scorch(distance, starMass) {
   const near = distance / Math.pow(starMass, 1.75);
   return Math.max(0, Math.min(1, (0.46 - near) / 0.2));
 }
+
+// How strongly a companion star lights a world, by distance in AU: a warm second
+// light, and nothing by the time the pair is far apart.
+export const companionLight = (distance, mass) =>
+  Math.min(0.8, (0.5 * Math.cbrt(mass / 0.1)) / (0.3 + distance * distance));

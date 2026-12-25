@@ -1,7 +1,7 @@
 import init, { Simulation, contract, launch_speed, missions } from './pkg/celestial_wasm.js';
 import { Runtime } from './runtime.js';
 import { CheckpointCache, IndexedCheckpointStore, SessionSnapshots } from './checkpoints.js';
-import { workDelay } from './work-schedule.js';
+import { StateStream, workDelay } from './work-schedule.js';
 import { ForcePool, helperCount } from './force-pool.js';
 
 // Compile once: the engine and every gravity helper instantiate this module.
@@ -52,10 +52,15 @@ try {
         : null,
     },
   );
+  const stream = new StateStream();
   const report = (error, id) =>
     self.postMessage({ type: 'error', id, message: String(error?.message || error) });
   self.onmessage = (event) => {
     try {
+      if (event.data?.type === 'seen') {
+        stream.seen();
+        return;
+      }
       if (event.data?.type === 'contract') {
         self.postMessage({
           type: 'contract',
@@ -70,8 +75,7 @@ try {
     }
   };
   self.onmessageerror = () => report(new Error('A simulation request could not be decoded.'));
-  let previous = performance.now(),
-    lastState = previous;
+  let previous = performance.now();
   const turns = new MessageChannel();
   const settle = (now, wasPlaying, error) => {
     if (error) {
@@ -85,9 +89,9 @@ try {
     } else {
       const count = runtime.sim?.body_count() || 0,
         interval = count >= 2048 ? 100 : count > 256 ? 66 : 33;
-      if ((runtime.playing && now - lastState >= interval) || (wasPlaying && !runtime.playing)) {
+      if ((runtime.playing && stream.due(now, interval)) || (wasPlaying && !runtime.playing)) {
         runtime.state();
-        lastState = now;
+        stream.sent(now);
       }
     }
     // The physics loop re-arms even when reporting fails, so one bad tick

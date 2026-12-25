@@ -56,3 +56,33 @@ export function coast([x, y, vx, vy], years, mu) {
   }
   return left > 1e-9 ? null : [x, y, vx, vy];
 }
+
+// What a world's orbit is measured about: the star, or the star together with any
+// companion stars well inside the orbit. Mirrors the engine's own choice.
+// `place` may give drawn positions instead of physical ones.
+export function primary(body, bodies, place = (b) => b.pos) {
+  const star = bodies[0],
+    from = place(star);
+  if (!bodies.some((b) => b.kind === 'dwarf')) return star;
+  const at = place(body),
+    reach = Math.hypot(at.x - from.x, at.y - from.y) / 2;
+  let { mass } = star,
+    pos = { x: from.x, y: from.y },
+    vel = { x: star.vel.x, y: star.vel.y },
+    pair = false;
+  for (const b of bodies) {
+    if (b.kind !== 'dwarf' || b.id === body.id) continue;
+    const p = place(b);
+    if (Math.hypot(p.x - from.x, p.y - from.y) > reach) continue;
+    const total = mass + b.mass,
+      mix = (a, c) => ({
+        x: (a.x * mass + c.x * b.mass) / total,
+        y: (a.y * mass + c.y * b.mass) / total,
+      });
+    pos = mix(pos, p);
+    vel = mix(vel, b.vel);
+    mass = total;
+    pair = true;
+  }
+  return pair ? { id: 0, kind: 'star', mass, pos, vel, pair } : star;
+}

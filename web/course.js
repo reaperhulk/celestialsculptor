@@ -75,23 +75,33 @@ export function installCourse(app) {
         app.selectBody(alarm.other);
       }
     });
+  let able = false;
   const update = () => {
-    const { state } = app,
-      body = state?.bodies.find((b) => b.id === app.selectedBody),
-      // Fast playback outruns any answer, and big swarms cost too much to run ahead.
-      able = state?.burns_available && !state.busy && state.bodies.length <= 64,
-      calm = able && !(state.playing && state.speed > 4),
+    const { state } = app;
+    if (burn && burn.id !== app.selectedBody) disarm();
+    const body = state?.bodies.find((b) => b.id === app.selectedBody),
+      // Big swarms cost too much to run ahead, and fast playback outruns any answer.
+      small = state?.burns_available && !state.busy && state.bodies.length <= 64,
       epoch = `${state?.generation}:${state?.observation_stamp?.[1]}:${state?.playing ? Math.floor(state.tick / 128) : state?.tick}`;
-    course.update(calm && body && body.id !== 0 ? burn || { body: body.id } : null, epoch);
+    able = Boolean(small && !(state.playing && state.speed > 4));
+    sound.tense = Boolean(warned !== null && state?.playing);
+    course.update(able && body && body.id !== 0 ? burn || { body: body.id } : null, epoch);
     if (state?.generation !== greeted && !state?.tick) warned = null;
     watch.update(
-      able && isRescue(state.config.contract) && state.bodies.some((b) => b.id === 1)
+      small && isRescue(state.config.contract) && state.bodies.some((b) => b.id === 1)
         ? { body: 1 }
         : null,
       epoch,
     );
     if (seen) show();
   };
+  // A finger cannot point without pressing, so the first tap previews a burn and the
+  // second one lights it.
+  let armed = null;
+  function disarm() {
+    armed?.classList.remove('armed');
+    armed = burn = null;
+  }
   for (const button of document.querySelectorAll('[data-nudge]')) {
     const preview = () => {
         burn = { type: 'nudge', id: app.selectedBody, tangential: 0, radial: 0 };
@@ -99,12 +109,26 @@ export function installCourse(app) {
         update();
       },
       rest = () => {
-        burn = null;
+        disarm();
         update();
       };
+    let finger = false;
+    button.addEventListener('pointerdown', (event) => (finger = event.pointerType === 'touch'));
+    button.addEventListener(
+      'click',
+      (event) => {
+        if (!finger || !able || armed === button) return finger && rest();
+        event.stopImmediatePropagation();
+        disarm();
+        armed = button;
+        button.classList.add('armed');
+        preview();
+      },
+      true,
+    );
     button.addEventListener('pointerenter', (event) => event.pointerType !== 'touch' && preview());
     button.addEventListener('focus', () => button.matches(':focus-visible') && preview());
-    button.addEventListener('pointerleave', rest);
+    button.addEventListener('pointerleave', (event) => event.pointerType !== 'touch' && rest());
     button.addEventListener('blur', rest);
   }
   // What the goal line says during a rescue, or null to leave it alone.

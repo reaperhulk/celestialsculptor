@@ -97,6 +97,14 @@ test('the 128 beat score varies by simulation and rests before repeating', () =>
   assert.notDeepEqual(pass[0], pass[32]);
   assert.ok(pass[2].length > pass[98].length);
   assert.ok(pass[1].length > score(1, false, false).length);
+  // A threatened garden adds a heartbeat to every beat, inside the same limits.
+  for (let beat = 0; beat < 128; beat++) {
+    const calm = score(beat, true, true),
+      tense = score(beat, true, true, true);
+    assert.equal(tense.length, calm.length + 2);
+    for (const [pitch, start, voice, length] of tense)
+      assert.ok(pitch >= 36 && pitch <= 98 && start < 0.8 && length > (voice.attack ?? 0.012));
+  }
 });
 test('the score has an independent mixer and skips missed beats', async () => {
   const previous = globalThis.AudioContext;

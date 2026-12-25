@@ -11,7 +11,7 @@ import {
   fitZoom,
   scorch,
 } from '../web/appearance.js';
-import { PlanetStream } from '../web/vertices.js';
+import { PlanetStream, POINT_FLOATS } from '../web/vertices.js';
 test('visible collision growth preserves the radius/volume law across viewports', () => {
   for (const height of [240, 400, 620, 1000])
     for (const zoom of [1, 3.5, 9]) {
@@ -43,11 +43,12 @@ test('nearby massive neighbors dominate the nonstellar attraction reading', () =
   assert.ok(fitZoom(bodies, 390, 400, 0.62) > 2);
 });
 test('planet vertices carry complete style and light data without buffer overrun', () => {
-  const stream = new PlanetStream(32);
-  stream.point(1, 2, 30, [1, 0.5, 0.2], 2, 1, [0.3, 0.7, 1, 0], [1, 0, 0.4], 0.2);
-  assert.equal(stream.length, 16);
+  const stream = new PlanetStream(2 * POINT_FLOATS);
+  stream.point(1, 2, 30, [1, 0.5, 0.2], 2, 1, [0.3, 0.7, 1, 0], [1, 0, 0.4], 0.2, [0, 1, 0.5]);
+  assert.equal(stream.length, POINT_FLOATS);
+  assert.deepEqual(Array.from(stream.view().slice(-3)), [0, 1, 0.5]);
   stream.point(0, 0, 2, [1, 1, 1], 4, 0);
-  assert.equal(stream.length, 32);
+  assert.equal(stream.length, 2 * POINT_FLOATS);
   assert.throws(() => stream.point(0, 0, 2, [1, 1, 1], 4, 0), RangeError);
 });
 test('selecting the star has no osculating planetary path', () => {

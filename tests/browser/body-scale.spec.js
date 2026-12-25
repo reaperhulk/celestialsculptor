@@ -68,7 +68,7 @@ test(
     const geometry = await page.evaluate(() => {
       const vertices = window.__planetVertices,
         giants = [];
-      for (let i = 0; i < vertices.length; i += 16)
+      for (let i = 0; i < vertices.length; i += 19)
         if (vertices[i + 6] === 3)
           giants.push({ x: vertices[i], y: vertices[i + 1], radius: vertices[i + 2] * 0.31 });
       const canvas = document.querySelector('#universe').getBoundingClientRect(),

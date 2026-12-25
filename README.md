@@ -51,7 +51,9 @@ a prograde or retrograde moon. Orbital direction and axial spin are independent.
 The resonance panel explains the observation, eccentricity and reversal evidence
 used for supported prograde resonances. Axial rotation has separate signed controls
 and period readings. Watch this orbit follows a body at a readable playback speed.
-Try **Clockwork moons** to watch a satellite pair develop a 2:1 rhythm. Moon phase
+Try **Two sunsets** or **A second sun** for a system with a companion star, or choose
+**Companion star** under World type and place one yourself. Try
+**Clockwork moons** to watch a satellite pair develop a 2:1 rhythm. Moon phase
 and speed are editable, so the starting points can become your own experiments.
 
 [Open with device FPS enabled](https://langui.sh/celestialsculptor/?fps=1), or enable
@@ -145,7 +147,7 @@ send in a comet shower. The chronicle under the journal tells what happened.
 Share link copies an address that holds the whole experiment; nothing is uploaded.
 Cinema fills the window with your system, tours it, and saves pictures.
 
-The field guide collects 24 things gravity does, from a first merger to Trojan
+The field guide collects 28 things gravity does, from a first merger to Trojan
 pairs and resonant chains. They count wherever they happen while you watch.
 
 Use the music button to enable local synthesis. In view settings, Sound volume

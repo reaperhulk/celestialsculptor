@@ -314,9 +314,9 @@ impl World {
         self.validate_launch(kind, radius, angle, total, mass)?;
         self.launch_mass(kind, mass * EARTH, radius, angle, speed);
         if radial != 0. {
-            let star = (self.bodies[0].mass, self.bodies[0].vel);
+            let primary = self.primary_mass(radius);
             let body = self.bodies.last_mut().expect("just launched");
-            let circular = (G * (star.0 + body.mass) / radius).sqrt();
+            let circular = (G * (primary + body.mass) / radius).sqrt();
             body.vel = body.vel.plus(direction(angle).scale(circular * radial));
             body.initially_bound = total < 2.0_f64.sqrt();
         }
@@ -505,7 +505,7 @@ impl World {
         radius: f64,
         angle: f64,
         speed: f64,
-        cost: f64,
+        mass: f64,
     ) -> Result<(), SimError> {
         if !self.allowed(kind) {
             return Err(SimError::Locked(
@@ -532,7 +532,7 @@ impl World {
         }
         if self.config.mission.is_some_and(|m| (3..=5).contains(&m)) {
             let position = self.bodies[0].pos.plus(direction(angle).scale(radius));
-            let contact = kind.radius_for(cost * EARTH);
+            let contact = kind.radius_for(mass * EARTH);
             if self
                 .bodies
                 .iter()
@@ -541,7 +541,9 @@ impl World {
                 return Err(SimError::Invalid("Leave room for fragments to meet through orbital motion; overlapping placements do not count as formation".into()));
             }
         }
-        if self.bodies.len() >= self.max_bodies() || self.spent + cost > self.budget() + 1e-8 {
+        if self.bodies.len() >= self.max_bodies()
+            || self.spent + kind.price(mass) > self.budget() + 1e-8
+        {
             return Err(SimError::Capacity(
                 "Not enough matter or body capacity".into(),
             ));
@@ -561,14 +563,17 @@ impl World {
     ) {
         let star = &self.bodies[0];
         let direction = direction(angle);
-        let v = (G * (star.mass + mass) / radius).sqrt() * speed;
+        let primary = self.pair_within(radius).unwrap_or_else(|| star.clone());
+        let v = (G * (primary.mass + mass) / radius).sqrt() * speed;
         let body = Body {
             id: self.next_id,
             kind,
             mass,
             radius: kind.radius_for(mass),
             pos: star.pos.plus(direction.scale(radius)),
-            vel: star.vel.plus(V2::new(-direction.y, direction.x).scale(v)),
+            vel: primary
+                .vel
+                .plus(V2::new(-direction.y, direction.x).scale(v)),
             spin: 0.0,
             material: Material::new(kind, mass),
             birth_mass: mass,
@@ -581,7 +586,10 @@ impl World {
             migration_rate: 0.0,
         };
         self.next_id += 1;
-        self.spent += mass / EARTH;
+        self.spent += kind.price(mass / EARTH);
         self.bodies.push(body);
+        if kind == Kind::Dwarf {
+            self.hold_barycentre();
+        }
     }
 }

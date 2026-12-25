@@ -13,6 +13,7 @@ const ranks = [
   'System architect',
   'Keeper of the cosmos',
 ];
+import { MISSION_ICONS, contractIcon, systemIcon } from './icons.js';
 import { canPlay } from './progression.js';
 import {
   CONTRACT_UNLOCK,
@@ -20,6 +21,7 @@ import {
   contractTitle,
   dailyNumber,
   dailyStreak,
+  isRescue,
   nextContract,
   nextRescue,
 } from './contracts.js';
@@ -54,7 +56,7 @@ export function installCampaignDialog(app) {
         label.textContent = contractTitle(number) + (done ? ' · ✓' : '');
         title.textContent = definition.name;
         brief.textContent = definition.brief;
-        button.append(label, title, brief);
+        button.append(systemIcon(contractIcon(definition, isRescue(number))), label, title, brief);
         const medals = contractMedals(profile, number);
         if (medals.length) {
           const badge = document.createElement('small');
@@ -109,7 +111,7 @@ export function installCampaignDialog(app) {
         badge.textContent = '◇ ' + medals.join(' · ');
         label.append(badge);
       }
-      button.append(number, label);
+      button.append(number, systemIcon(MISSION_ICONS[i]), label);
       button.onclick = () => {
         $('mission-dialog').close();
         confirmReset(() => reset(i));

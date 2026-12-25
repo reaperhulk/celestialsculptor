@@ -1,4 +1,4 @@
-const KINDS = ['star', 'rocky', 'ice', 'giant', 'dust'];
+const KINDS = ['star', 'rocky', 'ice', 'giant', 'dust', 'dwarf'];
 export const BODY_FRAME_STRIDE = 20;
 // Three distinct physical frames keep interpolation's previous/current objects
 // intact. Same-tick view messages share their immutable physical frame.

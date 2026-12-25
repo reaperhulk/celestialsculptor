@@ -65,6 +65,106 @@
     ]
   },
   {
+    "id": "second-sun",
+    "name": "A second sun",
+    "description": "A red dwarf circles far out with two small worlds of its own, while a garden keeps close to the main star.",
+    "version": 7,
+    "config": {
+      "seed": 1838,
+      "mission": null,
+      "star_mass": 1
+    },
+    "commands": [
+      {
+        "type": "launch_mass",
+        "kind": "dwarf",
+        "mass": 60000,
+        "radius": 5,
+        "angle": 0,
+        "speed": 1
+      },
+      {
+        "type": "launch_mass",
+        "kind": "rocky",
+        "mass": 1,
+        "radius": 1,
+        "angle": 2,
+        "speed": 1
+      },
+      {
+        "type": "launch_mass",
+        "kind": "ice",
+        "mass": 2,
+        "radius": 1.7,
+        "angle": 4.4,
+        "speed": 1
+      },
+      {
+        "type": "launch_moon",
+        "parent": 1,
+        "kind": "rocky",
+        "mass": 0.8,
+        "distance": 0.25,
+        "angle": 1,
+        "speed": 1
+      },
+      {
+        "type": "launch_moon",
+        "parent": 1,
+        "kind": "ice",
+        "mass": 1.5,
+        "distance": 0.45,
+        "angle": 4,
+        "speed": 1
+      }
+    ]
+  },
+  {
+    "id": "two-sunsets",
+    "name": "Two sunsets",
+    "description": "Two suns whirl around each other every nine weeks, and three worlds circle them both.",
+    "version": 7,
+    "config": {
+      "seed": 1977,
+      "mission": null,
+      "star_mass": 1
+    },
+    "commands": [
+      {
+        "type": "launch_mass",
+        "kind": "dwarf",
+        "mass": 100000,
+        "radius": 0.35,
+        "angle": 0,
+        "speed": 1
+      },
+      {
+        "type": "launch_mass",
+        "kind": "rocky",
+        "mass": 1,
+        "radius": 1.25,
+        "angle": 1,
+        "speed": 1
+      },
+      {
+        "type": "launch_mass",
+        "kind": "ice",
+        "mass": 2,
+        "radius": 2,
+        "angle": 3.4,
+        "speed": 1
+      },
+      {
+        "type": "launch_mass",
+        "kind": "giant",
+        "mass": 100,
+        "radius": 3.4,
+        "angle": 5.2,
+        "speed": 1
+      }
+    ]
+  },
+  {
     "id": "quiet-garden",
     "name": "A quiet garden",
     "description": "Three widely spaced worlds and a potentially habitable orbit.",

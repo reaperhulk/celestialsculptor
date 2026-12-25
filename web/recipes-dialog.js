@@ -1,5 +1,6 @@
 // Sandbox starting points: authored setups imported as year-zero replays.
 import { parseSeed } from './conditions.js';
+import { setupIcon, systemIcon } from './icons.js';
 import { SAVE_VERSION } from './version.js';
 
 export function installRecipesDialog(app) {
@@ -20,7 +21,9 @@ export function installRecipesDialog(app) {
           description = document.createElement('span');
         title.textContent = recipe.name;
         description.textContent = recipe.description;
-        button.append(title, description);
+        const text = document.createElement('span');
+        text.append(title, description);
+        button.append(systemIcon(setupIcon(recipe)), text);
         button.onclick = () => {
           $('recipes-dialog').close();
           confirmReset(async () => {

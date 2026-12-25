@@ -2400,3 +2400,47 @@ about to pass close by each other. It leaves the tour, frames both, holds on the
 flash, catches up with the survivor, and then picks the tour up again. Each pair gets at most one visit a minute.
 Validation: Node tests cover the look-ahead, the framing, the hold and chase after a
 merger and the return, beside the existing check that the camera never jumps.
+
+### 198 — Burns for fingers, and a heartbeat
+Review needs: burn previews needed a pointer that hovers, so phones flew blind. The
+music did not notice that a world was about to be lost.
+Implemented: with a finger, the first tap on a burn draws where it would lead and the
+second tap burns. Choosing another burn or world puts the first away. While an
+intruder is on course and time runs, a heartbeat joins the score.
+Validation: a browser test taps through a preview, a change of mind and a burn on a
+phone. Node tests keep the tense score inside the music's limits.
+
+### 199 — A second sun
+Review needs: every system had one light. Giants could be piled together without end and
+stayed giants. Real skies are full of pairs.
+Implemented: the sandbox can place companion stars, brown dwarfs and red dwarfs of up to
+0.3 solar masses. The pair turns about a centre that stands still. Worlds may keep to
+either sun or circle both, and an orbit that encloses the pair is measured, drawn and
+launched about their common centre. Giants whose gas adds up to 4,000 Earths ignite.
+Companions light the worlds that face them. Two starting points and four field guide
+entries lead there. Challenges and contracts are unchanged.
+Validation: Rust tests hold the centre of mass still for twenty years, keep a garden
+beside a distant companion for forty, keep a world around both suns for forty, balance
+energy, momentum and angular momentum for a 480-fragment disk beside a companion, and
+replay it bit for bit. Both starting points stay whole for sixty years.
+
+### 200 — Graphics that keep up
+Review needs: on slow machines a paused swarm of 8,192 bodies still held the page for
+over a second per frame. The physics also sent states faster than the page could take
+them in, so taps waited behind a queue of stale ones.
+Implemented: the physics sends its next state only once the page has taken in the last.
+Drawing measures how long each frame really holds the page, graphics included. It lowers
+its resolution, to half at most, and to seven tenths on
+plain displays, until frames flow, and restores it when there is room.
+Still scenes rest according to the same measure.
+Validation: Node tests cover the pacing, a lost reply, the settling of the resolution and
+its return. On one core the canvas settles at half width and long tasks shrink.
+
+### 201 — Pictures in the lists
+Review needs: the atlas and the starting points were walls of text. The field guide
+already showed how a small drawing tells one system from another.
+Implemented: every challenge, contract and starting point has its own small drawing. A
+starting point's is made from the worlds it places and a contract's from what it asks
+for, so neither can fall out of step.
+Validation: Node tests check that each picture exists, fits its frame and shows what
+was placed or asked. Screenshots reviewed on desktop and phone.

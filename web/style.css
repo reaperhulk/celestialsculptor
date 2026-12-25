@@ -1254,9 +1254,8 @@ summary {
 }
 .recipe-choice {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 7px;
+  align-items: center;
+  gap: 16px;
   width: 100%;
   padding: 16px;
   margin-top: 10px;
@@ -2118,7 +2117,7 @@ input[type='text'] {
   font-weight: 500;
 }
 .phenomenon svg,
-.guide-list svg {
+.system-icon {
   flex: none;
   width: 48px;
   height: 48px;
@@ -2431,4 +2430,44 @@ body[data-panel='sculpt'] .sculpt-panel.rescue {
 .scene-brief small {
   color: #b7c6d6;
   font-size: 12px;
+}
+
+.nudges button.armed {
+  color: #1a1408;
+  background: var(--amber);
+}
+
+.band {
+  fill: none;
+  stroke: #4fae83;
+  opacity: 0.24;
+}
+.arrow {
+  fill: none;
+  stroke: #dfe9f5;
+  stroke-width: 1.3;
+}
+.mission-choice:disabled .system-icon {
+  width: 34px;
+  height: 34px;
+  margin-inline: 7px;
+}
+
+.recipe-choice > span {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.contract-choice {
+  position: relative;
+}
+.contract-choice .system-icon {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+}
+.contract-choice .contract-label,
+.contract-choice strong {
+  padding-right: 54px;
 }

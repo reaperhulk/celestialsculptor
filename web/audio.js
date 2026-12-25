@@ -96,7 +96,12 @@ export class Soundscape {
     const now = this.context.currentTime;
     if (this.nextBeat < now) this.nextBeat = now + 0.04;
     while (this.nextBeat < now + 0.24) {
-      for (const [pitch, delay, voice, duration] of score(this.beat, this.playing, this.rich))
+      for (const [pitch, delay, voice, duration] of score(
+        this.beat,
+        this.playing,
+        this.rich,
+        this.tense,
+      ))
         this.note(hz(pitch + this.key), this.nextBeat - now + delay, duration, voice);
       this.nextBeat += 0.8;
       this.beat = (this.beat + 1) % 128;
@@ -302,7 +307,7 @@ const bars = [
 ];
 const bass = { music: true, wave: 'triangle', cutoff: 420, attack: 0.13, level: 0.26 };
 const strings = { music: true, wave: 'sawtooth', detune: 9, cutoff: 820, attack: 1.1 };
-export function score(beat, playing, rich) {
+export function score(beat, playing, rich, tense = false) {
   const bar = Math.floor(beat / 4) % 8,
     pulse = beat % 4,
     pass = Math.floor(beat / 32);
@@ -328,6 +333,21 @@ export function score(beat, playing, rich) {
       { music: true, wave: 'triangle', level: 0.074, pan: pulse % 2 ? 0.29 : -0.29 },
       0.72,
     ]);
+  // Something is on course for a living world: a heartbeat under the theme.
+  if (tense)
+    for (const delay of [0.02, 0.3])
+      notes.push([
+        root,
+        delay,
+        {
+          music: true,
+          wave: 'triangle',
+          cutoff: 260,
+          attack: 0.02,
+          level: delay < 0.1 ? 0.34 : 0.22,
+        },
+        0.24,
+      ]);
   if (rich && pulse === 1)
     notes.push([high + 12, 0.12, { music: true, level: 0.085, attack: 0.14, pan: 0.46 }, 1.83]);
   if (pass === 2 && pulse === 3)

@@ -1,6 +1,6 @@
-import { project, unproject } from './geometry.js';
+import { primary, project, unproject } from './geometry.js';
 import { COMET_LIMIT, cometActivity, cometTail, impactSparks } from './effects.js';
-import { VertexStream, PlanetStream, LINE_CAPACITY } from './vertices.js';
+import { VertexStream, PlanetStream, LINE_CAPACITY, POINT_FLOATS } from './vertices.js';
 import { planetVertex, planetFragment } from './planet-shaders.js';
 import {
   fullscreenVertex,
@@ -20,6 +20,8 @@ import {
   strongestPerturber,
   fitZoom,
   scorch,
+  RED_DWARF,
+  companionLight,
 } from './appearance.js';
 import { BodyScale } from './body-scale.js';
 import { decodeTrailSamples } from './trail-samples.js';
@@ -36,7 +38,16 @@ const COLORS = {
   ice: [0.35, 0.77, 0.88],
   giant: [0.93, 0.73, 0.48],
   dust: [0.65, 0.69, 0.74],
+  dwarf: [1, 0.36, 0.16],
 };
+// Brown dwarfs smoulder magenta; past the hydrogen limit they burn red.
+const BROWN_DWARF = [0.86, 0.24, 0.3],
+  bodyColor = (b) =>
+    b.kind === 'star'
+      ? starColor(b.mass)
+      : b.kind === 'dwarf' && b.mass < RED_DWARF
+        ? BROWN_DWARF
+        : COLORS[b.kind];
 // Expanding rings that acknowledge an event: colour, final radius in AU, seconds.
 // `scaled` rings grow with the view so a small placement reads at any magnification.
 const PULSES = {
@@ -53,7 +64,7 @@ const FORECAST_COLORS = {
   danger: [1, 0.42, 0.34],
 };
 const MOON_TRAIL = [0.64, 0.85, 1];
-const KINDS = { star: 0, rocky: 1, ice: 2, giant: 3, dust: 4 };
+const KINDS = { star: 0, rocky: 1, ice: 2, giant: 3, dust: 4, dwarf: -1 };
 
 // Four stable values in [0, 1) that give every experiment its own sky.
 export function skySeed(seed) {
@@ -73,10 +84,13 @@ export class Renderer {
     this.zoom = 3.5;
     this.tilt = 0.62;
     this.maxDpr = 2;
+    // Set by the frame loop, below one while the graphics cannot keep up.
+    this.resolution = 1;
     this.lineStream = new VertexStream(LINE_CAPACITY);
-    this.pointStream = new PlanetStream(65 * 16);
+    this.pointStream = new PlanetStream(65 * POINT_FLOATS);
     this.styleScratch = new Float64Array(4);
     this.lightScratch = new Float64Array(3);
+    this.glowScratch = new Float64Array(3);
     this.center = { x: 0, y: 0 };
     this.follow = null;
     // Cinema view: a director moves the camera and guides stay out of the picture.
@@ -185,9 +199,10 @@ export class Renderer {
       [4, 4, 32],
       [5, 3, 48],
       [6, 1, 60],
+      [7, 3, 64],
     ]) {
       gl.enableVertexAttribArray(loc);
-      gl.vertexAttribPointer(loc, size, gl.FLOAT, false, 64, offset);
+      gl.vertexAttribPointer(loc, size, gl.FLOAT, false, POINT_FLOATS * 4, offset);
       gl.vertexAttribDivisor(loc, 1);
     }
     gl.bindVertexArray(this.lineVAO);
@@ -397,6 +412,24 @@ export class Renderer {
       }
     }
   }
+  // The strongest companion star's light on a world, or nothing while there are none.
+  secondLight(body, position, companions) {
+    if (!companions.length || body.kind === 'dwarf' || body.kind === 'star') return undefined;
+    const glow = this.glowScratch;
+    glow[2] = 0;
+    for (const sun of companions) {
+      const at = this.displayPositions.get(sun.id) || sun.pos,
+        dx = at.x - position.x,
+        dy = (at.y - position.y) * this.tilt,
+        strength = companionLight(Math.hypot(dx, at.y - position.y), sun.mass);
+      if (strength <= glow[2]) continue;
+      const length = Math.hypot(dx, dy) || 1;
+      glow[0] = dx / length;
+      glow[1] = dy / length;
+      glow[2] = strength;
+    }
+    return glow;
+  }
   focus(bodyId) {
     const b = this.state?.bodies.find((body) => body.id === bodyId);
     if (!b) return;
@@ -583,7 +616,9 @@ export class Renderer {
     const gl = this.gl,
       canvas = this.canvas,
       r = canvas.getBoundingClientRect();
-    this.dpr = Math.min(devicePixelRatio || 1, this.maxDpr);
+    // Whole steps of a twentieth, so a small change never reallocates the canvas.
+    this.dpr =
+      (Math.min(devicePixelRatio || 1, this.maxDpr) * Math.round(this.resolution * 20)) / 20;
     this.bodyScale.update(this.state.bodies, this.displayPositions, r.height, this.zoom, this.tilt);
     this.sceneLabel = sceneContext(
       this.state,
@@ -645,7 +680,7 @@ export class Renderer {
         if (reference && b.parent !== reference) continue;
         const local = reference && b.parent === reference,
           trail = (local ? this.moonTrails : this.trails).get(b.id) || [],
-          c = b.parent ? MOON_TRAIL : COLORS[b.kind],
+          c = b.parent ? MOON_TRAIL : b.kind === 'dwarf' ? bodyColor(b) : COLORS[b.kind],
           ox = local ? localAnchor.x : 0,
           oy = local ? localAnchor.y : 0,
           // The newest sample is the latest physics state, which the drawn body has not
@@ -721,8 +756,8 @@ export class Renderer {
     ) {
       const anchor = this.moonOrbitById.has(selected.id)
           ? this.state.bodies.find((b) => b.id === selected.parent) || star
-          : star,
-        anchorPosition = this.displayPositions.get(anchor.id),
+          : primary(selected, this.state.bodies, (b) => this.displayPositions.get(b.id) || b.pos),
+        anchorPosition = anchor.pair ? anchor.pos : this.displayPositions.get(anchor.id),
         drawn = this.displayPositions.get(selected.id),
         // Half the view's extent in AU; a magnified view samples only the arc around
         // the body, so the guide stays smooth instead of showing one chord at a time.
@@ -847,7 +882,7 @@ export class Renderer {
     gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, lines.length / 12);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
     const points = this.pointStream.reset();
-    points.ensure((this.state.bodies.length + 1 + this.impacts.length) * 16);
+    points.ensure((this.state.bodies.length + 1 + this.impacts.length) * POINT_FLOATS);
     // At most a dozen impacts glow at once; look each body's heat up once.
     const heats = new Map();
     for (const impact of this.impacts)
@@ -859,8 +894,9 @@ export class Renderer {
     const style = this.styleScratch,
       light = this.lightScratch;
     light[2] = 0.45;
+    const companions = this.state.bodies.filter((b) => b.kind === 'dwarf');
     for (const b of this.sortedBodies) {
-      const c = b.kind === 'star' ? starColor(b.mass) : COLORS[b.kind];
+      const c = bodyColor(b);
       const size = this.bodyScale.diameter(b.id),
         position = this.displayPositions.get(b.id);
       if (
@@ -895,6 +931,7 @@ export class Renderer {
         style,
         light,
         heats.get(b.id) || 0,
+        this.secondLight(b, position, companions),
       );
     }
     if (!this.reduceMotion)
@@ -932,7 +969,7 @@ export class Renderer {
       this.pointBufferBytes = points.data.byteLength;
     }
     gl.bufferSubData(gl.ARRAY_BUFFER, 0, points.view());
-    gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, points.length / 16);
+    gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, points.length / POINT_FLOATS);
     return true;
   }
 }

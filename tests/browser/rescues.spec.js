@@ -26,3 +26,37 @@ test('a rescue warns, previews a burn, and is won by using it', async ({ page })
     timeout: 25_000,
   });
 });
+
+test('on a phone the first tap previews a burn and the second lights it', async ({ browser }) => {
+  const context = await browser.newContext({
+      viewport: { width: 390, height: 844 },
+      hasTouch: true,
+      isMobile: true,
+    }),
+    page = await context.newPage();
+  await page.addInitScript(() =>
+    localStorage.setItem(
+      'celestial-sculptor.profile.v1',
+      JSON.stringify({ version: 1, completed: [0, 1, 2] }),
+    ),
+  );
+  await page.goto('./');
+  await expect(page.locator('#play')).toBeEnabled();
+  await page.locator('#campaign').tap();
+  await page.locator('.contract-choice', { hasText: 'RESCUE 1 / 40' }).tap();
+  await expect(page.locator('#course')).toContainText('Course · meets');
+  const burns = page.locator('#nudge-controls p'),
+    out = page.locator('[data-nudge="radial"][data-amount="0.1"]'),
+    brake = page.locator('[data-nudge="tangential"][data-amount="-0.1"]');
+  await brake.tap();
+  await expect(brake).toHaveClass('armed');
+  await out.tap();
+  await expect(brake).not.toHaveClass('armed');
+  await expect(page.locator('#course')).toContainText('After this burn');
+  await expect(burns).toContainText('3 burns left');
+  await out.tap();
+  await expect(burns).toContainText('2 burns left');
+  await expect(out).not.toHaveClass('armed');
+  await expect(page.locator('#goal-state')).toContainText('No impact in sight');
+  await context.close();
+});

@@ -238,7 +238,8 @@ impl World {
             Some(3..=5) => kind == Kind::Dust,
             Some(6) => matches!(kind, Kind::Rocky | Kind::Ice),
             Some(7 | 13) => false,
-            Some(8 | 9 | 14 | 15) | None => kind != Kind::Star,
+            None if self.config.contract.is_none() => kind != Kind::Star,
+            Some(8 | 9 | 14 | 15) | None => !matches!(kind, Kind::Star | Kind::Dwarf),
             Some(m) => kind == Kind::Rocky || (m >= 1 && kind == Kind::Ice),
         }
     }
@@ -258,13 +259,15 @@ impl World {
             absorbed: self.absorbed,
             available_slots: self.max_bodies().saturating_sub(self.bodies.len()),
             actions_remaining: 2048 - self.commands.len(),
-            tools: [Kind::Rocky, Kind::Ice, Kind::Giant, Kind::Dust].map(|kind| ToolAvailability {
-                kind,
-                cost: kind.cost(),
-                min_mass: kind.mass_range().0,
-                max_mass: kind.mass_range().1,
-                unlocked: self.allowed(kind),
-                affordable: self.spent + kind.cost() <= self.budget() + 1e-8,
+            tools: [Kind::Rocky, Kind::Ice, Kind::Giant, Kind::Dust, Kind::Dwarf].map(|kind| {
+                ToolAvailability {
+                    kind,
+                    cost: kind.cost(),
+                    min_mass: kind.mass_range().0,
+                    max_mass: kind.mass_range().1,
+                    unlocked: self.allowed(kind),
+                    affordable: self.spent + kind.cost() <= self.budget() + 1e-8,
+                }
             }),
             objectives: [None; 3],
             exhausted: self.exhausted(),
@@ -285,8 +288,9 @@ impl World {
             zone_inner: zone.0,
             zone_outer: zone.1,
         };
+        let stars = self.companions();
         for body in self.bodies.iter().skip(1) {
-            let o = Self::orbit_in_zone(body, &self.bodies[0], zone);
+            let o = self.orbit_among(body, &stars, zone);
             if self.moon_orbit(body).is_some() {
                 s.moons += 1;
                 if matches!(self.config.mission, Some(13..=15)) {
@@ -331,7 +335,7 @@ impl World {
             s.formed += usize::from(body.debris_origin && body.kind != Kind::Dust && o.calm);
             if body.kind == Kind::Dust {
                 s.debris += usize::from(o.calm);
-            } else {
+            } else if body.kind != Kind::Dwarf {
                 s.planets += 1;
                 s.calm += usize::from(o.calm);
             }

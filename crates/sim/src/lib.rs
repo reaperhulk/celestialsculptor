@@ -84,7 +84,11 @@ pub enum Kind {
     Ice,
     Giant,
     Dust,
+    /// A companion star: a brown or red dwarf, too dim to move the green band.
+    Dwarf,
 }
+/// Gas gathered past this many Earth masses fuses deuterium and shines.
+pub const IGNITION: f64 = 4_000.;
 impl Kind {
     pub fn mass(self) -> f64 {
         match self {
@@ -93,21 +97,32 @@ impl Kind {
             Self::Ice => 2.0 * EARTH,
             Self::Giant => 50.0 * EARTH,
             Self::Dust => 0.25 * EARTH,
+            Self::Dwarf => 30_000. * EARTH,
         }
     }
     pub fn cost(self) -> f64 {
-        self.mass() / EARTH
+        self.price(self.mass() / EARTH)
+    }
+    /// Matter spent to place `mass` Earth masses. A companion star is a flat price:
+    /// by weight it would cost more than a whole sandbox holds.
+    pub fn price(self, mass: f64) -> f64 {
+        if self == Self::Dwarf {
+            2_000.
+        } else {
+            mass
+        }
     }
     pub fn mass_range(self) -> (f64, f64) {
         match self {
             Self::Rocky | Self::Ice => (0.1, 10.0),
             Self::Giant => (10.0, 1000.0),
             Self::Dust => (0.02, 0.5),
+            Self::Dwarf => (IGNITION, 100_000.0),
             Self::Star => (0.0, 0.0),
         }
     }
     pub(crate) fn radius_for(self, mass: f64) -> f64 {
-        if self == Self::Star {
+        if matches!(self, Self::Star | Self::Dwarf) {
             0.055 * libm::cbrt(mass)
         } else {
             0.002 * libm::cbrt(mass / EARTH)
@@ -129,7 +144,7 @@ impl Material {
                 ice: mass,
                 ..Self::default()
             },
-            Kind::Giant | Kind::Star => Self {
+            Kind::Giant | Kind::Star | Kind::Dwarf => Self {
                 gas: mass,
                 ..Self::default()
             },
@@ -147,7 +162,9 @@ impl Material {
         }
     }
     pub(crate) fn kind(self, mass: f64) -> Kind {
-        if self.gas / mass >= 0.1 {
+        if self.gas / mass >= 0.1 && mass >= IGNITION * EARTH {
+            Kind::Dwarf
+        } else if self.gas / mass >= 0.1 {
             Kind::Giant
         } else if mass < 0.5 * EARTH {
             Kind::Dust
@@ -468,7 +485,7 @@ pub struct Status {
     pub absorbed: u32,
     pub available_slots: usize,
     pub actions_remaining: usize,
-    pub tools: [ToolAvailability; 4],
+    pub tools: [ToolAvailability; 5],
     pub objectives: [Option<Objective>; 3],
     pub exhausted: bool,
     pub years: f64,

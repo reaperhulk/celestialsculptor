@@ -63,6 +63,10 @@ const setups = {
     [0.3, 0.45, 0.65, 0.95, 1.4, 2.1, 3.1, 4.6].map((r, i) => launch('rocky', r, i * 2.4)),
     22,
   ],
+  'second-sun': [[launch('dwarf', 4, 0, 1, 60000)], 12],
+  'two-sunsets': [recipe('two-sunsets'), 12],
+  'companion-court': [recipe('second-sun'), 7],
+  ignition: [[0, 1, 2, 3, 4].map((k) => launch('giant', 3 + 0.02 * k, 0, 1, 1000)), 2],
   survivor: [
     [launch('giant', 1, 0), ...[1, 2, 3, 4, 5].map((r) => launch('rocky', r, 1 + r, 0))],
     12,

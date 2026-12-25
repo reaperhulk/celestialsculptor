@@ -1,3 +1,4 @@
+import { worldType } from './appearance.js';
 import { BodyFrames } from './body-frame.js';
 const bodyFrames = new BodyFrames();
 import { Inspector } from './inspector.js';
@@ -272,7 +273,9 @@ function updateDraft() {
   $('body-mass').max = String(tool?.max_mass ?? 10);
   $('mass-summary').textContent = `Mass & launch angle · ${d.mass} Earth${d.mass === 1 ? '' : 's'}`;
   $('mass-help').textContent =
-    `Costs ${d.mass} matter. More mass means stronger gravity and a larger world.`;
+    d.kind === 'dwarf'
+      ? `Costs ${tool?.cost ?? 0} matter. ${worldType(d.kind, d.mass * 3.003e-6)[0].toUpperCase()}${worldType(d.kind, d.mass * 3.003e-6).slice(1)}, ${(d.mass * 3.003e-6).toFixed(2)} solar masses.`
+      : `Costs ${d.mass} matter. More mass means stronger gravity and a larger world.`;
   const issue = placementIssue(state?.status, d.kind, d.mass);
   $('launch').disabled = !ready || Boolean(issue);
   $('launch').title = issue;
@@ -288,6 +291,8 @@ function updateDraft() {
           ? 'Falling inward · likely stellar impact'
           : 'Elliptical orbit');
 }
+// Earth masses a new world starts with when its type is chosen.
+const START_MASS = { rocky: 1, ice: 2, giant: 318, dust: 0.25, dwarf: 60000 };
 let speedMission;
 function setMissionUI() {
   const m = state?.mission_definition || missions[mission] || null;
@@ -411,7 +416,8 @@ function inspect() {
     for (const b of listed) {
       const option = document.createElement('option');
       option.value = String(b.id);
-      option.textContent = b.id === 0 ? 'The star' : `${label(b.id)} · ${b.kind}`;
+      option.textContent =
+        b.id === 0 ? 'The star' : `${label(b.id)} · ${worldType(b.kind, b.mass)}`;
       $('inspect-body').append(option);
     }
   }
@@ -445,7 +451,7 @@ function inspect() {
   $('nudge-controls').hidden = !body || body.id === 0 || !state?.burns_available;
   if (body && body.id !== 0)
     $('nudge-controls').querySelector('p').textContent = isRescue(contract)
-      ? `${plural(Math.floor(state.status.remaining + 1e-6), 'burn')} left. ${matchMedia('(hover: none)').matches ? 'Undo takes one back.' : 'Point at one to see where it leads.'}`
+      ? `${plural(Math.floor(state.status.remaining + 1e-6), 'burn')} left. ${matchMedia('(hover: none)').matches ? 'Tap one to see where it leads, and again to burn.' : 'Point at one to see where it leads.'}`
       : `Adjust orbit around ${state.moon_orbits?.some(([id]) => id === body.id) ? label(body.parent) : 'the star'} · 1 matter per burn. Boost follows the orbital direction; strength is a fraction of circular speed around this host.`;
   bodyInspector.update(state, body);
   if (body) $('inspect-body').value = String(body.id);
@@ -549,6 +555,8 @@ function renderState(next, forcePresent = false) {
   for (const tool of s.tools) {
     const option = [...$('kind').options].find((option) => option.value === tool.kind);
     if (option) option.disabled = !tool.unlocked;
+    // Companion stars belong to the sandbox; challenges never unlock them.
+    if (option && tool.kind === 'dwarf') option.hidden = !tool.unlocked;
   }
   // A challenge that only offers debris should not leave debris selected afterwards.
   if ($('kind').selectedOptions[0]?.disabled || $('kind').value === substituteKind) {
@@ -556,7 +564,7 @@ function renderState(next, forcePresent = false) {
     if (first && first.value !== $('kind').value) {
       substituteKind = first.value === 'rocky' ? null : first.value;
       $('kind').value = first.value;
-      $('body-mass').value = String({ rocky: 1, ice: 2, giant: 318, dust: 0.25 }[first.value]);
+      $('body-mass').value = String(START_MASS[first.value]);
     }
   }
   updateDraft();
@@ -752,6 +760,7 @@ const onWorkerMessage = async ({ data }) => {
     console.error(error);
   } finally {
     if (!channel.receive(data) && data.type === 'error') toast(data.message);
+    if (data.type === 'state' && data.id === undefined) worker.postMessage({ type: 'seen' });
   }
 };
 async function handleWorkerMessage(data) {
@@ -1123,7 +1132,7 @@ $('disk-form').onsubmit = (event) => {
   }
 };
 $('kind').addEventListener('change', () => {
-  $('body-mass').value = String({ rocky: 1, ice: 2, giant: 318, dust: 0.25 }[$('kind').value]);
+  $('body-mass').value = String(START_MASS[$('kind').value]);
   updateDraft();
 });
 for (const id of ['kind', 'radius', 'speed', 'angle', 'pitch', 'body-mass', 'orbit-direction'])

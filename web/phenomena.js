@@ -1,7 +1,11 @@
+import { primary } from './geometry.js';
+
 // The field guide: things gravity does that are worth seeing once. Everything here
 // reads ordinary snapshots, so the guide watches challenges and the sandbox alike.
 const TICKS = 512,
-  EARTH = 3.003e-6;
+  EARTH = 3.003e-6,
+  // Where the engine turns gathered gas into a brown dwarf.
+  IGNITION = 4000 * EARTH;
 const isWorld = (body) => body.id !== 0 && body.kind !== 'dust';
 const spinOf = (body, star) =>
   Math.sign(
@@ -408,6 +412,76 @@ export const PHENOMENA = [
       [30, 39, 2.4, 'amber'],
       [44, 24, 2, 'ice'],
       [7, 34.5, 2, 'ice'],
+    ],
+  },
+  {
+    id: 'second-sun',
+    name: 'A second sun',
+    hint: 'Keep a companion star in a calm orbit for ten years.',
+    note: 'About half of all stars like ours have at least one companion.',
+    years: 10,
+    test: (s) => s.bodies.some((b) => b.kind === 'dwarf' && s.orbit(b)?.calm),
+    rings: [[20, 24, 20, 9, -15]],
+    worlds: [
+      [17, 25, 7, 'star'],
+      [39, 19, 4.5, 'red'],
+    ],
+  },
+  {
+    id: 'two-sunsets',
+    name: 'Two sunsets',
+    hint: 'Let a world circle both suns at once for ten years.',
+    note: 'Kepler-16b does this. Stay well outside the pair, or it will throw you out.',
+    years: 10,
+    test: (s) =>
+      s.bodies.some(
+        (b) =>
+          isWorld(b) &&
+          b.kind !== 'dwarf' &&
+          b.parent === null &&
+          s.orbit(b)?.calm &&
+          primary(b, s.bodies).pair,
+      ),
+    rings: [[24, 24, 20, 20]],
+    worlds: [
+      [20, 25, 6, 'star'],
+      [30, 21, 4, 'red'],
+      [38, 38, 3.4, 'green'],
+    ],
+  },
+  {
+    id: 'companion-court',
+    name: 'The other sun’s children',
+    hint: 'Give a companion star a planet of its own for five years.',
+    note: 'Proxima, the nearest star to us, is a companion, and it has planets.',
+    years: 5,
+    test: (s) => {
+      const hosts = moonCounts(s);
+      return s.bodies.some((b) => b.kind === 'dwarf' && hosts.has(b.id));
+    },
+    rings: [[32, 26, 12, 7, -15]],
+    worlds: [
+      [8, 12, 5, 'star'],
+      [32, 26, 6, 'red'],
+      [43, 21, 2.6, 'ice'],
+    ],
+  },
+  {
+    id: 'ignition',
+    name: 'Ignition',
+    hint: 'Pile gas giants together until one of them lights.',
+    note: 'Past thirteen Jupiters, deuterium begins to fuse. The world becomes a brown dwarf.',
+    test: (s) =>
+      collided(
+        s,
+        (e) =>
+          s.bodies.some((b) => b.id === e.body && b.kind === 'dwarf') &&
+          Math.max(...e.impact.masses) < IGNITION,
+      ),
+    rings: [[24, 24, 15, 15]],
+    worlds: [
+      [24, 24, 11, 'red'],
+      [8, 13, 5, 'giant'],
     ],
   },
   {

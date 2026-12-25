@@ -28,8 +28,66 @@ impl World {
         let scale = libm::pow(self.bodies[0].mass, 1.75);
         (0.85 * scale, 1.55 * scale)
     }
+    /// Elements about the star, or about the star and any companion star well
+    /// inside this orbit together.
     pub fn orbit(&self, body: &Body) -> Orbit {
-        self.orbit_around(body, &self.bodies[0])
+        self.orbit_among(body, &self.companions(), self.zone())
+    }
+    /// `orbit` with the companions and the zone already known, for loops.
+    pub fn orbit_among(&self, body: &Body, companions: &[&Body], zone: (f64, f64)) -> Orbit {
+        let star = &self.bodies[0];
+        if companions.is_empty() {
+            return Self::orbit_in_zone(body, star, zone);
+        }
+        let reach = body.pos.minus(star.pos).norm();
+        match self.pair_among(companions, reach, body.id) {
+            Some(pair) => Self::orbit_in_zone(body, &pair, zone),
+            None => Self::orbit_in_zone(body, star, zone),
+        }
+    }
+    /// Companion stars still in the system.
+    pub fn companions(&self) -> Vec<&Body> {
+        self.bodies
+            .iter()
+            .filter(|b| b.kind == Kind::Dwarf)
+            .collect()
+    }
+    /// The star and every companion within half of `reach`, as one body at their
+    /// barycentre. None while the star is alone there.
+    fn pair_among(&self, companions: &[&Body], reach: f64, except: u32) -> Option<Body> {
+        let mut pair = self.bodies[0].clone();
+        for c in companions {
+            if c.id == except || c.pos.minus(self.bodies[0].pos).norm() > reach * 0.5 {
+                continue;
+            }
+            let mass = pair.mass + c.mass;
+            let mix = |a: V2, b: V2| a.scale(pair.mass / mass).plus(b.scale(c.mass / mass));
+            (pair.pos, pair.vel) = (mix(pair.pos, c.pos), mix(pair.vel, c.vel));
+            pair.mass = mass;
+        }
+        (pair.mass > self.bodies[0].mass).then_some(pair)
+    }
+    pub(crate) fn pair_within(&self, radius: f64) -> Option<Body> {
+        self.pair_among(&self.companions(), radius, u32::MAX)
+    }
+    pub(crate) fn primary_mass(&self, radius: f64) -> f64 {
+        self.pair_within(radius)
+            .map_or(self.bodies[0].mass, |pair| pair.mass)
+    }
+    /// A companion star is heavy enough to carry the whole system off. Watch from
+    /// the frame where the centre of mass stands still: a uniform change of
+    /// velocity, which no orbit can feel.
+    pub(crate) fn hold_barycentre(&mut self) {
+        let mut mass = 0.;
+        let mut momentum = V2::default();
+        for b in &self.bodies {
+            mass += b.mass;
+            momentum = momentum.plus(b.vel.scale(b.mass));
+        }
+        let drift = momentum.scale(1. / mass);
+        for b in &mut self.bodies {
+            b.vel = b.vel.minus(drift);
+        }
     }
     pub(crate) fn orbit_around(&self, body: &Body, star: &Body) -> Orbit {
         Self::orbit_in_zone(body, star, self.zone())
@@ -57,7 +115,7 @@ impl World {
         } else {
             1e12
         };
-        let habitable = body.kind != Kind::Giant
+        let habitable = !matches!(body.kind, Kind::Giant | Kind::Dwarf)
             && body.kind != Kind::Dust
             && bound
             && periapsis >= inner

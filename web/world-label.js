@@ -1,21 +1,17 @@
 // A name beside the world under the pointer, or beside the selected one.
 import { nearestBody } from './input.js';
+import { worldType } from './appearance.js';
 import { label } from './names.js';
 
-const KINDS = {
-  rocky: 'rocky world',
-  ice: 'ice world',
-  giant: 'gas giant',
-  dust: 'debris',
-  star: 'the star',
-};
 export function describe(body, state) {
   if (body.parent !== null && body.parent !== undefined) return `moon of ${label(body.parent)}`;
   const moons = state.bodies.filter((b) => b.parent === body.id).length,
     orbit = state.orbits.find(([id]) => id === body.id)?.[1],
-    parts = [orbit?.habitable ? 'garden world' : KINDS[body.kind]];
+    parts = [orbit?.habitable ? 'garden world' : worldType(body.kind, body.mass)];
   if (orbit && !orbit.bound) parts.push('leaving');
-  if (moons) parts.push(`${moons} moon${moons === 1 ? '' : 's'}`);
+  // What circles another sun is a planet, whatever the books call it.
+  const kept = body.kind === 'dwarf' ? 'planet' : 'moon';
+  if (moons) parts.push(`${moons} ${kept}${moons === 1 ? '' : 's'}`);
   return parts.join(' · ');
 }
 export function installWorldLabel(app) {

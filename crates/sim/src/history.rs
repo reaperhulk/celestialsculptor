@@ -142,6 +142,7 @@ impl World {
         if !edited && !self.tick.is_multiple_of(self.history.population_stride) {
             return;
         }
+        let (companions, zone) = (self.companions(), self.zone());
         let mut mass = 0.;
         let mut eccentricity = 0.;
         for b in self.bodies.iter().skip(1) {
@@ -149,7 +150,7 @@ impl World {
             eccentricity += b.mass
                 * self
                     .moon_orbit(b)
-                    .unwrap_or_else(|| self.orbit(b))
+                    .unwrap_or_else(|| self.orbit_among(b, &companions, zone))
                     .eccentricity;
         }
         if self
@@ -182,6 +183,7 @@ impl World {
         if !edited && !self.tick.is_multiple_of(self.history.stride) {
             return;
         }
+        let (companions, zone) = (self.companions(), self.zone());
         let frame = Frame {
             tick: self.tick,
             bodies: self
@@ -189,7 +191,9 @@ impl World {
                 .iter()
                 .skip(1)
                 .map(|b| {
-                    let orbit = self.moon_orbit(b).unwrap_or_else(|| self.orbit(b));
+                    let orbit = self
+                        .moon_orbit(b)
+                        .unwrap_or_else(|| self.orbit_among(b, &companions, zone));
                     Reading {
                         id: b.id,
                         mass: b.mass,

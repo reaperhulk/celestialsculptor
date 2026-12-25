@@ -1,5 +1,6 @@
+import { primary } from './geometry.js';
 import { label } from './names.js';
-import { strongestPerturber } from './appearance.js';
+import { strongestPerturber, worldType } from './appearance.js';
 import { orbitReading, spinReading, quantity } from './readings.js';
 
 const setText = (node, text) => {
@@ -39,7 +40,7 @@ export class Inspector {
       this.summary,
       body.id === 0
         ? `The star · ${quantity(body.mass)} solar masses`
-        : `${label(body.id)} · ${body.kind}${body.parent !== null ? ` · Moon of ${label(body.parent)}` : ''}\nMass: ${quantity(body.mass / 3.003e-6)} Earth masses`,
+        : `${label(body.id)} · ${worldType(body.kind, body.mass)}${body.parent !== null ? ` · Moon of ${label(body.parent)}` : ''}\nMass: ${quantity(body.mass / 3.003e-6)} Earth masses`,
     );
     setText(
       this.rotation,
@@ -71,14 +72,14 @@ export class Inspector {
         orbitReading(
           body,
           orbit,
-          moonOrbit ? state.bodies.find((b) => b.id === body.parent) : state.bodies[0],
+          moonOrbit ? state.bodies.find((b) => b.id === body.parent) : primary(body, state.bodies),
         ),
       );
     } else {
       setText(this.orbitStatus, 'Orbit reading pending');
       setText(
         this.orbit,
-        `${label(body.id)} · ${body.kind}\n${quantity(body.mass / 3.003e-6)} Earth masses\nOrbit details arrive with the next update.`,
+        `${label(body.id)} · ${worldType(body.kind, body.mass)}\n${quantity(body.mass / 3.003e-6)} Earth masses\nOrbit details arrive with the next update.`,
       );
     }
     setText(
