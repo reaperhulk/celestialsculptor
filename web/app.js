@@ -1579,6 +1579,11 @@ for (const button of document.querySelectorAll('[data-panel]'))
         other.setAttribute('aria-pressed', String(other === button));
       }
     };
+new ResizeObserver(() => {
+  const goal = $('scene-goal'),
+    more = Math.max(0, goal.offsetHeight - (parseFloat(getComputedStyle(goal).lineHeight) || 17));
+  document.body.style.setProperty('--more-goal', `${Math.round(more)}px`);
+}).observe($('scene-goal'));
 $('scene-brief').onclick = () =>
   document.querySelector('.mobile-tabs [data-panel="mission"]')?.click();
 $('help').onclick = () => $('help-dialog').showModal();

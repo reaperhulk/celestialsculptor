@@ -2447,9 +2447,17 @@ body.cinema .world-label {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* The goal is there to be read, so it takes the lines it needs. */
+#scene-goal {
+  white-space: normal;
+}
 @media (max-width: 760px) {
   .scene-heading {
     right: 12px;
+  }
+  /* What lies below moves down by as much as the goal has grown. */
+  body:not(.cinema) :is(.view-controls, .phenomenon, .headline, .watch-again) {
+    margin-top: var(--more-goal, 0);
   }
 }
 
