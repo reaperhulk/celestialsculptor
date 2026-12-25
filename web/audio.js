@@ -15,6 +15,8 @@ const cues = {
   // A rescue's warning, two low bells, and the major lift once the sky is clear.
   alarm: [[57, 56, 57, 56], 0.24, 0.9, { wave: 'triangle', level: 0.24 }],
   clear: [[62, 66, 69, 74], 0.1, 1.5, { level: 0.22 }],
+  // A new sun: a chord that climbs out of the lowest note.
+  ignite: [[33, 45, 52, 57, 61, 64, 69], 0.16, 2.6, { level: 0.26, attack: 0.05 }],
   nudge: [[62, 64], 0.085, 0.29, { bend: 1.08 }],
   migration: [[50, 57], 0.29, 1.24, { bend: 1.5 }],
   spin: [[69, 76, 69, 76], 0.065, 0.31, { level: 0.16 }],
@@ -35,6 +37,11 @@ const bells = {
     [0.5, 0.24, 2.6],
     [1, 0.12, 1.9],
     [1.51, 0.05, 1.2],
+  ],
+  dwarf: [
+    [0.5, 0.26, 3.4],
+    [0.75, 0.1, 2.6],
+    [2, 0.04, 1.4],
   ],
 };
 // Decaying stereo noise for the reverb. Seeded, so every session has the same room.
@@ -129,6 +136,14 @@ export class Soundscape {
     } else clearInterval(this.timer);
     return this.enabled;
   }
+  // Everything that is heard, as a stream to record. Null while sound is off.
+  tap() {
+    if (!this.enabled || !this.context?.createMediaStreamDestination) return null;
+    const node = this.context.createMediaStreamDestination(),
+      { out } = this;
+    out.connect(node);
+    return { stream: node.stream, close: () => out.disconnect(node) };
+  }
   // Master feeds a limiter directly and through a long, quiet reverb.
   connectOutput() {
     const ctx = this.context,
@@ -140,6 +155,7 @@ export class Soundscape {
     }
     const out = limiter || ctx.destination;
     this.master.connect(out);
+    this.out = limiter || this.master;
     const room = ctx.createConvolver?.();
     if (!room) return;
     const length = Math.round(ctx.sampleRate * 3.2),

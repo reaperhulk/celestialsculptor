@@ -58,6 +58,14 @@ test('journal sentences use names for both bodies and keep plain engine wording'
     `${first} swallows ${second} and grows to 3.00 Earths`,
   );
   assert.equal(
+    tell({
+      kind: 'collision',
+      body: 1,
+      impact: { consumed: 2, mass: 0.0122, masses: [0.0118, 0.0004] },
+    }).endsWith('and begins to shine, a brown dwarf'),
+    true,
+  );
+  assert.equal(
     tell({ kind: 'graze', body: 1, text: 'Worlds 1 & 2 grazed and survived; both' }),
     `${first} and ${second} scrape past each other`,
   );

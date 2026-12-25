@@ -2471,3 +2471,20 @@ body[data-panel='sculpt'] .sculpt-panel.rescue {
 .contract-choice strong {
   padding-right: 54px;
 }
+
+/* Below this width the view controls take the note's usual place. */
+@media (max-width: 1100px) and (min-width: 761px) {
+  body:not(.cinema) .phenomenon {
+    top: 134px;
+  }
+}
+@media (max-width: 460px) {
+  .cinema-bar {
+    gap: 6px;
+  }
+  .cinema-bar button {
+    padding-inline: 11px;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+}

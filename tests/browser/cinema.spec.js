@@ -34,3 +34,25 @@ test('cinema view fills the screen, saves a picture and restores the workshop', 
   await page.locator('#launch').click();
   await expect(page.locator('#planet-count')).toHaveText('2');
 });
+test('cinema records a clip of the running system and stops on request', async ({ page }) => {
+  await page.goto('./');
+  await expect(page.locator('body')).toHaveAttribute('data-ready', 'true');
+  await page.locator('#launch').click();
+  await expect(page.locator('#planet-count')).toHaveText('1');
+  await page.locator('#sound').click();
+  await page.locator('#cinema').click();
+  const clip = page.locator('#cinema-clip');
+  await expect(clip).toHaveText('Record clip');
+  await clip.click();
+  await expect(clip).toContainText('Stop');
+  await expect(page.locator('#universe')).toHaveAttribute('data-playing', 'true');
+  await page.waitForTimeout(2200);
+  const saving = page.waitForEvent('download');
+  await clip.click();
+  const saved = await saving;
+  expect(saved.suggestedFilename()).toMatch(/^celestial-\d+-year-\d+\.\d\.(webm|mp4)$/);
+  const bytes = await readFile(await saved.path());
+  expect(bytes.length).toBeGreaterThan(20_000);
+  await expect(clip).toHaveText('Record clip');
+  await expect(page.locator('#toast')).toContainText('Clip saved');
+});

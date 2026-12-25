@@ -1,4 +1,4 @@
-import { primary, project, unproject } from './geometry.js';
+import { ignited, primary, project, unproject } from './geometry.js';
 import { COMET_LIMIT, cometActivity, cometTail, impactSparks } from './effects.js';
 import { VertexStream, PlanetStream, LINE_CAPACITY, POINT_FLOATS } from './vertices.js';
 import { planetVertex, planetFragment } from './planet-shaders.js';
@@ -57,6 +57,7 @@ const PULSES = {
   escape: { color: [0.7, 0.62, 1], reach: 1.1, seconds: 2.2 },
   absorb: { color: [1, 0.72, 0.34], reach: 0.8, seconds: 1.8 },
   complete: { color: [1, 0.83, 0.5], reach: 6.5, seconds: 3.6, rings: 3 },
+  ignite: { color: [1, 0.4, 0.22], reach: 2.4, seconds: 3, rings: 3 },
 };
 const FORECAST_COLORS = {
   good: [0.46, 0.95, 0.68],
@@ -86,6 +87,8 @@ export class Renderer {
     this.maxDpr = 2;
     // Set by the frame loop, below one while the graphics cannot keep up.
     this.resolution = 1;
+    // Held while a clip is being recorded.
+    this.steady = false;
     this.lineStream = new VertexStream(LINE_CAPACITY);
     this.pointStream = new PlanetStream(65 * POINT_FLOATS);
     this.styleScratch = new Float64Array(4);
@@ -307,8 +310,11 @@ export class Renderer {
         const now = performance.now() / 1000;
         if (event.impact) this.impacts.push({ ...event.impact, body: event.body, time: now });
         if (event.kind === 'absorb') this.flareTime = now;
-        const pulse = PULSES[event.kind],
-          position = event.kind === 'complete' ? state.bodies[0].pos : event.position;
+        const pulse = PULSES[ignited(event, state.bodies) ? 'ignite' : event.kind],
+          position =
+            event.kind === 'complete'
+              ? state.bodies[0].pos
+              : event.impact?.position || event.position;
         if (pulse && position) this.pulses.push({ ...pulse, position, time: now });
       }
     this.lastEvent = state.events.at(-1)?.id || this.lastEvent;

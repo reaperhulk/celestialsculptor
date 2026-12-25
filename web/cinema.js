@@ -1,4 +1,5 @@
 // Cinema view: the system fills the screen while the camera drifts between worlds.
+import { installRecorder } from './recorder.js';
 import { G, coast } from './geometry.js';
 
 export const SHOT_SECONDS = 12;
@@ -183,6 +184,7 @@ export class Director {
 
 export function installCinema(app) {
   const { $, toast, viewSettings } = app,
+    recorder = installRecorder({ $, toast, app, sound: app.sound }),
     outside = ['.topbar', '.mission-panel', '.sculpt-panel', '.timeline', '.mobile-tabs'];
   let saved = null,
     fade = null;
@@ -217,6 +219,7 @@ export function installCinema(app) {
   function leave() {
     if (!saved) return;
     const renderer = app.renderer;
+    recorder.stop();
     tour(false);
     clearTimeout(fade);
     document.body.classList.remove('cinema');

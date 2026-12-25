@@ -1,11 +1,9 @@
-import { primary } from './geometry.js';
+import { ignited, primary } from './geometry.js';
 
 // The field guide: things gravity does that are worth seeing once. Everything here
 // reads ordinary snapshots, so the guide watches challenges and the sandbox alike.
 const TICKS = 512,
-  EARTH = 3.003e-6,
-  // Where the engine turns gathered gas into a brown dwarf.
-  IGNITION = 4000 * EARTH;
+  EARTH = 3.003e-6;
 const isWorld = (body) => body.id !== 0 && body.kind !== 'dust';
 const spinOf = (body, star) =>
   Math.sign(
@@ -471,13 +469,7 @@ export const PHENOMENA = [
     name: 'Ignition',
     hint: 'Pile gas giants together until one of them lights.',
     note: 'Past thirteen Jupiters, deuterium begins to fuse. The world becomes a brown dwarf.',
-    test: (s) =>
-      collided(
-        s,
-        (e) =>
-          s.bodies.some((b) => b.id === e.body && b.kind === 'dwarf') &&
-          Math.max(...e.impact.masses) < IGNITION,
-      ),
+    test: (s) => s.fresh.some((event) => ignited(event, s.bodies)),
     rings: [[24, 24, 15, 15]],
     worlds: [
       [24, 24, 11, 'red'],

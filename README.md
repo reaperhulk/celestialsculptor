@@ -145,7 +145,7 @@ In open exploration, select a world to throw a comet, a world or a giant at it, 
 send in a comet shower. The chronicle under the journal tells what happened.
 
 Share link copies an address that holds the whole experiment; nothing is uploaded.
-Cinema fills the window with your system, tours it, and saves pictures.
+Cinema fills the window with your system, tours it, and saves pictures and short clips.
 
 The field guide collects 28 things gravity does, from a first merger to Trojan
 pairs and resonant chains. They count wherever they happen while you watch.

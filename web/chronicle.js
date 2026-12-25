@@ -1,4 +1,5 @@
 // The story of a system, told from its recorded events and where things stand now.
+import { IGNITION } from './geometry.js';
 import { label, named } from './names.js';
 
 const EARTH = 3.003e-6;
@@ -22,6 +23,8 @@ export function tell(event) {
         : named(event.text);
     }
     case 'collision':
+      if (impact?.mass >= IGNITION && Math.max(...(impact.masses || [])) < IGNITION)
+        return `${name} swallows ${label(impact.consumed)} and begins to shine, a brown dwarf`;
       return impact?.consumed == null
         ? named(event.text)
         : `${name} swallows ${label(impact.consumed)} and grows to ${earths(impact.mass)}`;
@@ -117,6 +120,7 @@ function present(state) {
         : `${worlds.length} worlds circle the star${worlds.length <= 12 ? `: ${list(worlds.map((b) => label(b.id)))}` : ''}.`,
     ],
     gardens = worlds.filter((b) => orbits.get(b.id)?.habitable),
+    suns = worlds.filter((b) => b.kind === 'dwarf'),
     heaviest = worlds.reduce((a, b) => (b.mass > a.mass ? b : a)),
     leaving = worlds.filter((b) => orbits.get(b.id)?.bound === false);
   if (gardens.length)
@@ -125,11 +129,19 @@ function present(state) {
     );
   if (worlds.length > 1)
     sentences.push(`${label(heaviest.id)} is the largest, at ${earths(heaviest.mass)}.`);
+  if (suns.length)
+    sentences.push(
+      `${list(suns.slice(0, 4).map((b) => label(b.id)))} ${suns.length === 1 ? 'is a sun of its own' : 'are suns of their own'}.`,
+    );
   if (moons.length) {
-    const hosts = new Map();
+    const hosts = new Map(),
+      company = (id, count) => {
+        const word = suns.some((b) => b.id === id) ? 'planet' : 'moon';
+        return count === 1 ? `a ${word}` : `${count} ${word}s`;
+      };
     for (const moon of moons) hosts.set(moon.parent, (hosts.get(moon.parent) || 0) + 1);
     sentences.push(
-      `${list([...hosts].slice(0, 4).map(([id, count]) => `${label(id)} keeps ${count === 1 ? 'a moon' : `${count} moons`}`))}.`,
+      `${list([...hosts].slice(0, 4).map(([id, count]) => `${label(id)} keeps ${company(id, count)}`))}.`,
     );
   }
   if (leaving.length)

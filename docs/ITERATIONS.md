@@ -2444,3 +2444,21 @@ starting point's is made from the worlds it places and a contract's from what it
 for, so neither can fall out of step.
 Validation: Node tests check that each picture exists, fits its frame and shows what
 was placed or asked. Screenshots reviewed on desktop and phone.
+
+### 202 — Ignition
+Review needs: when piled giants became a star, nothing marked the moment.
+Implemented: the merger that lights a brown dwarf sends out three red rings, plays a
+chord that climbs from the lowest note, and has its own line in the chronicle. The
+chronicle also names companion suns and counts what circles them as planets.
+Validation: Node tests cover the line and the field guide's own ignition check, which now
+shares one definition with the sound and the rings.
+
+### 203 — A clip to keep
+Review needs: the cinema view could save one picture, but the game is about motion.
+Implemented: Record clip saves twelve seconds of the scene, with its sound when that is
+on, as a video file. It starts time if the system is paused, counts down on its own
+button, stops on request or on leaving, and holds the drawing size steady meanwhile. It
+is hidden where a browser cannot record. A note about a first sighting no longer covers
+the view controls on narrow desktop windows.
+Validation: a browser test records and saves a clip on desktop and phone. A saved clip was
+checked for 354 frames in twelve seconds and an audible track.

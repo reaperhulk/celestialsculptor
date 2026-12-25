@@ -25,7 +25,7 @@ export function installFrameLoop(app, device) {
       const gap = performance.now() - drawnAt;
       drawnAt = null;
       cost = Math.max(cost, gap - 17);
-      if (app.renderer)
+      if (app.renderer && !app.renderer.steady)
         app.renderer.resolution = governor.record(
           gap,
           resolutionFloor(Math.min(devicePixelRatio || 1, app.renderer.maxDpr)),

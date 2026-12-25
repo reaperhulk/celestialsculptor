@@ -1,3 +1,4 @@
+import { ignited } from './geometry.js';
 import { worldType } from './appearance.js';
 import { BodyFrames } from './body-frame.js';
 const bodyFrames = new BodyFrames();
@@ -714,12 +715,12 @@ function renderState(next, forcePresent = false) {
   document.querySelector('.mission-panel').inert = restoring;
   $('system-title').textContent = s.completed
     ? 'A little order, from the unknown.'
-    : s.planets > 0
+    : next.bodies.length > 1
       ? 'Gravity has the pen now.'
       : 'A beginning, in starlight.';
   const eventSignature = JSON.stringify(next.events);
   for (const event of eventCursor.consume(next.generation, next.events)) {
-    sound.event(event.kind, event.impact);
+    sound.event(ignited(event, next.bodies) ? 'ignite' : event.kind, event.impact);
     const body = event.kind === 'placed' && next.bodies.find((b) => b.id === event.body);
     if (body) sound.chime({ kind: body.kind, distance: distanceFromStar(body, next) });
   }

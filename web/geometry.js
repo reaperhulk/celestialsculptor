@@ -57,6 +57,14 @@ export function coast([x, y, vx, vy], years, mu) {
   return left > 1e-9 ? null : [x, y, vx, vy];
 }
 
+// The engine lights a brown dwarf once this much mass has gathered as gas.
+export const IGNITION = 4000 * 3.003e-6;
+// Whether a merger was the one that lit it.
+export const ignited = (event, bodies) =>
+  event.kind === 'collision' &&
+  event.impact?.mass >= IGNITION &&
+  Math.max(...event.impact.masses) < IGNITION &&
+  bodies.some((b) => b.id === event.body && b.kind === 'dwarf');
 // What a world's orbit is measured about: the star, or the star together with any
 // companion stars well inside the orbit. Mirrors the engine's own choice.
 // `place` may give drawn positions instead of physical ones.
