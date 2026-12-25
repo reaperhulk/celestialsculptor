@@ -1,6 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { direction, project, ringOver, shade, skyFrom, terrain, violence } from '../web/surface.js';
+import {
+  auroraOver,
+  direction,
+  project,
+  ringOver,
+  shade,
+  skyFrom,
+  terrain,
+  violence,
+} from '../web/surface.js';
 
 const near = (a, b, within = 1e-6) => Math.abs(a - b) < within;
 const world = (id, kind, x, y, extra = {}) => ({
@@ -100,4 +109,10 @@ test('a ring arches over the world that wears it, and giants always have a faint
   assert.deepEqual(ringOver(state, 1), [1, 0.8]);
   assert.equal(ringOver({ ...state, rings: undefined }, 1)[0], 0);
   assert.ok(ringOver(state, 2)[0] > 0 && ringOver(state, 2)[0] < 1);
+});
+
+test('the lights at night differ between worlds and fade away from the star', () => {
+  assert.ok(new Set([1, 2, 3, 4].map((id) => auroraOver(id, 1))).size === 4);
+  assert.ok(auroraOver(1, 0.8) > auroraOver(1, 1.6));
+  assert.ok(auroraOver(1, 40) > 0, 'never quite dark');
 });

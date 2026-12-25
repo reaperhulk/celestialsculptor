@@ -1,6 +1,7 @@
 import { primary } from './geometry.js';
 import { lifeReading } from './life.js';
 import { label } from './names.js';
+import { isHole, starName } from './old-star.js';
 import { strongestPerturber, worldType } from './appearance.js';
 import { laneReading, orbitReading, spinReading, quantity } from './readings.js';
 
@@ -41,7 +42,7 @@ export class Inspector {
     setText(
       this.summary,
       body.id === 0
-        ? `The star · ${quantity(body.mass)} solar masses`
+        ? `${starName(state)} · ${quantity(body.mass)} solar masses`
         : `${label(body.id)} · ${worldType(body.kind, body.mass)}${body.parent !== null ? ` · Moon of ${label(body.parent)}` : ''}\nMass: ${quantity(body.mass / 3.003e-6)} Earth masses`,
     );
     setText(
@@ -56,7 +57,9 @@ export class Inspector {
     if (body.id === 0) {
       setText(
         this.orbit,
-        `The potential habitable zone spans ${state.status.zone_inner.toFixed(2)}–${state.status.zone_outer.toFixed(2)} AU.`,
+        isHole(state)
+          ? 'It pulls exactly as hard as the star did. There is no warm band around it.'
+          : `The potential habitable zone spans ${state.status.zone_inner.toFixed(2)}–${state.status.zone_outer.toFixed(2)} AU.`,
       );
       return;
     }

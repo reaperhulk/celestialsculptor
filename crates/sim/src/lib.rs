@@ -289,6 +289,8 @@ pub enum Command {
     },
     /// Let the star live out its last days.
     AgeStar,
+    /// Let the star fall into a black hole of the same mass.
+    Collapse,
     /// Bring life with `years` of history to a world that can keep it.
     Settle {
         id: u32,
@@ -453,6 +455,9 @@ pub struct World {
     /// When the star began to grow old, if it has.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub aging_since: Option<u64>,
+    /// When the star became a black hole, if it has.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub dark_since: Option<u64>,
     pub disk_momentum: V2,
     pub disk_angular_momentum: f64,
     pub disk_energy: f64,
@@ -602,6 +607,7 @@ impl World {
             rings: vec![],
             visited: vec![],
             aging_since: None,
+            dark_since: None,
             disk_momentum: V2::default(),
             disk_angular_momentum: 0.0,
             disk_energy: 0.,

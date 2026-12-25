@@ -1,5 +1,5 @@
 import { Headline } from './headline.js';
-import { agingLabel } from './old-star.js';
+import { agingLabel, isHole, starName } from './old-star.js';
 import { cueOf, lifeStage, lifeYears } from './life.js';
 import { worldType } from './appearance.js';
 import { BodyFrames } from './body-frame.js';
@@ -457,7 +457,7 @@ function inspect() {
   const listed = (state?.bodies || []).slice(0, 256),
     chosen = state?.bodies.find((b) => b.id === selectedBody);
   if (chosen && !listed.some((b) => b.id === chosen.id)) listed.push(chosen);
-  const ids = `${state?.config.seed}:${listed.map((b) => b.id + b.kind[0]).join(',')}`;
+  const ids = `${state?.config.seed}:${isHole(state)}${listed.map((b) => b.id + b.kind[0]).join(',')}`;
   if (ids !== inspectorIds) {
     inspectorIds = ids;
     $('inspect-body').replaceChildren();
@@ -466,7 +466,7 @@ function inspect() {
       option.value = String(b.id);
       option.textContent =
         b.id === 0
-          ? 'The star'
+          ? starName(state)
           : `${label(b.id)}${isProbe(b.id) ? '' : ` · ${worldType(b.kind, b.mass)}`}`;
       $('inspect-body').append(option);
     }
@@ -856,7 +856,7 @@ function renderState(next, forcePresent = false) {
         inspect();
         if (!state.bodies.some((b) => b.id === event.body))
           toast(
-            `Event location at year ${(event.tick / 512).toFixed(2)}. Use the notebook timeline to review the earlier system.`,
+            `Event location at year ${(event.tick / 512).toFixed(2)}. Drag the time slider back to see it.`,
           );
       };
       li.append(button);
@@ -1195,9 +1195,11 @@ $('star-mass').onchange = () => {
 $('settle').onclick = () =>
   action('command', { command: { type: 'settle', id: selectedBody, years: 18 } });
 $('age-star').onclick = () => action('command', { command: { type: 'age_star' } });
+$('collapse-star').onclick = () => action('command', { command: { type: 'collapse' } });
 function showStarAge({ star_age, mission_definition, config }) {
   const open = !mission_definition && config.mission === null && !config.contract;
   $('age-star').hidden = $('age-note').hidden = !open;
+  $('collapse-star').hidden = $('collapse-note').hidden = !open || star_age?.stage === 'hole';
   $('age-star').disabled = Boolean(star_age);
   $('age-star').textContent = agingLabel(star_age);
 }

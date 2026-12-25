@@ -61,7 +61,7 @@ in float v_heat;
 in vec3 v_glow;
 in float v_life;
 in float v_ring;
-uniform float u_time;
+uniform float u_time,u_dark;
 out vec4 outColor;
 float hash(vec3 p){p=fract(p*.3183099+vec3(.1,.2,.3));p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float noise(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(hash(i),hash(i+vec3(1,0,0)),f.x),mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x),f.y),mix(mix(hash(i+vec3(0,0,1)),hash(i+vec3(1,0,1)),f.x),mix(hash(i+vec3(0,1,1)),hash(i+vec3(1,1,1)),f.x),f.y),f.z);}
@@ -181,6 +181,8 @@ void main(){
  float rim=pow(1.-n.z,3.);float small=1.-smoothstep(26.,90.,v_pixels);surface=mix(surface,max(surface,v_color*.85),small*.55);vec3 color=surface*(mix(.10,.34,small)+diffuse*mix(.98,1.05,small))+vec3(.22,.40,.67)*rim*max(.1,diffuse)*.65;
  // A companion star warms the side that faces it.
  color+=(surface*.8+.08)*vec3(1.,.36,.16)*v_glow.z*max(0.,dot(n,normalize(vec3(v_glow.xy,.25))));
+ // Beside a black hole there is only starlight, and the glow of what falls in.
+ color*=1.-.72*u_dark;ringColor*=1.-.6*u_dark;
  color=mix(color,vec3(1.,.35,.07)*(1.+terrain),v_heat*.7);
  // Worlds too near their star glow through the cracks, brightest at night.
  if(v_kind.x<2.5&&v_style.y<0.){float seam=1.-smoothstep(.0,.05,abs(terrain-.47));color+=vec3(1.,.27,.05)*-v_style.y*(seam*(1.15-.6*diffuse)+.12*smoothstep(.5,.3,terrain));}

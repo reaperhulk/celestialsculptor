@@ -8,8 +8,11 @@ const SHED = 6,
   FADE = 34;
 const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
 
+// What still falls in glows on the way.
+const EMBER = [1, 0.55, 0.24];
 export function agedColor(color, age) {
   if (!age) return color;
+  if (age.stage === 'hole') return EMBER;
   if (age.stage === 'giant') return mix(color, RED_GIANT, Math.sqrt(age.progress));
   return mix(RED_GIANT, WHITE_DWARF, age.stage === 'dwarf' ? 1 : age.progress);
 }
@@ -20,9 +23,18 @@ export const redness = (age) =>
     : age?.stage === 'shedding'
       ? 1 - age.progress
       : 0;
+export const isHole = (state) => state?.star_age?.stage === 'hole';
+export const starName = (state) => (isHole(state) ? 'The black hole' : 'The star');
+// How much a black hole has just swallowed: 1 when something falls in, gone in a few years.
+export function fed(state) {
+  const last = state.events.findLast((event) => event.kind === 'absorb');
+  return last ? Math.exp((last.tick - state.tick) / (512 * 3)) : 0;
+}
+// Everything freezes over when the light goes out.
+export const chill = (state) => (isHole(state) ? Math.min(0.8, state.star_age.years / 12) : 0);
 // The shed layers as a glowing shell: its radius in AU and its strength, or nothing yet.
 export function shell(age, starMass) {
-  if (!age || age.stage === 'giant') return null;
+  if (!age || age.stage === 'giant' || age.stage === 'hole') return null;
   const years = age.years - SWELL;
   if (years <= 0 || years >= FADE) return null;
   const rise = Math.min(1, years / SHED);
@@ -47,5 +59,5 @@ export function agingLabel(age) {
   if (!age) return 'Let this star grow old';
   if (age.stage === 'giant') return `Swelling · ${Math.ceil(20 - age.years)} years to go`;
   if (age.stage === 'shedding') return `Shedding its layers · ${Math.ceil(26 - age.years)} years`;
-  return 'A white dwarf now';
+  return age.stage === 'hole' ? 'A black hole now' : 'A white dwarf now';
 }

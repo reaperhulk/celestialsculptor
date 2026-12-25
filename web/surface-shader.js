@@ -4,7 +4,7 @@ export const SKY_BODIES = 12;
 export const surfaceFragment = `#version 300 es
 precision highp float;
 uniform vec2 u_resolution,u_look;
-uniform float u_time,u_lens,u_seed,u_life,u_air,u_heat,u_frost,u_deck,u_shade,u_turn,u_red,u_flash;
+uniform float u_time,u_lens,u_seed,u_life,u_air,u_heat,u_frost,u_deck,u_shade,u_turn,u_red,u_flash,u_wind,u_hole;
 uniform vec4 u_sun;
 uniform vec3 u_sunColor,u_airTint,u_rock;
 uniform vec2 u_shell;
@@ -16,6 +16,8 @@ uniform int u_count;
 uniform vec4 u_body[${SKY_BODIES}],u_tint[${SKY_BODIES}];
 uniform vec3 u_toSun[${SKY_BODIES}];
 uniform float u_tail[${SKY_BODIES}];
+// The rings of the neighbors: how bright, and how icy.
+uniform vec2 u_hoop[${SKY_BODIES}];
 out vec4 outColor;
 float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float hash3(vec3 p){p=fract(p*.3183099+vec3(.1,.2,.3));p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
@@ -53,7 +55,16 @@ vec4 arch(vec3 d){
  vec3 tone=mix(mix(vec3(.92,.74,.52),vec3(.75,.58,.44),noise(vec2(r*14.,8.))),mix(vec3(.93,.96,1.),vec3(.7,.8,.92),noise(vec2(r*14.,8.))),u_ring.y);
  return vec4(tone*mix(u_sunColor,vec3(1.),.6)*(.03+1.15*lit*(1.-.8*u_shade)),band*u_ring.x);
 }
-float day(){return smoothstep(-.12,.22,u_sun.y)*(1.-.93*u_shade);}
+// A neighbor's ring in units of its own radius, a little tipped toward us. The part behind
+// the globe has a negative depth.
+vec4 hoop(vec2 q,vec2 ring,out float depth){
+ const vec3 N=vec3(.28,.93,.24);depth=-dot(N.xy,q)/N.z;
+ float r=length(vec3(q,depth)),wide=max(.01,fwidth(r));if(r<1.25||r>2.5)return vec4(0.);
+ float band=smoothstep(1.3,1.3+wide,r)*(1.-smoothstep(2.4-wide,2.4,r));
+ band*=mix(.45+.75*noise(vec2(r*22.,5.)),.8,min(1.,wide*8.))*(1.-.8*smoothstep(.05+wide,.02,abs(r-1.98)));
+ return vec4(mix(vec3(.92,.76,.56),vec3(.86,.92,1.),ring.y),band*min(1.,ring.x*1.2));
+}
+float day(){return smoothstep(-.12,.22,u_sun.y)*(1.-.93*u_shade)*(1.-.985*u_hole);}
 vec3 air(vec3 d){
  float up=max(d.y,0.),thick=exp(-up*3.4),mu=dot(d,u_sun.xyz),low=exp(-abs(u_sun.y)*5.);
  float side=pow(max(dot(normalize(d.xz+1e-5),normalize(u_sun.xz+1e-5)),0.),2.);
@@ -63,16 +74,63 @@ vec3 air(vec3 d){
  col+=u_sunColor*(.16*pow(max(mu,0.),6.)+.5*pow(max(mu,0.),90.))*smoothstep(-.12,.04,u_sun.y)*(1.-u_shade);
  return col*u_air+vec3(.006,.009,.018)*u_air;
 }
+// Curtains of light where the wind of the star meets the air, only in the dark.
+vec3 aurora(vec3 d){
+ float e=d.y,az=atan(d.x,d.z);if(e<.04||e>.95)return vec3(0.);
+ vec3 col=vec3(0.);
+ for(int k=0;k<2;k++){
+  float id=float(k),slow=u_time*.018*(1.+id*.6);
+  float fold=az*(1.6+id*.7)+1.5*noise(vec2(az*1.3+slow,id*7.+u_seed*11.));
+  float foot=.13+id*.12+.10*noise(vec2(fold*1.4-slow,3.+id))+.025*sin(fold*9.+slow*5.);
+  float up=(e-foot)/(.16+.24*noise(vec2(fold*2.,9.+slow)));if(up<-.12)continue;
+  float rays=.35+.65*noise(vec2(fold*26.+slow*3.,slow*2.))*(.5+noise(vec2(fold*70.,slow)));
+  float patchy=smoothstep(.35,.75,noise(vec2(fold*.9+u_seed*5.,slow*.7+id*4.)));
+  float body=smoothstep(-.12,.04,up)*exp(-max(0.,up)*2.1)*rays*patchy;
+  // The bearing jumps from one half turn to the other due north, so nothing hangs there.
+  body*=smoothstep(3.14,2.6,abs(az));
+  col+=mix(vec3(.10,.95,.48),vec3(.50,.20,.85),smoothstep(.25,1.5,up))*body*(1.-.4*id);
+ }
+ return col;
+}
+// Now and then a grain of dust burns up overhead.
+vec3 meteor(vec3 d){
+ vec3 col=vec3(0.);
+ for(int k=0;k<2;k++){
+  float beat=u_time/(7.+4.*float(k))+float(k)*.37,turn=floor(beat),t=fract(beat)*(7.+4.*float(k));
+  if(t>1.1||u_time<=0.)continue;
+  float a=u_look.x+(hash(vec2(turn,float(k)))-.5)*1.7,e=.25+.55*hash(vec2(turn,float(k)+4.)),way=hash(vec2(turn,9.))<.5?-1.:1.;
+  vec2 q=vec2((atan(sin(atan(d.x,d.z)-a),cos(atan(d.x,d.z)-a)))*cos(e),asin(clamp(d.y,-1.,1.))-e),dir=normalize(vec2(way,-.3-.5*hash(vec2(turn,6.))));
+  float along=dot(q,dir)-t*.34,off=abs(q.x*dir.y-q.y*dir.x);
+  col+=vec3(.85,.95,1.)*exp(-off*off*9e5)*smoothstep(-.17,0.,along)*step(along,0.)*smoothstep(1.1,.5,t)*1.5;
+ }
+ return col;
+}
+// What is left where the star was: a dark disk inside a thread of bent light, and the ring
+// of falling matter, seen from its own plane.
+vec3 hole(vec3 d,vec3 col,float ang){
+ float R=u_sun.w*2.2,px=2.*u_lens/u_resolution.y/R,r=ang/R;if(r>9.)return col;
+ vec3 side=normalize(cross(u_sun.xyz,vec3(0,1,0))),top=cross(side,u_sun.xyz);
+ vec2 q=vec2(dot(d,side),dot(d,top))/R;q=mat2(.96,.28,-.28,.96)*q;
+ col*=smoothstep(1.-px,1.+px,r);
+ float beam=1.+.55*q.x/max(r,1.),x=abs(q.x);
+ float arc=exp(-abs(r-1.09)/(.03+px))*1.3+.55*smoothstep(1.02,1.2,r)*exp(-max(0.,r-1.2)*2.6)*(.6+.4*noise(vec2(atan(q.y,q.x)*3.-u_time*.2,r*9.)));
+ float plate=exp(-pow(q.y/(.09+px+.03*x),2.))*smoothstep(4.6,1.4,x)*(.7+.5*noise(vec2(x*7.-u_time*.5,1.)));
+ col+=mix(vec3(1.,.42,.12),vec3(1.2,.95,.7),exp(-max(0.,r-1.)*.9))*(arc*beam+1.7*plate*beam*beam);
+ return col+vec3(.6,.25,.08)*exp(-r*.75)*.25*step(1.,r);
+}
 vec3 sky(vec3 d){
  float dark=1.-min(1.,day()*u_air*1.25);
  vec3 col=stars(d)*dark*dark*(u_air<.05?mix(1.,.55,day()):1.);
  // Inside the shell of a dead star, the whole sky glows.
  if(u_shell.y>0.){float w=fbm(d.xy*3.+d.z*2.);col+=u_shell.y*(vec3(.04,.23,.24)*w*w*2.2+vec3(.34,.07,.11)*pow(fbm(d.zx*4.+3.),3.)*3.);}
+ if(u_air>.9&&u_deck<.5&&dark>.1)col+=aurora(d)*dark*dark*.8*u_wind;
+ if(u_air>.05&&dark>.1)col+=meteor(d)*dark;
  col+=air(d);
  float ang=acos(clamp(dot(d,u_sun.xyz),-1.,1.)),px=2.*u_lens/u_resolution.y,R=u_sun.w;
- float disk=1.-smoothstep(R-px,R+px,ang);
+ float disk=u_hole>0.?0.:1.-smoothstep(R-px,R+px,ang);
+ if(u_hole>0.)col=hole(d,col,ang);
  // A light too small to resolve still dazzles.
- col+=u_sunColor*(exp(-max(0.,ang-R)/max(.012,R*.4))*1.1+exp(-ang/max(.06,R*2.4))*.34)*(1.-u_shade)*(1.-disk);
+ else col+=u_sunColor*(exp(-max(0.,ang-R)/max(.012,R*.4))*1.1+exp(-ang/max(.06,R*2.4))*.34)*(1.-u_shade)*(1.-disk);
  if(disk>0.){
   float limb=sqrt(max(0.,1.-pow(ang/R,2.)));
   vec3 side=normalize(cross(u_sun.xyz,vec3(0,1,0))),top=cross(side,u_sun.xyz);
@@ -100,6 +158,13 @@ vec3 sky(vec3 d){
   }
   // During an eclipse the hidden sun lights the rim of whatever covers it.
   if(t.w>=1.&&u_shade>.2)col+=mix(vec3(1.,.45,.2),u_sunColor,.4)*u_shade*(floor(t.w)==3.?1.2:.7)*exp(-abs(a-b.w)/(px*2.5+.004))*step(length(cross(b.xyz,u_sun.xyz)),b.w+u_sun.w)*exp(-ang*1.6);
+  vec4 band=vec4(0.);float front=-1.;
+  if(u_hoop[i].x>0.&&a<b.w*2.6&&a<1.5){
+   vec3 s1=normalize(cross(b.xyz,vec3(0,1,0)));
+   band=hoop(vec2(dot(d,s1),dot(d,cross(s1,b.xyz)))/sin(b.w),u_hoop[i],front);
+   band.a*=1.-.5*u_air*day();band.rgb*=.25+.75*smoothstep(-.6,.6,dot(b.xyz,-u_toSun[i]));
+  }
+  if(a>b.w+px||front<0.)col=mix(col,band.rgb,band.a);
   if(a>b.w+px)continue;
   float cover=1.-smoothstep(b.w-px,b.w+px,a);
   vec3 side=normalize(cross(b.xyz,vec3(0,1,0))),top=cross(side,b.xyz);
@@ -117,6 +182,7 @@ vec3 sky(vec3 d){
   // The unlit part keeps the color of the sky in front of it, but hides the stars.
   float veil=u_air*day();
   col=mix(col,shown*(1.-.35*veil)+air(d)*mix(.9,.8,lit),cover);
+  if(front>=0.)col=mix(col,band.rgb,band.a*cover);
  }
  if(u_life>.9||u_deck>.5){
   float up=max(d.y,.0);vec2 p=d.xz/(up+.16);
@@ -145,7 +211,7 @@ vec3 blast(float az,float e){
  }
  return col;
 }
-vec3 glare(){return mix(u_sunColor,vec3(1.),.62*(1.-u_red))*1.45*max(0.,min(1.,u_sun.y*2.2+.06))*(1.-.95*u_shade);}
+vec3 glare(){return (1.-.93*u_hole)*mix(u_sunColor,vec3(1.),.62*(1.-u_red))*1.45*max(0.,min(1.,u_sun.y*2.2+.06))*(1.-.95*u_shade);}
 void main(){
  vec2 uv=(gl_FragCoord.xy*2.-u_resolution)/u_resolution.y*u_lens;
  // Stereographic, so a sun near the edge of the view stays round.

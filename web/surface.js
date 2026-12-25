@@ -6,7 +6,7 @@ import { ringGlow, scorch } from './appearance.js';
 import { cometActivity } from './effects.js';
 import { lifeLevel, lifeYears } from './life.js';
 import { label } from './names.js';
-import { heatMass, redness, shell } from './old-star.js';
+import { chill, heatMass, isHole, redness, shell } from './old-star.js';
 import { describe } from './world-label.js';
 
 const DAY_SECONDS = 75,
@@ -128,7 +128,7 @@ export function terrain(state, body, distance) {
     air: mild ? 1 : body.kind === 'dust' ? 0 : heat > 0 ? 0.45 : ice > 0.3 ? 0.22 : 0.1,
     tint: mild ? [0.2, 0.43, 0.9] : heat > 0 ? [0.85, 0.42, 0.2] : [0.5, 0.62, 0.85],
     heat,
-    frost: mild ? 0 : clamp(ice * 1.4 + (cold ? 0.25 : 0)),
+    frost: mild ? 0 : clamp(Math.max(chill(state), ice * 1.4 + (cold ? 0.25 : 0))),
     // Bare shores already hold water; the seas themselves come with the first stage.
     life: mild ? Math.max(0.4, level) : 0,
   };
@@ -151,6 +151,9 @@ const hourName = (hour) => {
   return Math.abs(h) < 0.45 ? 'Noon' : h < 0 ? 'Morning' : 'Afternoon';
 };
 
+// Nights near the star are the brightest, and no two worlds hold the same field.
+export const auroraOver = (id, distance) =>
+  (0.35 + 0.65 * ((id * 0.7548777) % 1)) * clamp(1.6 - 0.6 * distance, 0.4, 1.2);
 // Its own ring, as brightness and share of ice. Giants wear a faint one from the start.
 export function ringOver(state, id) {
   const ring = state.rings?.find((r) => r.id === id),
@@ -392,13 +395,20 @@ export class Ground {
     gl.uniform2f(at('u_ring'), ...ringOver(state, this.id));
     one('u_red', redness(state.star_age));
     one('u_flash', flash);
+    one('u_hole', Number(isHole(state)));
     gl.uniform4f(at('u_sun'), ...sun);
     gl.uniform3f(at('u_sunColor'), ...renderer.sunColor().map((c) => c * bright));
     gl.uniform3f(at('u_airTint'), ...tint);
     gl.uniform3f(at('u_rock'), ...rock);
     gl.uniform2f(at('u_shell'), 1, nebula?.strength || 0);
     gl.uniform1i(at('u_count'), bodies.length);
+    // How hard the star blows: some worlds glow every night, others hardly ever.
+    one('u_wind', auroraOver(this.id, distance / zone));
     if (bodies.length) {
+      gl.uniform2fv(
+        at('u_hoop'),
+        bodies.flatMap((b) => ringOver(state, b.id)),
+      );
       gl.uniform4fv(
         at('u_body'),
         bodies.flatMap((b) => b.view),

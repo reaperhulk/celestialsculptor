@@ -192,6 +192,8 @@ impl World {
             || w.visited.len() >= w.last_stop().max(1) as usize
             || w.aging_since
                 .is_some_and(|t| t > w.tick || !(w.config.is_sandbox() || w.leaving()))
+            || w.dark_since
+                .is_some_and(|t| t > w.tick || !w.config.is_sandbox())
             || w.rng == 0
             || w.work_units > MAX_WORK_UNITS
             || w.held_ticks > w.tick

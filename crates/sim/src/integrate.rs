@@ -496,7 +496,15 @@ impl World {
             self.emit(
                 EventKind::Absorb,
                 b.id,
-                format!("World {} fell into the star", b.id),
+                format!(
+                    "World {} fell into the {}",
+                    b.id,
+                    if self.dark_since.is_some() {
+                        "black hole"
+                    } else {
+                        "star"
+                    }
+                ),
             );
             {
                 self.events

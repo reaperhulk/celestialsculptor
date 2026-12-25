@@ -129,3 +129,39 @@ fn a_crowd_large_enough_for_the_split_scheme_ages_the_same_way() {
     assert_eq!(a.bodies, b.bodies);
     assert!(!w.bodies.iter().any(|b| b.id == 1));
 }
+#[test]
+fn a_black_hole_pulls_exactly_as_its_star_did_but_nothing_lives_beside_it() {
+    let mut w = system(&[(1.1, Kind::Rocky), (3., Kind::Giant)]);
+    w.advance(YEAR * 6);
+    assert_eq!(w.life[0].stage(), 1);
+    let mut lit = w.clone();
+    let before = w.balances().angular_momentum;
+    w.apply(Command::Collapse).unwrap();
+    assert_eq!(w.balances().angular_momentum, before);
+    assert_eq!(w.star_age().unwrap().stage, Stage::Hole);
+    lit.advance(YEAR * 4);
+    w.advance(YEAR * 4);
+    for (a, b) in w.bodies.iter().zip(&lit.bodies) {
+        assert_eq!((a.pos, a.vel), (b.pos, b.vel));
+    }
+    assert!(w.life.iter().all(|l| l.stage() == 0));
+    assert!(!w.orbit(&w.bodies[1]).habitable);
+    assert!(w.apply(Command::Collapse).is_err());
+    assert!(w.apply(Command::AgeStar).is_err());
+    let reload = World::from_checkpoint(&w.checkpoint().unwrap(), &w.replay()).unwrap();
+    assert_eq!(reload, w);
+    assert_eq!(World::from_replay(w.replay()).unwrap(), w);
+}
+#[test]
+fn an_old_star_can_collapse_at_any_age_and_stops_aging() {
+    let mut challenge = World::new(Config::default()).unwrap();
+    assert!(challenge.apply(Command::Collapse).is_err());
+    let mut w = system(&[(2.5, Kind::Rocky)]);
+    w.apply(Command::AgeStar).unwrap();
+    w.advance(YEAR * 22);
+    w.apply(Command::Collapse).unwrap();
+    let (mass, radius) = (w.bodies[0].mass, w.bodies[0].radius);
+    w.advance(YEAR * 10);
+    assert_eq!((w.bodies[0].mass, w.bodies[0].radius), (mass, radius));
+    assert_eq!(World::from_replay(w.replay()).unwrap(), w);
+}

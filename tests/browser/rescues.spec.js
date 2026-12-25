@@ -140,6 +140,14 @@ test('a lost rescue is won by dragging time back, and a second win counts too', 
     await page.mouse.move(box.x + 9 + (box.width - 18) * share, y, { steps: 4 });
     await page.mouse.up();
   };
+  // The chronicle leads back to the moment of the strike, just before it.
+  const struck = Number(await page.locator('#sim-years').textContent());
+  await page.evaluate(() => document.querySelector('#chronicle').click());
+  await page.locator('#chronicle-list button').first().click();
+  await expect
+    .poll(async () => Number(await page.locator('#sim-years').textContent()))
+    .toBeLessThan(struck);
+  await expect(page.locator('#goal-state')).toContainText('strikes');
   await back(0.15);
   await expect(page.locator('#goal-state')).toContainText('strikes');
   await expect(page.locator('#play')).toContainText('Run');

@@ -1,4 +1,4 @@
-import { agedColor, heatMass, redness, shell } from './old-star.js';
+import { agedColor, chill, fed, heatMass, isHole, redness, shell } from './old-star.js';
 import { primary, project, unproject } from './geometry.js';
 import { COMET_LIMIT, cometActivity, cometTail, impactSparks, probeSketch } from './effects.js';
 import { cueOf, lifeLevel, lifeYears } from './life.js';
@@ -810,7 +810,16 @@ export class Renderer {
       nebula?.radius || 1,
       nebula?.strength || 0,
     );
-    gl.uniform1f(this.location(this.background, 'u_starRadius'), this.bodyScale.radius(star) || 0);
+    const hole = isHole(this.state);
+    gl.uniform1f(this.location(this.background, 'u_hole'), Number(hole));
+    gl.uniform1f(this.location(this.background, 'u_fed'), hole ? fed(this.state) : 0);
+    gl.uniform1f(
+      this.location(this.background, 'u_starRadius'),
+      // Up close the disk of falling matter stays in view around the dark.
+      hole
+        ? Math.max(11, Math.min(this.bodyScale.radius(star) || 0, 0.15 * r.height, 0.15 * r.width))
+        : this.bodyScale.radius(star) || 0,
+    );
     gl.uniform1f(
       this.location(this.background, 'u_flare'),
       this.reduceMotion ? 0 : Math.max(0, 1 - (time - this.flareTime) / 1.6) ** 2,
@@ -818,8 +827,9 @@ export class Renderer {
     gl.uniform2f(this.location(this.background, 'u_star'), starPosition.x, starPosition.y);
     gl.uniform2f(
       this.location(this.background, 'u_zone'),
-      this.state.status.zone_inner,
-      this.state.status.zone_outer,
+      // Nothing is warm around a black hole, so no band is drawn.
+      hole ? -2 : this.state.status.zone_inner,
+      hole ? -1 : this.state.status.zone_outer,
     );
     gl.uniform1f(this.location(this.background, 'u_grid'), Number(this.showGrid && !this.clean));
     gl.drawArrays(gl.TRIANGLES, 0, 3);
@@ -1009,7 +1019,8 @@ export class Renderer {
           );
         }
       }
-    const heat = heatMass(this.state.status.zone_inner);
+    const heat = heatMass(this.state.status.zone_inner),
+      cold = chill(this.state);
     let comets = 0;
     for (const body of this.state.bodies) {
       if (body.kind !== 'ice' || isProbe(body.id)) continue;
@@ -1078,7 +1089,8 @@ export class Renderer {
     const companions = this.state.bodies.filter((b) => b.kind === 'dwarf');
     let loose = 0;
     for (const b of this.sortedBodies) {
-      if (isProbe(b.id)) continue;
+      // The backdrop draws a black hole, along with the light it bends.
+      if (isProbe(b.id) || (hole && b.id === 0)) continue;
       const c = b.id === 0 ? this.sunColor() : bodyColor(b);
       const size = this.bodyScale.diameter(b.id),
         position = this.displayPositions.get(b.id);
@@ -1095,7 +1107,7 @@ export class Renderer {
       style[1] =
         b.kind === 'giant'
           ? this.bodyScale.rings(b.id)
-          : (b.material?.ice || 0) / b.mass ||
+          : Math.max(cold, (b.material?.ice || 0) / b.mass) ||
             -scorch(Math.hypot(starPosition.x - position.x, starPosition.y - position.y), heat);
       style[2] =
         b.id === 0
@@ -1161,6 +1173,7 @@ export class Renderer {
       gl.bindVertexArray(this.pointVAO);
     }
     this.uniforms(this.points, animationTime);
+    gl.uniform1f(this.location(this.points, 'u_dark'), Number(hole));
     this.pointsFrom(loose);
     gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, points.length / POINT_FLOATS - loose);
     return true;

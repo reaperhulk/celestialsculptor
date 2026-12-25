@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Seeker, followsThumb } from '../web/scrub.js';
+import { Moments, Seeker, followsThumb } from '../web/scrub.js';
 
 test('only the newest wish is answered while an earlier one is on its way', async () => {
   const asked = [],
@@ -35,4 +35,27 @@ test('only small and young systems follow the thumb', () => {
   assert.equal(at(8, 20), true);
   assert.equal(at(500, 20), false);
   assert.equal(at(8, 500), false);
+});
+
+test('great moments stay on the line until another road is taken', () => {
+  const moments = new Moments(),
+    at = (end, events, seed = 1) => ({ timeline_end: end, events, config: { seed } }),
+    hit = { tick: 40, kind: 'collision', body: 2, impact: { consumed: 3 } },
+    gone = { tick: 90, kind: 'escape', body: 2 };
+  moments.hear(at(50, [{ tick: 1, kind: 'placed', body: 2 }, hit]));
+  moments.hear(at(100, [hit, gone]));
+  // Later states no longer carry the first ones.
+  moments.hear(at(200, []));
+  assert.deepEqual(
+    moments.list.map((m) => m.tick),
+    [40, 90],
+  );
+  assert.equal(moments.layers().split('no-repeat').length - 1, 2);
+  moments.hear(at(60, []));
+  assert.deepEqual(
+    moments.list.map((m) => m.tick),
+    [40],
+  );
+  moments.hear(at(70, [], 2));
+  assert.equal(moments.list.length, 0);
 });

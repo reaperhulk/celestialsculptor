@@ -2730,3 +2730,34 @@ three of them, and a full notebook no longer stands in the way. A win counts aga
 has gone back before it. A tour keeps its camera and its postcards through all of this.
 Validation: node tests cover the queue of wishes and the notebook limits; a browser test
 loses a rescue, drags back, burns and wins it, then goes back and wins again.
+
+### 230 — Go back to the moment it happened
+Review needs: the slider showed how much time had passed but not where anything happened, and
+the chronicle told of a strike without a way to see it. One leftover piece was "1 fragments".
+Implemented: strikes, losses, escapes, new life and discoveries leave a small colored mark on
+the time slider. Lines in the chronicle can be pressed: the system goes back to just before
+that moment and the camera looks at the place. Debris striking debris leaves no mark.
+Validation: node tests check that marks stay after a state no longer lists them and disappear
+when another road is taken; the rescue test goes back through the chronicle.
+
+### 231 — Night skies
+Review needs: night on a living world was only stars, and the rings a giant wears in the
+main view were missing when it was seen from the ground of another world.
+Implemented: curtains of green and violet light hang over worlds with thick air, brighter
+near the star and different for every world. Grains of dust burn up overhead now and then.
+Neighbors wear their rings, seen from the ground, also when they cover the sun. The field
+guide has a new entry for the lights. Reduced motion keeps the curtains still.
+Validation: looked at nights, days, an eclipse and a moon of a ringed giant; node tests reach
+the new entry and check that the lights depend on the world and its distance.
+
+### 232 — Where a star was
+Review needs: a sandbox star could only grow old. The most famous thing gravity makes was
+missing, along with the surprising fact about it: from afar it pulls no harder than its star.
+Implemented: a star of any age can collapse into a black hole of the same mass. Not one orbit
+changes, but the green band is gone, life fades and worlds freeze over. The scene follows
+light along its bent path around the hole, so the sky curves and the far side of the glowing
+disk shows above it. It flares when it swallows something. It can be seen from the ground of
+any world. Two new field guide entries. The command is recorded, so undo, saves and links hold.
+Validation: an engine test compares every position with a run whose star still shines, and
+checkpoints and replays match exactly; node tests reach both sightings; a browser test
+collapses a star and undoes it.

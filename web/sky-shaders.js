@@ -63,20 +63,58 @@ void main(){
 export const backdropFragment = `#version 300 es
 precision highp float;
 uniform vec2 u_resolution,u_zone,u_star,u_center;
-uniform float u_zoom,u_tilt,u_time,u_grid,u_dpr,u_starRadius,u_flare;
+uniform float u_zoom,u_tilt,u_time,u_grid,u_dpr,u_starRadius,u_flare,u_hole,u_fed;
 uniform vec3 u_starColor;
 uniform vec2 u_shell;
 uniform sampler2D u_sky;
 out vec4 outColor;
 float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float mist(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
+float grain(vec2 p){return .6*mist(p)+.4*mist(p*2.7+5.);}
+// Light near a black hole, followed step by step from the eye along its bent path. Lengths
+// are in units of the horizon; the dark disk it leaves on the sky is 2.6 of them wide.
+// Returns the light of the disk of falling matter, how much gets through, and the way out.
+vec4 fall(vec2 at,out vec2 bent){
+ float s=sqrt(max(0.,1.-u_tilt*u_tilt));vec3 up=vec3(0.,s,u_tilt),p=vec3(at,14.),v=vec3(0.,0.,-1.),light=vec3(0.);
+ vec3 turn=cross(p,v);float h=dot(turn,turn),through=1.,side=dot(p,up);
+ for(int i=0;i<90;i++){
+  float r=length(p),dt=clamp(.16*(r-.7),.05,1.4);
+  v-=1.5*h*p/(r*r*r*r*r)*dt;vec3 q=p+v*dt;float now=dot(q,up);
+  if(side*now<0.){
+   vec3 hit=mix(p,q,side/(side-now));float d=length(hit);
+   if(d>2.4&&d<10.){
+    // Inner rings race ahead of outer ones, and the side coming toward us is brighter.
+    vec3 way=cross(up,hit)/d;float angle=atan(dot(hit,vec3(0.,u_tilt,-s)),hit.x),spin=u_time*2.6/(d*sqrt(d));
+    float a=angle-spin,streak=grain(vec2(d*3.4,2.+sin(a)*1.6+cos(a)))*.65+.55*mist(vec2(d*9.,cos(a+d*.4)*2.));
+    float dense=smoothstep(2.4,3.1,d)*smoothstep(10.,4.5,d)*streak,near=clamp((d-2.4)/6.,0.,1.);
+    vec3 heat=mix(vec3(1.35,1.12,.86),mix(vec3(1.25,.52,.16),vec3(.7,.14,.05),near),smoothstep(0.,.42,near));
+    float beam=1.+.62*dot(way,-normalize(v))*inversesqrt(d*.4);beam*=beam*beam;
+    light+=through*heat*dense*beam*(1.5+1.3*u_fed)/(.5+near*2.4);through*=1.-.72*dense;
+   }
+  }
+  side=now;p=q;
+  if(r<1.02){through=0.;break;}
+  if(p.z<-14.||r>34.)break;
+ }
+ bent=p.xy-at+v.xy/max(.2,-v.z)*5.;
+ return vec4(light,through);
+}
 void main(){
  vec2 uv=gl_FragCoord.xy/u_resolution;
  vec2 plane=(uv*2.-1.)*u_zoom*vec2(u_resolution.x/u_resolution.y,1.);
  vec2 pos=plane*vec2(1.,1./u_tilt)+u_center;
  float r=length(pos-u_star);
+ vec2 away=(plane-(u_star-u_center)*vec2(1.,u_tilt))*u_resolution.y/(2.*u_zoom*u_dpr);
+ vec4 hole=vec4(0.,0.,0.,1.);vec2 shift=vec2(0.);
+ if(u_hole>0.){
+  float unit=max(u_starRadius,5.)/2.6,far=length(away)/unit;
+  if(far<15.){
+   hole=fall(away/unit,shift);float edge=smoothstep(15.,9.,far);hole.rgb*=edge;
+   shift*=edge*unit*u_dpr/u_resolution;
+  }
+ }
  // The sky sits far behind the plane: it barely moves when the camera pans.
- vec3 color=texture(u_sky,uv+atan(u_center*.22)*.05).rgb;
+ vec3 color=texture(u_sky,uv+shift+atan(u_center*.22)*.05).rgb;
  // A few near stars stay live so they can twinkle.
  vec2 grid=gl_FragCoord.xy/u_dpr/92.,cell=floor(grid),f=(fract(grid)-(.14+.72*vec2(hash(cell),hash(cell+32.))))*92.;
  float pick=hash(cell+7.);
@@ -97,7 +135,6 @@ void main(){
  float axis=exp(-abs(pos.x)/fwidth(pos.x))+exp(-abs(pos.y)/fwidth(pos.y));
  color+=vec3(.018,.026,.038)*axis*u_grid;
  // Light around the star, in CSS pixels so it reads at every magnification.
- vec2 away=(plane-(u_star-u_center)*vec2(1.,u_tilt))*u_resolution.y/(2.*u_zoom*u_dpr);
  float d=length(away),angle=atan(away.y,away.x),reach=1.+u_flare*1.6;
  float rays=.80+.13*sin(angle*7.+u_time*.21)+.10*sin(angle*13.-u_time*.33+1.7);
  // A resolved star keeps a dark gap outside its limb: the bright disk is the impact radius.
@@ -116,7 +153,8 @@ void main(){
   float teal=exp(-pow((s-.6)/.19,2.))+.2*smoothstep(.75,.0,s),rose=exp(-pow((s-.9)/.12,2.));
   color+=u_shell.y*(vec3(.05,.34,.33)*teal*(.5+wisps)+vec3(.52,.13,.17)*rose*threads+vec3(.3,.17,.06)*exp(-pow((s-.75)/.09,2.))*wisps);
  }
- color+=u_starColor*(near*mix(.85,.05,resolved)+far*mix(.46,.16,resolved)+wide*mix(.13,.1,resolved))*(1.+u_flare*1.2)+vec3(1.,.95,.86)*near*near*mix(.55,.1,resolved);
+ if(u_hole>0.){color=color*hole.a+hole.rgb+vec3(.9,.42,.16)*(.05+.3*u_fed+.5*u_flare)*exp(-d/(26.+u_starRadius*2.4))*hole.a;}
+ else color+=u_starColor*(near*mix(.85,.05,resolved)+far*mix(.46,.16,resolved)+wide*mix(.13,.1,resolved))*(1.+u_flare*1.2)+vec3(1.,.95,.86)*near*near*mix(.55,.1,resolved);
  // Compress highlights so the glow never clips to a flat disk.
  color=1.-exp(-color*1.12);
  outColor=vec4(color,1.);

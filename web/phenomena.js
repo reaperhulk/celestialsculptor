@@ -1,4 +1,6 @@
 import { ignited, primary } from './geometry.js';
+import { lifeStage, lifeYears } from './life.js';
+import { isHole } from './old-star.js';
 
 // The field guide: things gravity does that are worth seeing once. Everything here
 // reads ordinary snapshots, so the guide watches challenges and the sandbox alike.
@@ -581,7 +583,7 @@ export const PHENOMENA = [
     name: 'Swallowed at sunset',
     hint: 'Let a sandbox star grow old with a world close by.',
     note: 'In five billion years the Sun will swell like this and take Mercury and Venus.',
-    test: (s) => s.star_age && s.fresh.some((e) => e.kind === 'absorb'),
+    test: (s) => s.star_age && !isHole(s) && s.fresh.some((e) => e.kind === 'absorb'),
     rings: [],
     worlds: [
       [20, 26, 16, 'red'],
@@ -624,6 +626,34 @@ export const PHENOMENA = [
     worlds: [
       [24, 24, 2.4, 'ice'],
       [35, 17, 4.4, 'green'],
+    ],
+  },
+  {
+    id: 'black-hole',
+    name: 'Where a star was',
+    hint: 'Let a sandbox star collapse, and watch what the worlds do.',
+    note: 'If the Sun became a black hole tonight, Earth would freeze, but its year would stay the same.',
+    test: (s) => isHole(s) && s.orbits.some(([, orbit]) => orbit.bound),
+    rings: [
+      [24, 24, 20, 8],
+      [24, 24, 10.5, 10.5],
+    ],
+    worlds: [
+      [24, 24, 9, 'dark'],
+      [43, 21, 2.4, 'ice'],
+    ],
+  },
+  {
+    id: 'swallowed',
+    name: 'Past the point of return',
+    hint: 'Drop a world into a black hole.',
+    note: 'Matter on its way in grows so hot that some black holes outshine whole galaxies.',
+    test: (s) => isHole(s) && s.fresh.some((event) => event.kind === 'absorb'),
+    band: [11, 17],
+    rings: [],
+    worlds: [
+      [24, 24, 9, 'dark'],
+      [35, 14, 3, 'amber'],
     ],
   },
   {
@@ -714,6 +744,24 @@ export const PHENOMENA = [
     ],
     ground: true,
     worlds: [[9, 9, 2.4, 'star']],
+  },
+  {
+    id: 'aurora',
+    name: 'Curtains of light',
+    hint: 'Stand on a world with seas and stay until the middle of the night.',
+    note: 'The wind of a star makes the air glow. Oxygen gives the green, about 100 kilometers up.',
+    sight: ({ here, state, sky }) =>
+      here &&
+      here.kind !== 'giant' &&
+      lifeStage(lifeYears(state, here.id)) > 0 &&
+      sky.sun[1] < -0.45,
+    ground: true,
+    rings: [
+      [16, 16, 5, 13],
+      [24, 14, 5, 13],
+      [32, 17, 5, 13],
+    ],
+    worlds: [[41, 8, 1.4, 'star']],
   },
   {
     id: 'last-look',

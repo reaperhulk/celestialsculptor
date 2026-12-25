@@ -80,9 +80,12 @@ const setups = {
   thaw: [[launch('ice', 4.5, 0), { type: 'age_star' }], 20],
   nebula: [[{ type: 'age_star' }], 27],
   'second-dawn': [[{ type: 'age_star' }], 34, 1, { 27: launch('rocky', 0.4, 0) }],
+  'black-hole': [[launch('rocky', 1, 0), { type: 'collapse' }], 1],
+  swallowed: [[launch('rocky', 1, 0, 0), { type: 'collapse' }], 2],
   overhead: [[launch('giant', 3, 0, 1, 318), moon(1, 0.05, 0)], 1, 1, {}, 2],
   totality: [[launch('giant', 3, 0, 1, 318), moon(1, 0.05, 0)], 2, 1, {}, 2],
   'two-shadows': [recipe('two-sunsets'), 2, 1, {}, 2],
+  aurora: [[launch('rocky', 1.1, 0)], 9, 1, {}, 1],
   'red-sky': [[launch('rocky', 3, 0), { type: 'age_star' }], 15, 1, {}, 1],
   'last-look': [[launch('rocky', 1, 0, 0)], 2, 1, {}, 1],
   survivor: [

@@ -2,13 +2,15 @@
 import { IGNITION } from './geometry.js';
 import { lifeStage, lifeYears } from './life.js';
 import { label, named } from './names.js';
+import { isHole } from './old-star.js';
 
-const EARTH = 3.003e-6;
+const EARTH = 3.003e-6,
+  BEFORE = 24;
 const earths = (mass) => {
   const value = mass / EARTH;
   return `${value >= 100 ? value.toFixed(0) : value >= 10 ? value.toFixed(1) : value.toFixed(2)} Earths`;
 };
-const isFragment = (id) => label(id).startsWith('Fragment');
+export const isFragment = (id) => label(id).startsWith('Fragment');
 export const list = (names) =>
   names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
 
@@ -41,7 +43,7 @@ export function tell(event) {
     case 'escape':
       return `${name} slips away into interstellar space`;
     case 'absorb':
-      return `${name} falls into the star`;
+      return `${name} falls into the ${/black hole/.test(event.text) ? 'black hole' : 'star'}`;
     case 'complete':
       return 'Every condition is met. A discovery is made';
     default:
@@ -100,6 +102,7 @@ export function chronicle(state, events) {
       tick: event.tick,
       last: event.tick,
       text: tell(event),
+      event,
       ...(event.kind === 'placed' ? { placed: [event.body] } : {}),
     });
   }
@@ -113,12 +116,14 @@ function present(state) {
     fragments = state.bodies.filter((b) => b.kind === 'dust').length;
   if (!worlds.length)
     return fragments
-      ? `Only dust circles the star: ${fragments} fragments, and time.`
-      : 'The star burns alone.';
+      ? `Only dust circles the star: ${fragments} ${fragments === 1 ? 'fragment' : 'fragments'}, and time.`
+      : isHole(state)
+        ? 'The black hole is alone in the dark.'
+        : 'The star burns alone.';
   const sentences = [
       worlds.length === 1
         ? `One world remains: ${label(worlds[0].id)}.`
-        : `${worlds.length} worlds circle the star${worlds.length <= 12 ? `: ${list(worlds.map((b) => label(b.id)))}` : ''}.`,
+        : `${worlds.length} worlds circle the ${isHole(state) ? 'black hole' : 'star'}${worlds.length <= 12 ? `: ${list(worlds.map((b) => label(b.id)))}` : ''}.`,
     ],
     gardens = worlds.filter((b) => orbits.get(b.id)?.habitable),
     suns = worlds.filter((b) => b.kind === 'dwarf'),
@@ -159,7 +164,12 @@ function present(state) {
     sentences.push(
       `${list(leaving.slice(0, 4).map((b) => label(b.id)))} ${leaving.length === 1 ? 'is' : 'are'} on the way out.`,
     );
-  if (fragments) sentences.push(`${fragments} fragments drift between them.`);
+  if (fragments)
+    sentences.push(
+      fragments === 1
+        ? 'One fragment still drifts there.'
+        : `${fragments} fragments drift between them.`,
+    );
   return sentences.join(' ');
 }
 const year = (tick) => (tick / 512).toFixed(tick < 5120 ? 1 : 0);
@@ -192,7 +202,23 @@ export function installChronicle(app) {
             time = document.createElement('span'),
             text = document.createElement('p');
           time.textContent = when(line);
-          text.textContent = `${line.text}.`;
+          if (line.tick > 0 && (line.event?.impact?.position || line.event?.position)) {
+            // Look at the moment itself, from a little before it.
+            const visit = document.createElement('button');
+            visit.textContent = `${line.text}.`;
+            visit.title = 'Go back to this moment';
+            visit.onclick = async () => {
+              $('chronicle-dialog').close();
+              try {
+                await app.seek(Math.max(0, line.tick - BEFORE));
+                app.renderer?.focusEvent(line.event);
+                toast('Press Run to watch it happen again.');
+              } catch (error) {
+                toast(error.message);
+              }
+            };
+            text.append(visit);
+          } else text.textContent = `${line.text}.`;
           li.append(time, text);
           return li;
         }),

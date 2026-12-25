@@ -2,6 +2,9 @@
 //! swallowing whatever is close, then blows its outer layers away until only a
 //! white dwarf is left. Lost matter leaves with the star's own motion, so the
 //! pull on every world eases and its orbit widens.
+//!
+//! A star can also go out: all of it falls into a black hole at once. Its mass stays,
+//! so no orbit changes, but its light is gone and so is the green band.
 use crate::*;
 
 /// Ticks of growing before the outer layers go.
@@ -18,6 +21,10 @@ const REACH: f64 = 0.95;
 const BRIGHTEST: f64 = 4.;
 /// A dwarf is drawn, and struck, larger than life like everything else here.
 const DWARF_RADIUS: f64 = 0.02;
+/// Whatever comes this close to a black hole is gone. Far larger than a real one.
+const HOLE_RADIUS: f64 = 0.02;
+/// The little light left around one puts the green band inside the hole itself.
+const EMBER: f64 = 0.01;
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
@@ -25,18 +32,26 @@ pub enum Stage {
     Giant,
     Shedding,
     Dwarf,
+    Hole,
 }
 /// Where an old star is in its last days, and how far through that stage.
 #[derive(Clone, Copy, Debug, Serialize, PartialEq)]
 pub struct Age {
     pub stage: Stage,
     pub progress: f64,
-    /// Since the core gave out.
+    /// Since the core gave out, or since the light went out.
     pub years: f64,
 }
 
 impl World {
     pub fn star_age(&self) -> Option<Age> {
+        if let Some(since) = self.dark_since {
+            return Some(Age {
+                stage: Stage::Hole,
+                progress: 1.,
+                years: (self.tick - since) as f64 * DT,
+            });
+        }
         let t = self.tick - self.aging_since?;
         let (stage, progress) = if t < SWELL {
             (Stage::Giant, t as f64 / SWELL as f64)
@@ -54,6 +69,9 @@ impl World {
     /// How much farther out the green band lies than the star's mass alone would put it.
     pub(crate) fn glow(&self) -> f64 {
         let swollen = match self.star_age() {
+            Some(Age {
+                stage: Stage::Hole, ..
+            }) => return EMBER,
             Some(Age {
                 stage: Stage::Giant,
                 progress,
@@ -74,7 +92,7 @@ impl World {
                 "Only a star in the sandbox can grow old".into(),
             ));
         }
-        if self.aging_since.is_some() {
+        if self.star_age().is_some() {
             return Err(SimError::Invalid("This star is already old".into()));
         }
         self.aging_since = Some(self.tick);
@@ -82,6 +100,26 @@ impl World {
             EventKind::Star,
             0,
             "The star has used up its core. It begins to swell and brighten".into(),
+        );
+        Ok(())
+    }
+    pub(crate) fn apply_collapse(&mut self) -> Result<(), SimError> {
+        if !self.config.is_sandbox() {
+            return Err(SimError::Locked(
+                "Only a star in the sandbox can collapse".into(),
+            ));
+        }
+        if self.dark_since.is_some() {
+            return Err(SimError::Invalid(
+                "This star is a black hole already".into(),
+            ));
+        }
+        self.dark_since = Some(self.tick);
+        self.bodies[0].radius = HOLE_RADIUS;
+        self.emit(
+            EventKind::Star,
+            0,
+            "The star falls in on itself and goes dark. Its pull has not changed at all".into(),
         );
         Ok(())
     }
@@ -95,7 +133,11 @@ impl World {
             Stage::Giant => young + (giant - young) * age.progress.powi(3),
             Stage::Shedding => giant + (DWARF_RADIUS - giant) * age.progress.sqrt(),
             Stage::Dwarf => DWARF_RADIUS,
+            Stage::Hole => HOLE_RADIUS,
         };
+        if age.stage == Stage::Hole {
+            return;
+        }
         if age.stage == Stage::Shedding && self.tick.is_multiple_of(EVERY) {
             self.shed();
         }
