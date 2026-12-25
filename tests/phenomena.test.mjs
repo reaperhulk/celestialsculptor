@@ -81,6 +81,8 @@ const setups = {
   nebula: [[{ type: 'age_star' }], 27],
   'second-dawn': [[{ type: 'age_star' }], 34, 1, { 27: launch('rocky', 0.4, 0) }],
   'black-hole': [[launch('rocky', 1, 0), { type: 'collapse' }], 1],
+  lighthouse: [[{ type: 'explode' }], 1],
+  clinger: [[launch('ice', 5, 0, 0.6), { type: 'explode' }], 4],
   swallowed: [[launch('rocky', 1, 0, 0), { type: 'collapse' }], 2],
   overhead: [[launch('giant', 3, 0, 1, 318), moon(1, 0.05, 0)], 1, 1, {}, 2],
   totality: [[launch('giant', 3, 0, 1, 318), moon(1, 0.05, 0)], 2, 1, {}, 2],

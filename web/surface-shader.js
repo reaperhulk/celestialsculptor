@@ -64,7 +64,7 @@ vec4 hoop(vec2 q,vec2 ring,out float depth){
  band*=mix(.45+.75*noise(vec2(r*22.,5.)),.8,min(1.,wide*8.))*(1.-.8*smoothstep(.05+wide,.02,abs(r-1.98)));
  return vec4(mix(vec3(.92,.76,.56),vec3(.86,.92,1.),ring.y),band*min(1.,ring.x*1.2));
 }
-float day(){return smoothstep(-.12,.22,u_sun.y)*(1.-.93*u_shade)*(1.-.985*u_hole);}
+float day(){return smoothstep(-.12,.22,u_sun.y)*(1.-.93*u_shade)*(1.-.985*step(.1,u_hole));}
 vec3 air(vec3 d){
  float up=max(d.y,0.),thick=exp(-up*3.4),mu=dot(d,u_sun.xyz),low=exp(-abs(u_sun.y)*5.);
  float side=pow(max(dot(normalize(d.xz+1e-5),normalize(u_sun.xz+1e-5)),0.),2.);
@@ -127,8 +127,12 @@ vec3 sky(vec3 d){
  if(u_air>.05&&dark>.1)col+=meteor(d)*dark;
  col+=air(d);
  float ang=acos(clamp(dot(d,u_sun.xyz),-1.,1.)),px=2.*u_lens/u_resolution.y,R=u_sun.w;
- float disk=u_hole>0.?0.:1.-smoothstep(R-px,R+px,ang);
- if(u_hole>0.)col=hole(d,col,ang);
+ float disk=u_hole>.75?0.:1.-smoothstep(R-px,R+px,ang);
+ if(u_hole>.75)col=hole(d,col,ang);
+ else if(u_hole>.1){
+  float sweep=pow(.5+.5*cos(u_time*3.4),10.);
+  col+=vec3(.55,.72,1.)*(exp(-ang*ang/(9.*px*px+1e-6))*2.4+exp(-ang/.035)*(.25+1.3*sweep)+exp(-ang/.3)*.12*sweep);disk=0.;
+ }
  // A light too small to resolve still dazzles.
  else col+=u_sunColor*(exp(-max(0.,ang-R)/max(.012,R*.4))*1.1+exp(-ang/max(.06,R*2.4))*.34)*(1.-u_shade)*(1.-disk);
  if(disk>0.){
@@ -211,7 +215,7 @@ vec3 blast(float az,float e){
  }
  return col;
 }
-vec3 glare(){return (1.-.93*u_hole)*mix(u_sunColor,vec3(1.),.62*(1.-u_red))*1.45*max(0.,min(1.,u_sun.y*2.2+.06))*(1.-.95*u_shade);}
+vec3 glare(){return (1.-.93*step(.1,u_hole))*mix(u_sunColor,vec3(1.),.62*(1.-u_red))*1.45*max(0.,min(1.,u_sun.y*2.2+.06))*(1.-.95*u_shade);}
 void main(){
  vec2 uv=(gl_FragCoord.xy*2.-u_resolution)/u_resolution.y*u_lens;
  // Stereographic, so a sun near the edge of the view stays round.

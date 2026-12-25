@@ -238,6 +238,9 @@ impl World {
         if self.touring() {
             return kind == Kind::Ice;
         }
+        if self.breaking_away() {
+            return false;
+        }
         match self.config.mission {
             Some(3..=5) => kind == Kind::Dust,
             Some(6) => matches!(kind, Kind::Rocky | Kind::Ice),

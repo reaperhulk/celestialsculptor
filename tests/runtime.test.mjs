@@ -30,6 +30,21 @@ test('worker controller pauses, advances fixed ticks, and bounds catch-up', () =
   assert.equal(JSON.parse(r.sim.snapshot()).tick, 128);
   r.sim.free();
 });
+test('playback can stop at an exact tick', () => {
+  const { r, messages } = setup();
+  r.handle({ type: 'speed', value: 16 });
+  r.handle({ type: 'play', value: true });
+  r.handle({ type: 'until', tick: 100 });
+  for (let i = 0; i < 20; i++) r.advanceElapsed(0.03);
+  assert.equal(r.sim.tick(), 100);
+  assert.equal(r.playing, false);
+  r.handle({ type: 'play', value: true });
+  r.advanceElapsed(0.05);
+  assert.ok(r.sim.tick() > 100);
+  r.handle({ type: 'until', id: 9, tick: 1.5 });
+  assert.equal(messages.at(-1).type, 'error');
+  r.sim.free();
+});
 test('failed reset leaves existing simulation intact and replies to request', () => {
   const { r, messages } = setup(),
     before = r.sim.snapshot();

@@ -55,6 +55,6 @@ impl World {
     }
     /// Moon creation is the reward for "Borrowed momentum" (mission index 6).
     pub fn moons_available(&self) -> bool {
-        self.config.mission.is_none_or(|m| m >= 7)
+        self.config.mission.is_none_or(|m| m >= 7) && !self.breaking_away()
     }
 }

@@ -14,12 +14,13 @@ export class PlayControl {
       this.update(this.playing);
     }
   }
-  set(value) {
+  // `more` goes along with the request, such as why playback starts.
+  set(value, more = {}) {
     const sequence = ++this.sequence;
     this.pending = sequence;
     this.playing = value;
     this.update(value, true);
-    return this.send('play', { value }, () => this.pending === sequence).then(
+    return this.send('play', { ...more, value }, () => this.pending === sequence).then(
       (reply) => {
         if (this.pending === sequence) {
           this.pending = 0;

@@ -138,7 +138,13 @@ same for everyone. Every contract is planned around a known stable layout, so
 each has at least one solution. Completed contracts travel with profile exports.
 
 The line beside **Run** is time already lived through. Drag it back to any moment and press
-Run, or change something, to go another way from there.
+Run, or change something, to go another way from there. Faint rings then show where every
+world was the last time.
+After a strike, **Watch it again** shows it once more, slowly and from close up.
+
+Twelve breakaways start with a probe caught by a black hole. A few burns have to get it
+out, and they do the most at the lowest point of its orbit. **Run to the lowest point** stops
+there exactly. Tests win all twelve with every medal.
 
 Forty rescues open at the same time. A living world is already in orbit and one to
 four intruders are falling toward it. Select one, point at a burn to see where it
@@ -174,7 +180,8 @@ Calm worlds come to life. One that keeps its whole orbit in the green band grows
 after 5 years, forests after 15, city lights after 40 and ships after 80. A failing
 climate undoes them, and a heavy impact ends them at once.
 
-In the sandbox a star can grow old and leave a white dwarf, or collapse into a black hole.
+In the sandbox a star can grow old and leave a white dwarf, collapse into a black hole, or
+explode and leave a pulsar.
 The hole has the mass of the star, so every orbit stays as it was, only in the dark.
 
 Share link copies an address that holds the whole experiment; nothing is uploaded.

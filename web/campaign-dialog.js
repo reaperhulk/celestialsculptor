@@ -23,10 +23,12 @@ import {
   dailyStreak,
   isDefense,
   isExodus,
+  isBreakaway,
   isTour,
   nextContract,
   nextExodus,
   nextRescue,
+  nextBreakaway,
   nextTour,
   watchNumber,
   wonBefore,
@@ -35,12 +37,12 @@ import { MEDAL_TOTAL, medalName } from './victory.js';
 
 export function installCampaignDialog(app) {
   const { $, confirmReset, reset, send } = app;
-  // Cards above the campaign: the ladder, today's contract, the next rescue, exodus and tour, and the long watch.
+  // Cards above the campaign: the ladder, today's contract, the next rescue, exodus, tour and breakaway, and the long watch.
   async function listContracts(profile) {
     const list = $('contract-list');
     if (profile.completed.length < CONTRACT_UNLOCK) {
       const note = document.createElement('p');
-      note.textContent = `Contracts open after ${CONTRACT_UNLOCK} discoveries: endless generated challenges, rescues, probes to fly past other worlds, worlds to carry away from dying stars, and a new one every day.`;
+      note.textContent = `Contracts open after ${CONTRACT_UNLOCK} discoveries: endless generated challenges, rescues, probes to fly past other worlds or free from black holes, worlds to carry away from dying stars, and a new one every day.`;
       list.replaceChildren(note);
       return;
     }
@@ -56,6 +58,7 @@ export function installCampaignDialog(app) {
         nextRescue(profile.contracts),
         nextExodus(profile.contracts),
         nextTour(profile.contracts),
+        nextBreakaway(profile.contracts),
         watchNumber(),
       ].map(async (number) => {
         const { definition } = await send('contract', { number }),
@@ -73,7 +76,13 @@ export function installCampaignDialog(app) {
           systemIcon(
             contractIcon(
               definition,
-              isExodus(number) ? 'exodus' : isTour(number) ? 'tour' : isDefense(number) && 'rescue',
+              isExodus(number)
+                ? 'exodus'
+                : isTour(number)
+                  ? 'tour'
+                  : isBreakaway(number)
+                    ? 'breakaway'
+                    : isDefense(number) && 'rescue',
             ),
           ),
           label,

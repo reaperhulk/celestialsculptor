@@ -65,7 +65,7 @@ export class Moments {
     this.seed = state.config.seed;
     this.end = end;
     for (const { tick, kind, body, impact } of state.events) {
-      if (!COLORS[kind] || (impact && [body, impact.consumed].some(isDebris))) continue;
+      if (!tick || !COLORS[kind] || (impact && [body, impact.consumed].some(isDebris))) continue;
       // One mark is enough for everything that happened in the same instant.
       if (this.list.some((m) => m.tick === tick)) continue;
       this.list.push({ tick, kind });

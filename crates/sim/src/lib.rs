@@ -4,6 +4,7 @@ pub mod aging;
 pub mod assessment;
 pub mod balances;
 pub mod benchmark;
+pub mod breakaway;
 pub mod checkpoint;
 pub mod collisions;
 mod commands;
@@ -291,6 +292,8 @@ pub enum Command {
     AgeStar,
     /// Let the star fall into a black hole of the same mass.
     Collapse,
+    /// Let the star blow itself apart, leaving a pulsar with a third of its mass.
+    Explode,
     /// Bring life with `years` of history to a world that can keep it.
     Settle {
         id: u32,
@@ -458,6 +461,9 @@ pub struct World {
     /// When the star became a black hole, if it has.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub dark_since: Option<u64>,
+    /// When the star blew itself apart, if it has.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub burst_since: Option<u64>,
     pub disk_momentum: V2,
     pub disk_angular_momentum: f64,
     pub disk_energy: f64,
@@ -608,6 +614,7 @@ impl World {
             visited: vec![],
             aging_since: None,
             dark_since: None,
+            burst_since: None,
             disk_momentum: V2::default(),
             disk_angular_momentum: 0.0,
             disk_energy: 0.,

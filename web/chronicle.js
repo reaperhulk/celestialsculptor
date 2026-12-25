@@ -2,7 +2,7 @@
 import { IGNITION } from './geometry.js';
 import { lifeStage, lifeYears } from './life.js';
 import { label, named } from './names.js';
-import { isHole } from './old-star.js';
+import { isDark, starName } from './old-star.js';
 
 const EARTH = 3.003e-6,
   BEFORE = 24;
@@ -117,13 +117,13 @@ function present(state) {
   if (!worlds.length)
     return fragments
       ? `Only dust circles the star: ${fragments} ${fragments === 1 ? 'fragment' : 'fragments'}, and time.`
-      : isHole(state)
-        ? 'The black hole is alone in the dark.'
+      : isDark(state)
+        ? `${starName(state)} is alone in the dark.`
         : 'The star burns alone.';
   const sentences = [
       worlds.length === 1
         ? `One world remains: ${label(worlds[0].id)}.`
-        : `${worlds.length} worlds circle the ${isHole(state) ? 'black hole' : 'star'}${worlds.length <= 12 ? `: ${list(worlds.map((b) => label(b.id)))}` : ''}.`,
+        : `${worlds.length} worlds circle the ${starName(state).slice(4)}${worlds.length <= 12 ? `: ${list(worlds.map((b) => label(b.id)))}` : ''}.`,
     ],
     gardens = worlds.filter((b) => orbits.get(b.id)?.habitable),
     suns = worlds.filter((b) => b.kind === 'dwarf'),

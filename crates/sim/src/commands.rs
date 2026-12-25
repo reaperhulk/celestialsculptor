@@ -71,6 +71,7 @@ impl World {
             Command::SeedBelt { radius } => self.apply_seed_belt(radius)?,
             Command::AgeStar => self.apply_age_star()?,
             Command::Collapse => self.apply_collapse()?,
+            Command::Explode => self.apply_explode()?,
             Command::Settle { id, years } => self.apply_settle(id, years)?,
         }
         if !matches!(

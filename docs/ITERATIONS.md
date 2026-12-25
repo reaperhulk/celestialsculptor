@@ -2757,7 +2757,52 @@ Implemented: a star of any age can collapse into a black hole of the same mass. 
 changes, but the green band is gone, life fades and worlds freeze over. The scene follows
 light along its bent path around the hole, so the sky curves and the far side of the glowing
 disk shows above it. It flares when it swallows something. It can be seen from the ground of
-any world. Two new field guide entries. The command is recorded, so undo, saves and links hold.
+any world. A star going out has its own sound and lowers the music, and a new starting point
+sends four strays into the dark. Two new field guide entries. The command is recorded, so undo, saves and links hold.
 Validation: an engine test compares every position with a run whose star still shines, and
 checkpoints and replays match exactly; node tests reach both sightings; a browser test
 collapses a star and undoes it.
+
+### 233 — Watch it again
+Review needs: at a normal pace two worlds meet in the blink of an eye, and in a wide view the
+strike itself is a few pixels. Going back for it took the slider, the pace and the camera.
+Implemented: after a strike between worlds or a fall into the star, a button under the scene
+offers to watch it again. The system goes back a few weeks, moves in close and runs at the
+slowest pace, then returns to the old pace and view by itself. An edit withdraws the offer,
+and very large systems do not make it.
+Validation: node tests for what can be offered; a browser test watches a collision twice and
+finds the pace restored and no extra notebook entry.
+
+### 234 — Breakaway
+Review needs: a black hole was only something to look at. The one trick that spaceflight
+depends on, burning at the lowest and fastest point, was never the heart of a puzzle.
+Implemented: twelve breakaways, where a probe circles a black hole and has only a few burns
+to get away for good. Later ones need a burn in stages, or a giant that adds what the burns
+cannot. The goal line says whether the probe is falling or climbing and how far the lowest
+point is, one button runs to exactly that moment, and the path a burn leads to turns green
+when it is free. Medals reward unspent burns and quick escapes.
+Validation: an engine test wins all twelve with every medal, shows that the probe never gets
+away by itself and that the same burn far out is wasted; node tests follow the goal line down,
+up and out; a browser test waits, boosts and wins on desktop and phone.
+
+### 235 — The road not taken
+Review needs: going back and doing something else is what the slider is for, but what would
+have happened otherwise was gone, so the effect of a change could only be remembered.
+Implemented: after going back, faint rings with short dashed tails show where every world was
+at this moment the last time, only where that differs from now. A world that was saved, or
+lost, stands out at once. A line explains the rings the first time, and view settings can
+turn them off. Another system starts without them, and long histories stay bounded.
+Validation: node tests compare rings with a known orbit and check that an unchanged path
+draws none; a browser test sees rings after a second attempt; looked at on desktop and phone.
+
+### 236 — A lighthouse in the wreck
+Review needs: a star could fade or go dark, but never with a bang. An explosion also teaches
+the opposite of a black hole: take away most of the pull at once and nothing round survives.
+Implemented: a sandbox star can explode. It keeps 0.35 of its mass, so every world on a round
+orbit flies off and only one lingering far out on a long orbit may stay. Threads of hot gas
+race outward and thin out over thirty years, and a pulsar sweeps two beams around like a
+lighthouse, also over the ground of a world that is still there. Life ends at once. It has its
+own sound, two field guide entries and a starting point. What is left can still collapse.
+Validation: engine tests check that mass, momentum, angular momentum and the energy ledger
+balance, who stays, and exact checkpoints and replays; node tests reach both sightings; a
+browser test explodes a star and undoes it; looked at from outside and from the ground.

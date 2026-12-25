@@ -501,6 +501,8 @@ impl World {
                     b.id,
                     if self.dark_since.is_some() {
                         "black hole"
+                    } else if self.burst_since.is_some() {
+                        "pulsar"
                     } else {
                         "star"
                     }

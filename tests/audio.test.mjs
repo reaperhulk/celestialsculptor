@@ -149,7 +149,11 @@ test('the score has an independent mixer and skips missed beats', async () => {
   }
 });
 test('each kind of star has its own key, shared by music, cues and chimes', async () => {
-  assert.deepEqual([0.7, 1, 1.4].map(starKey), [-3, 0, 2]);
+  assert.deepEqual(
+    [0.7, 1, 1.4].map((mass) => starKey(mass)),
+    [-3, 0, 2],
+  );
+  assert.equal(starKey(1, true), -5, 'a black hole sings lower than any star');
   const previous = globalThis.AudioContext;
   globalThis.AudioContext = Context;
   const sound = new Soundscape(),

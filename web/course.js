@@ -1,7 +1,7 @@
 // Where a selected world is heading, and where a burn would send it instead.
 import { Forecaster } from './forecast.js';
 import { isProbe, label } from './names.js';
-import { isDefense, isExodus, isWatch } from './contracts.js';
+import { isBreakaway, isDefense, isExodus, isWatch } from './contracts.js';
 import { STAGES, lifeStage, lifeYears } from './life.js';
 import { warmYears } from './old-star.js';
 
@@ -11,17 +11,21 @@ const time = (years) =>
     : years < 1
       ? `${Math.max(1, Math.round(years * 12))} month${Math.round(years * 12) > 1 ? 's' : ''}`
       : `${years.toFixed(1)} years`;
-export function courseText({ fate, other, years, lost }, id, elapsed, burn) {
+export function courseText({ fate, other, years, lost }, id, elapsed, burn, captive = false) {
   const left = Math.max(0, years - elapsed),
     others = (lost || []).filter((lostId) => lostId !== other && lostId !== id),
     end =
       fate === 'contact'
         ? `meets ${other == null ? 'another body' : label(other)} in ${time(left)}`
         : fate === 'star'
-          ? `falls into the star in ${time(left)}`
+          ? `falls into the ${captive ? 'black hole' : 'star'} in ${time(left)}`
           : fate === 'escape'
-            ? 'leaves the system'
-            : `clear for ${time(left)}`;
+            ? captive
+              ? 'free of the black hole'
+              : 'leaves the system'
+            : captive
+              ? 'still held by the black hole'
+              : `clear for ${time(left)}`;
   return `${burn ? 'After this burn' : 'Course'} · ${end}.${others.length ? ` ${others.map(label).join(', ')} would be lost.` : ''}`;
 }
 export function alarmText(forecast, elapsed) {
@@ -68,18 +72,30 @@ export function installCourse(app) {
     show = () => {
       const danger = seen && ['contact', 'star'].includes(seen.fate);
       $('course').hidden = !seen;
-      if (app.renderer)
-        app.renderer.course = seen && (danger || burn || app.tour.active()) ? seen : null;
-      if (!seen) return;
+      const captive = isBreakaway(app.state.config.contract);
+      if (!seen) {
+        if (app.renderer) app.renderer.course = null;
+        return;
+      }
       const flight = isProbe(app.selectedBody) && app.tour.read(seen, true);
       $('course').textContent = flight
         ? flight.text
-        : courseText(seen, app.selectedBody, elapsed(seen), burn);
+        : courseText(seen, app.selectedBody, elapsed(seen), burn, captive);
       $('course').dataset.tone = flight
         ? flight.tone
-        : danger || seen.fate === 'escape'
-          ? 'danger'
-          : 'good';
+        : captive && !danger
+          ? seen.fate === 'escape'
+            ? 'good'
+            : 'warn'
+          : danger || seen.fate === 'escape'
+            ? 'danger'
+            : 'good';
+      // A path out of the system is a loss, except for a probe that has to get away.
+      if (app.renderer)
+        app.renderer.course =
+          danger || burn || captive || app.tour.active()
+            ? { ...seen, welcome: captive && seen.fate === 'escape' }
+            : null;
     },
     course = new Forecaster(ask, (forecast) => {
       seen = forecast;

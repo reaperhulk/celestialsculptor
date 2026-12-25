@@ -1,4 +1,4 @@
-import { isHole } from './old-star.js';
+import { isDark } from './old-star.js';
 import { label } from './names.js';
 export const MIN_ZOOM = 0.012,
   MAX_ZOOM = 20;
@@ -50,8 +50,8 @@ export function sceneContext(state, center, zoom, width, height, tilt, follow) {
     dy = Math.abs(star.pos.y - center.y);
   const near = Math.hypot(Math.max(0, dx - hx), Math.max(0, dy - hy)),
     far = Math.hypot(dx + hx, dy + hy);
-  // Nothing is warm around a black hole.
-  return !isHole(state) && near <= state.status.zone_outer && far >= state.status.zone_inner
+  // Nothing is warm around a star that has gone out.
+  return !isDark(state) && near <= state.status.zone_outer && far >= state.status.zone_inner
     ? 'Potential habitable zone'
     : 'System view';
 }

@@ -1,4 +1,14 @@
-import { agedColor, chill, fed, heatMass, isHole, redness, shell } from './old-star.js';
+import {
+  agedColor,
+  chill,
+  fed,
+  heatMass,
+  isDark,
+  isHole,
+  isPulsar,
+  redness,
+  shell,
+} from './old-star.js';
 import { primary, project, unproject } from './geometry.js';
 import { COMET_LIMIT, cometActivity, cometTail, impactSparks, probeSketch } from './effects.js';
 import { cueOf, lifeLevel, lifeYears } from './life.js';
@@ -33,6 +43,7 @@ import { forecastTone } from './forecast.js';
 import { REACH } from './tour.js';
 import { isProbe } from './names.js';
 import { updateTrails } from './trails.js';
+import { Ghost } from './ghost.js';
 import { PreviewCache, aimPoint } from './preview.js';
 
 const COOL_STAR = [1, 0.48, 0.19],
@@ -67,6 +78,8 @@ const PULSES = {
   extinct: { color: [1, 0.36, 0.3], reach: 0.14, seconds: 2.6, scaled: true, rings: 2 },
   complete: { color: [1, 0.83, 0.5], reach: 6.5, seconds: 3.6, rings: 3 },
   ring: { color: [0.95, 0.85, 0.66], reach: 0.14, seconds: 2.6, scaled: true, rings: 3 },
+  dark: { color: [0.62, 0.7, 1], reach: 3.5, seconds: 3.2, rings: 3 },
+  nova: { color: [0.86, 0.92, 1], reach: 9, seconds: 4.2, rings: 3 },
   star: { color: [1, 0.62, 0.34], reach: 5, seconds: 3.6, rings: 2 },
   ignite: { color: [1, 0.4, 0.22], reach: 2.4, seconds: 3, rings: 3 },
 };
@@ -143,6 +156,8 @@ export class Renderer {
     this.motion = new MotionSamples();
     this.showTrails = true;
     this.showPreview = true;
+    this.showGhost = true;
+    this.ghost = new Ghost();
     this.reduceMotion = false;
     this.state = null;
     this.draft = null;
@@ -330,6 +345,7 @@ export class Renderer {
       return;
     }
     this.trailSamples = decodeTrailSamples(state.trail_samples);
+    this.ghost.hear(state, this.trailSamples);
     updateTrails(this.trails, this.state, state, false, this.selected, this.trailSamples);
     updateTrails(this.moonTrails, this.state, state, true, this.selected, this.trailSamples);
     const replaced =
@@ -812,6 +828,7 @@ export class Renderer {
     );
     const hole = isHole(this.state);
     gl.uniform1f(this.location(this.background, 'u_hole'), Number(hole));
+    gl.uniform1f(this.location(this.background, 'u_pulsar'), Number(isPulsar(this.state)));
     gl.uniform1f(this.location(this.background, 'u_fed'), hole ? fed(this.state) : 0);
     gl.uniform1f(
       this.location(this.background, 'u_starRadius'),
@@ -827,9 +844,9 @@ export class Renderer {
     gl.uniform2f(this.location(this.background, 'u_star'), starPosition.x, starPosition.y);
     gl.uniform2f(
       this.location(this.background, 'u_zone'),
-      // Nothing is warm around a black hole, so no band is drawn.
-      hole ? -2 : this.state.status.zone_inner,
-      hole ? -1 : this.state.status.zone_outer,
+      // Nothing is warm around a star that has gone out, so no band is drawn.
+      isDark(this.state) ? -2 : this.state.status.zone_inner,
+      isDark(this.state) ? -1 : this.state.status.zone_outer,
     );
     gl.uniform1f(this.location(this.background, 'u_grid'), Number(this.showGrid && !this.clean));
     gl.drawArrays(gl.TRIANGLES, 0, 3);
@@ -878,6 +895,17 @@ export class Renderer {
           if (last) break;
         }
       }
+    if (this.showGhost && !this.clean && !reference)
+      this.ghostsSeen = this.ghost.draw(
+        lines,
+        drawnTick,
+        starPosition,
+        (id) => {
+          const at = this.displayPositions.get(id);
+          return at && [at.x - starPosition.x, at.y - starPosition.y];
+        },
+        this.zoom,
+      );
     if (this.draft && this.previewVisible && !this.clean) {
       const forecast = this.forecast,
         path = forecast?.path.map((p) => [p.x, p.y]) || this.previewPath,
@@ -898,7 +926,7 @@ export class Renderer {
     }
     if (this.course && !this.clean && !(this.draft && this.previewVisible)) {
       const { path } = this.course,
-        color = FORECAST_COLORS[forecastTone(this.course)],
+        color = FORECAST_COLORS[this.course.welcome ? 'good' : forecastTone(this.course)],
         { x, y } = starPosition;
       for (let i = 1; i < path.length; i++)
         if (i % 4 < 2)

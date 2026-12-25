@@ -22,6 +22,11 @@ export const isExodus = (number) => number >= EXODUS_FIRST && number < EXODUS_FI
 export const TOUR_FIRST = 4_000_001;
 export const TOUR_COUNT = 16;
 export const isTour = (number) => number >= TOUR_FIRST && number < TOUR_FIRST + TOUR_COUNT;
+// Breakaway: a fixed set of probes to free from a black hole.
+export const BREAKAWAY_FIRST = 5_000_001;
+export const BREAKAWAY_COUNT = 12;
+export const isBreakaway = (number) =>
+  number >= BREAKAWAY_FIRST && number < BREAKAWAY_FIRST + BREAKAWAY_COUNT;
 // Each of these puts a living world in danger, and they share the tools that go with it.
 export const isDefense = (number) => isRescue(number) || isWatch(number) || isExodus(number);
 const LETTERS = { economy: 'e', restraint: 'r', swift: 's' };
@@ -34,6 +39,7 @@ export function contractTitle(number) {
   if (isWatch(number)) return 'THE LONG WATCH';
   if (isExodus(number)) return `EXODUS ${number - EXODUS_FIRST + 1} / ${EXODUS_COUNT}`;
   if (isTour(number)) return `TOUR ${number - TOUR_FIRST + 1} / ${TOUR_COUNT}`;
+  if (isBreakaway(number)) return `BREAKAWAY ${number - BREAKAWAY_FIRST + 1} / ${BREAKAWAY_COUNT}`;
   if (!isDaily(number)) return `CONTRACT ${number}`;
   const date = new Date(
     Math.floor(number / 10_000),
@@ -75,9 +81,16 @@ export function nextTour(records) {
   while (records?.[number] !== undefined && isTour(number + 1)) number++;
   return number;
 }
+export function nextBreakaway(records) {
+  let number = BREAKAWAY_FIRST;
+  while (records?.[number] !== undefined && isBreakaway(number + 1)) number++;
+  return number;
+}
 // Numbers already won in the same series as `number`, newest first.
 export function wonBefore(records, number) {
-  const series = [isRescue, isExodus, isTour, (n) => n < LADDER_END].find((of) => of(number));
+  const series = [isRescue, isExodus, isTour, isBreakaway, (n) => n < LADDER_END].find((of) =>
+    of(number),
+  );
   if (!series) return [];
   return Object.keys(records || {})
     .map(Number)
@@ -93,7 +106,9 @@ export const canContract = (profile, number) =>
       ? number <= nextExodus(profile.contracts)
       : isTour(number)
         ? number <= nextTour(profile.contracts)
-        : isDaily(number) || isWatch(number) || number <= nextContract(profile.contracts));
+        : isBreakaway(number)
+          ? number <= nextBreakaway(profile.contracts)
+          : isDaily(number) || isWatch(number) || number <= nextContract(profile.contracts));
 export function awardContract(profile, number, codes = []) {
   const records = profile.contracts || {},
     earned = codes.map((code) => LETTERS[code] || '').join('');

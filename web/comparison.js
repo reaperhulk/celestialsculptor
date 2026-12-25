@@ -10,6 +10,7 @@ const LABELS = {
   migration: 'Disk torque',
   age_star: 'Star grows old',
   collapse: 'Star collapses',
+  explode: 'Star explodes',
   settle: 'Bring life',
   generate_system: 'Generate system',
   generate: 'Generate system',

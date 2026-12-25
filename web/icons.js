@@ -161,11 +161,26 @@ export function setupIcon({ commands, config }) {
     degrees = (angle) => (angle * 180) / Math.PI;
   // A moon family is drawn by the generator, so borrow the picture of one.
   if (!commands.length) return MISSION_ICONS[7];
+  const hole = commands.some((c) => c.type === 'collapse');
+  if (hole) worlds.push([C, C, 5, 'amber']);
+  // Threads of an explosion, thrown out all around a small blue spark.
+  const burst = commands.some((c) => c.type === 'explode');
+  if (burst)
+    for (let i = 0; i < 26; i++)
+      worlds.push(at(8 + 11 * ((i * 0.618) % 1), i * 137.5, 1.1, 'amber'));
   worlds.push([
     C,
     C,
-    3.6 * Math.cbrt(config.star_mass),
-    config.star_mass < 0.85 ? 'red' : config.star_mass > 1.2 ? 'blue' : 'star',
+    burst ? 2.2 : 3.6 * Math.cbrt(config.star_mass),
+    hole
+      ? 'dark'
+      : burst
+        ? 'ice'
+        : config.star_mass < 0.85
+          ? 'red'
+          : config.star_mass > 1.2
+            ? 'blue'
+            : 'star',
   ]);
   for (const disk of disks)
     for (let i = 0; i < 22; i++)
@@ -200,6 +215,15 @@ export function contractIcon({ brief }, danger = null) {
       worlds: [sun(9.5), at(12, 215, 1.8, 'dust'), at(19.5, 40, 3.6, 'green')].map((w, i) =>
         i ? w : [...w.slice(0, 3), 'red'],
       ),
+    };
+  if (danger === 'breakaway')
+    return {
+      rings: [[30, 24, 14, 7, 0], circle(7.5)],
+      worlds: [
+        [C, C, 6.4, 'amber'],
+        [C, C, 5, 'dark'],
+        [40.5, 27, 1.8, 'ice'],
+      ],
     };
   if (danger === 'tour')
     return {

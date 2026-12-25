@@ -34,3 +34,21 @@ test('a star can collapse into a black hole that drops out of the light', async 
   await expect(page.locator('#collapse-star')).toBeVisible();
   await expect(page.locator('#inspect-body option').first()).toHaveText('The star');
 });
+
+test('a star can explode and leave a pulsar', async ({ page }) => {
+  await page.goto('/');
+  await page.waitForSelector('#play:not([disabled])');
+  await expect(page.locator('#explode-star')).toBeHidden();
+  await page.locator('#sandbox').click();
+  await page.locator('#launch').click();
+  await page.locator('#explode-star').click();
+  await expect(page.locator('#headline')).toContainText('blows itself apart');
+  await expect(page.locator('#explode-star')).toBeHidden();
+  await expect(page.locator('#age-star')).toHaveText('A pulsar now');
+  await expect(page.locator('#collapse-star')).toBeVisible();
+  await page.locator('#inspect-body').selectOption('0');
+  await expect(page.locator('#inspect-body option').first()).toHaveText('The pulsar');
+  await expect(page.locator('#inspector')).toContainText('spins many times a second');
+  await page.locator('#undo').click();
+  await expect(page.locator('#explode-star')).toBeVisible();
+});

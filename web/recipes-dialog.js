@@ -41,6 +41,7 @@ export function installRecipesDialog(app) {
               if (recipe.focus !== undefined) {
                 app.selectedBody = recipe.focus;
                 app.renderer?.focus(recipe.focus);
+                if (recipe.zoom) app.renderer?.cameraTo(app.renderer.center, recipe.zoom);
                 inspect();
               }
               if (recipe.speed) await send('speed', { value: recipe.speed });

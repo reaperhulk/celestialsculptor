@@ -2332,6 +2332,7 @@ body.cinema
     .cinema-bar,
     .phenomenon,
     .headline,
+    .watch-again,
     .world-label,
     .ground-caption,
     .sky-name,
@@ -2812,5 +2813,24 @@ body[data-panel='sculpt'] .sculpt-panel.rescue {
     left: 10px;
     width: calc(100% - 20px);
     max-width: none;
+  }
+}
+
+/* An instant replay, offered under the headline for as long as it stays. */
+.watch-again {
+  position: absolute;
+  bottom: 134px;
+  left: 50%;
+  min-height: 32px;
+  padding: 4px 14px;
+  transform: translateX(-50%);
+  border-radius: 999px;
+  background: #0f1c2bd9;
+  font-size: 13px;
+}
+@media (max-width: 760px) {
+  .watch-again {
+    top: 134px;
+    bottom: auto;
   }
 }

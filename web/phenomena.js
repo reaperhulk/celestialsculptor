@@ -1,6 +1,6 @@
 import { ignited, primary } from './geometry.js';
 import { lifeStage, lifeYears } from './life.js';
-import { isHole } from './old-star.js';
+import { isDark, isHole, isPulsar } from './old-star.js';
 
 // The field guide: things gravity does that are worth seeing once. Everything here
 // reads ordinary snapshots, so the guide watches challenges and the sandbox alike.
@@ -173,7 +173,7 @@ export const PHENOMENA = [
     name: 'Into the fire',
     hint: 'Send something into the star.',
     note: 'Some stars carry the chemical trace of planets they swallowed.',
-    test: (s) => s.fresh.some((e) => e.kind === 'absorb'),
+    test: (s) => !isHole(s) && s.fresh.some((e) => e.kind === 'absorb'),
     rings: [[16, 24, 6, 18, 35]],
     worlds: [
       [27, 30, 10, 'star'],
@@ -583,7 +583,7 @@ export const PHENOMENA = [
     name: 'Swallowed at sunset',
     hint: 'Let a sandbox star grow old with a world close by.',
     note: 'In five billion years the Sun will swell like this and take Mercury and Venus.',
-    test: (s) => s.star_age && !isHole(s) && s.fresh.some((e) => e.kind === 'absorb'),
+    test: (s) => s.star_age && !isDark(s) && s.fresh.some((e) => e.kind === 'absorb'),
     rings: [],
     worlds: [
       [20, 26, 16, 'red'],
@@ -654,6 +654,34 @@ export const PHENOMENA = [
     worlds: [
       [24, 24, 9, 'dark'],
       [35, 14, 3, 'amber'],
+    ],
+  },
+  {
+    id: 'lighthouse',
+    name: 'A lighthouse in the wreck',
+    hint: 'Let a sandbox star explode.',
+    note: 'The first pulsar found kept time so well that its discoverers noted it down as LGM, for little green men.',
+    test: (s) => isPulsar(s) && s.star_age.years > 0.5,
+    rings: [[24, 24, 19, 17]],
+    worlds: [
+      [24, 24, 3, 'ice'],
+      [9, 12, 2, 'amber'],
+      [39, 36, 2, 'amber'],
+    ],
+  },
+  {
+    id: 'clinger',
+    name: 'Held by a third',
+    hint: 'Let a star explode while a world lingers at the far end of a long orbit.',
+    note: 'The first planets ever found around another star circle a pulsar.',
+    test: (s) =>
+      isPulsar(s) &&
+      s.star_age.years > 3 &&
+      s.orbits.some(([, orbit]) => orbit.bound && orbit.eccentricity < 1),
+    rings: [[26, 24, 19, 9]],
+    worlds: [
+      [14, 24, 3, 'ice'],
+      [44, 26, 3.4, 'green'],
     ],
   },
   {

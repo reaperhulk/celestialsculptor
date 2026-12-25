@@ -6,7 +6,7 @@ import { ringGlow, scorch } from './appearance.js';
 import { cometActivity } from './effects.js';
 import { lifeLevel, lifeYears } from './life.js';
 import { label } from './names.js';
-import { chill, heatMass, isHole, redness, shell } from './old-star.js';
+import { chill, heatMass, isHole, isPulsar, redness, shell } from './old-star.js';
 import { describe } from './world-label.js';
 
 const DAY_SECONDS = 75,
@@ -395,7 +395,8 @@ export class Ground {
     gl.uniform2f(at('u_ring'), ...ringOver(state, this.id));
     one('u_red', redness(state.star_age));
     one('u_flash', flash);
-    one('u_hole', Number(isHole(state)));
+    // Half dark: no daylight, but a point of light that sweeps by.
+    one('u_hole', isHole(state) ? 1 : isPulsar(state) ? 0.5 : 0);
     gl.uniform4f(at('u_sun'), ...sun);
     gl.uniform3f(at('u_sunColor'), ...renderer.sunColor().map((c) => c * bright));
     gl.uniform3f(at('u_airTint'), ...tint);

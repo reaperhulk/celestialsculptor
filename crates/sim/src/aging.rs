@@ -4,7 +4,9 @@
 //! pull on every world eases and its orbit widens.
 //!
 //! A star can also go out: all of it falls into a black hole at once. Its mass stays,
-//! so no orbit changes, but its light is gone and so is the green band.
+//! so no orbit changes, but its light is gone and so is the green band. Or it blows itself
+//! apart and most of its mass is gone at once: a world on a round orbit is then too fast
+//! to be held, and only one lingering far out on a long orbit may stay.
 use crate::*;
 
 /// Ticks of growing before the outer layers go.
@@ -22,9 +24,11 @@ const BRIGHTEST: f64 = 4.;
 /// A dwarf is drawn, and struck, larger than life like everything else here.
 const DWARF_RADIUS: f64 = 0.02;
 /// Whatever comes this close to a black hole is gone. Far larger than a real one.
-const HOLE_RADIUS: f64 = 0.02;
+pub(crate) const HOLE_RADIUS: f64 = 0.02;
 /// The little light left around one puts the green band inside the hole itself.
 const EMBER: f64 = 0.01;
+/// What an exploding star leaves behind. Half would be the limit for a round orbit.
+const REMNANT: f64 = 0.35;
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
@@ -33,6 +37,7 @@ pub enum Stage {
     Shedding,
     Dwarf,
     Hole,
+    Pulsar,
 }
 /// Where an old star is in its last days, and how far through that stage.
 #[derive(Clone, Copy, Debug, Serialize, PartialEq)]
@@ -48,6 +53,13 @@ impl World {
         if let Some(since) = self.dark_since {
             return Some(Age {
                 stage: Stage::Hole,
+                progress: 1.,
+                years: (self.tick - since) as f64 * DT,
+            });
+        }
+        if let Some(since) = self.burst_since {
+            return Some(Age {
+                stage: Stage::Pulsar,
                 progress: 1.,
                 years: (self.tick - since) as f64 * DT,
             });
@@ -70,7 +82,8 @@ impl World {
     pub(crate) fn glow(&self) -> f64 {
         let swollen = match self.star_age() {
             Some(Age {
-                stage: Stage::Hole, ..
+                stage: Stage::Hole | Stage::Pulsar,
+                ..
             }) => return EMBER,
             Some(Age {
                 stage: Stage::Giant,
@@ -123,6 +136,34 @@ impl World {
         );
         Ok(())
     }
+    pub(crate) fn apply_explode(&mut self) -> Result<(), SimError> {
+        if !self.config.is_sandbox() {
+            return Err(SimError::Locked(
+                "Only a star in the sandbox can explode".into(),
+            ));
+        }
+        if self.dark_since.is_some() || self.burst_since.is_some() {
+            return Err(SimError::Invalid("This star is dead already".into()));
+        }
+        self.burst_since = Some(self.tick);
+        self.lose(REMNANT);
+        self.bodies[0].radius = DWARF_RADIUS;
+        let sterilized = !self.life.is_empty();
+        self.life.clear();
+        self.emit(
+            EventKind::Star,
+            0,
+            format!(
+                "The star blows itself apart. Two thirds of its pull is gone with it{}",
+                if sterilized {
+                    ", and so is all life"
+                } else {
+                    ""
+                }
+            ),
+        );
+        Ok(())
+    }
     pub(crate) fn age_star(&mut self) {
         let Some(age) = self.star_age() else {
             return;
@@ -132,14 +173,14 @@ impl World {
         self.bodies[0].radius = match age.stage {
             Stage::Giant => young + (giant - young) * age.progress.powi(3),
             Stage::Shedding => giant + (DWARF_RADIUS - giant) * age.progress.sqrt(),
-            Stage::Dwarf => DWARF_RADIUS,
+            Stage::Dwarf | Stage::Pulsar => DWARF_RADIUS,
             Stage::Hole => HOLE_RADIUS,
         };
-        if age.stage == Stage::Hole {
+        if matches!(age.stage, Stage::Hole | Stage::Pulsar) {
             return;
         }
         if age.stage == Stage::Shedding && self.tick.is_multiple_of(EVERY) {
-            self.shed();
+            self.lose(KEPT);
         }
         let t = self.tick - self.aging_since.expect("an old star has a birthday");
         if t == SWELL {
@@ -156,18 +197,19 @@ impl World {
             );
         }
     }
-    fn shed(&mut self) {
+    /// Leaves the star with this share of itself. The rest is gone, with its motion.
+    fn lose(&mut self, kept: f64) {
         let before = self.affected_energy(&[0]);
         let star = &mut self.bodies[0];
-        let lost = star.mass * (1. - KEPT);
+        let lost = star.mass * (1. - kept);
         let momentum = star.vel.scale(lost);
-        let angular = lost * star.pos.cross(star.vel) + star.spin * (1. - KEPT);
+        let angular = lost * star.pos.cross(star.vel) + star.spin * (1. - kept);
         star.mass -= lost;
-        star.spin *= KEPT;
+        star.spin *= kept;
         star.material = Material {
-            rock: star.material.rock * KEPT,
-            ice: star.material.ice * KEPT,
-            gas: star.material.gas * KEPT,
+            rock: star.material.rock * kept,
+            ice: star.material.ice * kept,
+            gas: star.material.gas * kept,
         };
         self.escaped_mass += lost;
         self.escaped_momentum = self.escaped_momentum.plus(momentum);

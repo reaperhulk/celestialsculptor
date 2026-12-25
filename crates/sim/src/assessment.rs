@@ -73,6 +73,11 @@ impl World {
             (Some(plan), _) if self.touring() => {
                 (plan.economy, plan.moves, crate::tour::swift(plan.number))
             }
+            (Some(plan), _) if self.breaking_away() => (
+                plan.economy,
+                plan.moves,
+                crate::breakaway::swift(plan.number),
+            ),
             (Some(plan), _) => (plan.economy, plan.moves, plan.hold_years + 1.),
             (None, Some(mission)) => MEDALS[mission],
             (None, None) => return result,

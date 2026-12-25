@@ -21,6 +21,10 @@ const cues = {
   ignite: [[33, 45, 52, 57, 61, 64, 69], 0.16, 2.6, { level: 0.26, attack: 0.05 }],
   // A star's last days: a slow, falling fifth far below everything.
   star: [[50, 45, 38, 33], 0.42, 3.4, { wave: 'triangle', bend: 0.94, level: 0.26, attack: 0.09 }],
+  // A star goes out: everything slides down into one note.
+  dark: [[57, 50, 45, 38, 26], 0.22, 4.4, { wave: 'triangle', bend: 0.5, level: 0.28 }],
+  // A star blows apart: a hammer blow far below, and a chord that keeps ringing.
+  nova: [[21, 28, 33, 45, 52, 59, 64], 0.05, 5.2, { wave: 'triangle', bend: 0.72, level: 0.34 }],
   // Life takes hold: a rising pentatonic breath. Its end is the same shape, falling.
   life: [[62, 66, 69, 73, 78], 0.13, 1.9, { level: 0.2, attack: 0.04 }],
   // A postcard arrives: two small bells and an open fifth above them.
@@ -72,7 +76,9 @@ export function impulse(length, channel) {
 // Loud enough to hear on a phone; the limiter below holds the busiest moments.
 const MASTER = 0.95;
 // Each kind of star has its own key: small ones sound lower and warmer.
-export const starKey = (mass) => (mass < 0.85 ? -3 : mass > 1.2 ? 2 : 0);
+// Around a black hole the music sinks by a fourth.
+export const starKey = (mass, hole = false) =>
+  (mass < 0.85 ? -3 : mass > 1.2 ? 2 : 0) - (hole ? 5 : 0);
 // Sound is opt-in and entirely local. No media downloads or autoplay attempts.
 export class Soundscape {
   constructor() {

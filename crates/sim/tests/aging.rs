@@ -165,3 +165,48 @@ fn an_old_star_can_collapse_at_any_age_and_stops_aging() {
     assert_eq!((w.bodies[0].mass, w.bodies[0].radius), (mass, radius));
     assert_eq!(World::from_replay(w.replay()).unwrap(), w);
 }
+
+#[test]
+fn an_exploding_star_loses_its_round_orbits_but_not_a_world_far_out_on_a_long_one() {
+    let mut w = system(&[(1., Kind::Rocky), (2., Kind::Giant)]);
+    w.apply(Command::LaunchMass {
+        kind: Kind::Ice,
+        mass: 1.,
+        radius: 5.,
+        angle: 1.,
+        speed: 0.6,
+    })
+    .unwrap();
+    w.advance(YEAR / 2 + 3);
+    let before = w.balances();
+    w.apply(Command::Explode).unwrap();
+    let after = w.balances();
+    assert!((after.mass - before.mass).abs() < 1e-12);
+    assert!(after.momentum.minus(before.momentum).norm() < 1e-10);
+    assert!((after.angular_momentum - before.angular_momentum).abs() < 1e-10);
+    assert!((after.energy_balance - before.energy_balance).abs() < 1e-9);
+    assert_eq!(w.star_age().unwrap().stage, Stage::Pulsar);
+    let bound: Vec<_> = w.bodies[1..].iter().map(|b| w.orbit(b).bound).collect();
+    assert_eq!(bound, [false, false, true]);
+    assert!(w.apply(Command::Explode).is_err());
+    assert!(w.apply(Command::AgeStar).is_err());
+    w.advance(YEAR * 3 + 5);
+    let reload = World::from_checkpoint(&w.checkpoint().unwrap(), &w.replay()).unwrap();
+    assert_eq!(reload, w);
+    assert_eq!(World::from_replay(w.replay()).unwrap(), w);
+    // What is left can still fall in on itself.
+    w.apply(Command::Collapse).unwrap();
+    assert_eq!(w.star_age().unwrap().stage, Stage::Hole);
+    let mut challenge = World::new(Config::default()).unwrap();
+    assert!(challenge.apply(Command::Explode).is_err());
+}
+#[test]
+fn no_life_outlasts_an_explosion() {
+    let mut w = system(&[(1.1, Kind::Rocky)]);
+    w.advance(YEAR * 6);
+    assert_eq!(w.life.len(), 1);
+    w.apply(Command::Explode).unwrap();
+    assert!(w.events.last().unwrap().text.contains("all life"));
+    w.advance(YEAR);
+    assert!(w.life.is_empty());
+}

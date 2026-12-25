@@ -193,6 +193,8 @@ impl World {
             || w.aging_since
                 .is_some_and(|t| t > w.tick || !(w.config.is_sandbox() || w.leaving()))
             || w.dark_since
+                .is_some_and(|t| t > w.tick || !(w.config.is_sandbox() || w.breaking_away()))
+            || w.burst_since
                 .is_some_and(|t| t > w.tick || !w.config.is_sandbox())
             || w.rng == 0
             || w.work_units > MAX_WORK_UNITS

@@ -3,7 +3,7 @@ use celestial_sim::*;
 fn sandbox_recipes_exhibit_their_advertised_outcomes() {
     let recipes: Vec<serde_json::Value> =
         serde_json::from_str(include_str!("../../../web/recipes.json")).unwrap();
-    assert_eq!(recipes.len(), 15);
+    assert_eq!(recipes.len(), 17);
     for recipe in recipes {
         let config: Config = serde_json::from_value(recipe["config"].clone()).unwrap();
         assert_eq!(config.mission, None);
@@ -52,6 +52,17 @@ fn sandbox_recipes_exhibit_their_advertised_outcomes() {
                 w.advance(512 * 12);
                 assert_eq!(w.star_age().unwrap().stage, aging::Stage::Dwarf);
                 assert!(w.bodies.iter().any(|b| b.kind == Kind::Giant));
+            }
+            "blown-apart" => {
+                assert_eq!((w.absorbed, w.collisions), (0, 0));
+                assert_eq!(w.star_age().unwrap().stage, aging::Stage::Pulsar);
+                let held = w.bodies[1..].iter().filter(|b| w.orbit(b).bound).count();
+                assert_eq!(held, 1);
+            }
+            "into-the-dark" => {
+                assert_eq!((w.absorbed, w.collisions, w.ejections), (4, 0, 0));
+                assert_eq!(w.status().planets, 5);
+                assert_eq!(w.star_age().unwrap().stage, aging::Stage::Hole);
             }
             "second-sun" => {
                 assert_eq!(w.status().moons, 2);

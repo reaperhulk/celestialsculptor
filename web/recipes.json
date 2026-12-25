@@ -62,7 +62,11 @@
         "angle": 0,
         "speed": 1
       },
-      { "type": "settle", "id": 3, "years": 60 }
+      {
+        "type": "settle",
+        "id": 3,
+        "years": 60
+      }
     ]
   },
   {
@@ -239,6 +243,166 @@
       },
       {
         "type": "age_star"
+      }
+    ]
+  },
+  {
+    "id": "into-the-dark",
+    "name": "Into the dark",
+    "description": "This star has gone out, and its worlds still circle the place where it was. Four strays are falling toward it, and two will only come close.",
+    "version": 7,
+    "seed": 2009,
+    "focus": 0,
+    "zoom": 1.5,
+    "speed": 0.25,
+    "config": {
+      "seed": 2009,
+      "mission": null,
+      "star_mass": 1.4
+    },
+    "commands": [
+      {
+        "type": "launch_mass",
+        "kind": "rocky",
+        "mass": 1,
+        "radius": 1.0,
+        "angle": 0.4,
+        "speed": 1
+      },
+      {
+        "type": "launch_mass",
+        "kind": "giant",
+        "mass": 240,
+        "radius": 2.4,
+        "angle": 2.9,
+        "speed": 1
+      },
+      {
+        "type": "launch_mass",
+        "kind": "ice",
+        "mass": 1.5,
+        "radius": 3.9,
+        "angle": 5.1,
+        "speed": 1
+      },
+      {
+        "type": "launch_mass",
+        "kind": "ice",
+        "mass": 0.4,
+        "radius": 1.3,
+        "angle": 4.0,
+        "speed": 0.27
+      },
+      {
+        "type": "launch_mass",
+        "kind": "ice",
+        "mass": 0.6,
+        "radius": 3.2,
+        "angle": 1.6,
+        "speed": 0.24
+      },
+      {
+        "type": "launch_mass",
+        "kind": "rocky",
+        "mass": 0.5,
+        "radius": 1.5,
+        "angle": 5.7,
+        "speed": 0.02
+      },
+      {
+        "type": "launch_mass",
+        "kind": "ice",
+        "mass": 2,
+        "radius": 2.0,
+        "angle": 2.0,
+        "speed": 0.02
+      },
+      {
+        "type": "launch_mass",
+        "kind": "rocky",
+        "mass": 5,
+        "radius": 2.9,
+        "angle": 4.3,
+        "speed": 0.02
+      },
+      {
+        "type": "launch_mass",
+        "kind": "giant",
+        "mass": 60,
+        "radius": 3.6,
+        "angle": 0.9,
+        "speed": 0.02
+      },
+      {
+        "type": "collapse"
+      }
+    ]
+  },
+  {
+    "id": "blown-apart",
+    "name": "Blown apart",
+    "description": "The star explodes in this very moment, and two thirds of its pull is gone. Five worlds fly off. One was slow and far out, and stays.",
+    "version": 7,
+    "seed": 1054,
+    "focus": 0,
+    "zoom": 4,
+    "speed": 1,
+    "config": {
+      "seed": 1054,
+      "mission": null,
+      "star_mass": 1.4
+    },
+    "commands": [
+      {
+        "type": "launch_mass",
+        "kind": "rocky",
+        "mass": 0.5,
+        "radius": 0.5,
+        "angle": 1,
+        "speed": 1
+      },
+      {
+        "type": "launch_mass",
+        "kind": "rocky",
+        "mass": 1,
+        "radius": 0.9,
+        "angle": 3.4,
+        "speed": 1
+      },
+      {
+        "type": "launch_mass",
+        "kind": "rocky",
+        "mass": 2,
+        "radius": 1.4,
+        "angle": 5.6,
+        "speed": 1
+      },
+      {
+        "type": "launch_mass",
+        "kind": "giant",
+        "mass": 300,
+        "radius": 2.4,
+        "angle": 2.2,
+        "speed": 1
+      },
+      {
+        "type": "launch_mass",
+        "kind": "ice",
+        "mass": 10,
+        "radius": 3.4,
+        "angle": 0.3,
+        "speed": 1
+      },
+      {
+        "type": "launch_mass",
+        "kind": "ice",
+        "mass": 3,
+        "radius": 4.2,
+        "angle": 4.4,
+        "speed": 0.55
+      },
+      {
+        "type": "explode"
       }
     ]
   },

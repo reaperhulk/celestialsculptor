@@ -1,7 +1,7 @@
 import { primary } from './geometry.js';
 import { lifeReading } from './life.js';
 import { label } from './names.js';
-import { isHole, starName } from './old-star.js';
+import { isHole, isPulsar, starName } from './old-star.js';
 import { strongestPerturber, worldType } from './appearance.js';
 import { laneReading, orbitReading, spinReading, quantity } from './readings.js';
 
@@ -52,6 +52,8 @@ export class Inspector {
         state.bodies.find((b) => b.id === (body.parent ?? 0)),
       ),
     );
+    // A pulsar turns far too fast for the reading, and its own line says so.
+    if (body.id === 0 && isPulsar(state)) this.rotation.hidden = true;
     this.material.hidden = body.id === 0;
     this.pull.hidden = true;
     if (body.id === 0) {
@@ -59,7 +61,9 @@ export class Inspector {
         this.orbit,
         isHole(state)
           ? 'It pulls exactly as hard as the star did. There is no warm band around it.'
-          : `The potential habitable zone spans ${state.status.zone_inner.toFixed(2)}–${state.status.zone_outer.toFixed(2)} AU.`,
+          : isPulsar(state)
+            ? 'It is a city wide, spins many times a second, and holds a third of the mass the star had. There is no warm band around it.'
+            : `The potential habitable zone spans ${state.status.zone_inner.toFixed(2)}–${state.status.zone_outer.toFixed(2)} AU.`,
       );
       return;
     }

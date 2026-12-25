@@ -63,7 +63,7 @@ void main(){
 export const backdropFragment = `#version 300 es
 precision highp float;
 uniform vec2 u_resolution,u_zone,u_star,u_center;
-uniform float u_zoom,u_tilt,u_time,u_grid,u_dpr,u_starRadius,u_flare,u_hole,u_fed;
+uniform float u_zoom,u_tilt,u_time,u_grid,u_dpr,u_starRadius,u_flare,u_hole,u_fed,u_pulsar;
 uniform vec3 u_starColor;
 uniform vec2 u_shell;
 uniform sampler2D u_sky;
@@ -151,9 +151,22 @@ void main(){
   float turn=atan(q.y,q.x);
   float threads=.4+.7*pow(mist(vec2(turn*7.,s*2.5)),2.)+.6*pow(mist(vec2(turn*23.,s*6.)),2.);
   float teal=exp(-pow((s-.6)/.19,2.))+.2*smoothstep(.75,.0,s),rose=exp(-pow((s-.9)/.12,2.));
-  color+=u_shell.y*(vec3(.05,.34,.33)*teal*(.5+wisps)+vec3(.52,.13,.17)*rose*threads+vec3(.3,.17,.06)*exp(-pow((s-.75)/.09,2.))*wisps);
+  // An explosion leaves torn threads of hot gas, amber outside and blue within.
+  if(u_pulsar>0.){
+   float torn=.5*pow(1.-abs(2.*mist(q*7.+wisps*2.)-1.),9.)+.6*pow(1.-abs(2.*mist(q*19.+wisps)-1.),8.)*mist(q*5.+7.)*1.6+.5*pow(1.-abs(2.*mist(q*47.)-1.),6.)*mist(q*11.),inside=smoothstep(1.12,.8,s);
+   color+=u_shell.y*(vec3(.95,.34,.1)*torn*inside*smoothstep(.1,.75,s)*1.1+vec3(.07,.18,.4)*exp(-s*2.6)*(.2+wisps)+vec3(1.,.5,.26)*exp(-pow((s-1.)/.05,2.))*(.25+.75*threads)*.7);
+  }else color+=u_shell.y*(vec3(.05,.34,.33)*teal*(.5+wisps)+vec3(.52,.13,.17)*rose*threads+vec3(.3,.17,.06)*exp(-pow((s-.75)/.09,2.))*wisps);
  }
  if(u_hole>0.){color=color*hole.a+hole.rgb+vec3(.9,.42,.16)*(.05+.3*u_fed+.5*u_flare)*exp(-d/(26.+u_starRadius*2.4))*hole.a;}
+ else if(u_pulsar>0.){
+  // A lighthouse: two beams from a leaning axis, brightest as one sweeps past the eye.
+  float lean=sqrt(max(0.,1.-u_tilt*u_tilt)),spin=u_time*1.7,size=max(2.2,u_starRadius*.5);
+  vec3 axis=vec3(.88*cos(spin),.88*sin(spin)*u_tilt+.47*lean,-.88*sin(spin)*lean+.47*u_tilt);
+  float reach2=length(axis.xy);vec2 way=axis.xy/max(reach2,.001);float along=dot(away,way),off=dot(away,vec2(-way.y,way.x));
+  float width=1.2+abs(along)*.075,beam=exp(-off*off/(width*width))*exp(-abs(along)/(150.*reach2+8.))*smoothstep(0.,5.,abs(along));
+  color+=vec3(.42,.62,1.)*beam*.85+vec3(.9,.96,1.)*exp(-d*d/(size*size))*2.2;
+  color+=vec3(.4,.58,1.)*exp(-d/(7.+u_starRadius))*(.55+1.1*pow(abs(axis.z),6.))*(1.+u_flare*3.);
+ }
  else color+=u_starColor*(near*mix(.85,.05,resolved)+far*mix(.46,.16,resolved)+wide*mix(.13,.1,resolved))*(1.+u_flare*1.2)+vec3(1.,.95,.86)*near*near*mix(.55,.1,resolved);
  // Compress highlights so the glow never clips to a flat disk.
  color=1.-exp(-color*1.12);

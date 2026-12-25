@@ -28,6 +28,14 @@ export function lifeReading(state, id, habitable) {
 }
 // The name an event's sound and ring go by: its kind, unless it was something more.
 export const cueOf = (event, bodies) =>
-  ignited(event, bodies) ? 'ignite' : lost(event) ? 'extinct' : event.kind;
+  ignited(event, bodies)
+    ? 'ignite'
+    : lost(event)
+      ? 'extinct'
+      : event.kind === 'star' && /goes dark/.test(event.text)
+        ? 'dark'
+        : event.kind === 'star' && /blows itself apart/.test(event.text)
+          ? 'nova'
+          : event.kind;
 // Whether a life event is a loss rather than a new beginning.
 export const lost = (event) => event.kind === 'life' && /ended|failed/.test(event.text);

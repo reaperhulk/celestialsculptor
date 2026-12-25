@@ -47,6 +47,8 @@ export class Runtime {
     this.send = send;
     this.sim = null;
     this.playing = false;
+    // A tick at which playback stops by itself, or null to run on.
+    this.until = null;
     this.speed = 1;
     this.debt = 0;
     this.generation = 0;
@@ -376,6 +378,7 @@ export class Runtime {
           case 'play':
             if (typeof message.value !== 'boolean')
               throw new Error('Playback requires true or false');
+            this.until = null;
             this.playing = message.value;
             this.debt = 0;
             if (message.value) {
@@ -386,6 +389,10 @@ export class Runtime {
           case 'speed':
             if (!PLAYBACK_SPEEDS.includes(message.value)) throw new Error('Invalid playback speed');
             this.speed = message.value;
+            break;
+          case 'until':
+            if (!Number.isInteger(message.tick)) throw new Error('Playback stops at a whole tick');
+            this.until = message.tick;
             break;
           case 'step':
             this.timelineSource = null;
@@ -521,8 +528,17 @@ export class Runtime {
       128,
       this.debt + Math.max(0, Math.min(0.1, seconds)) * BASE_TICKS_PER_SECOND * this.speed,
     );
-    const ticks = Math.floor(this.debt);
+    let ticks = Math.floor(this.debt);
     this.debt -= ticks;
+    if (this.until !== null) {
+      const left = this.until - this.sim.tick();
+      if (left <= 0) {
+        this.playing = false;
+        this.until = null;
+        return;
+      }
+      ticks = Math.min(ticks, left);
+    }
     if (ticks && this.usesHelpers()) return this.advanceParallel(ticks);
     if (ticks) {
       const previous = this.sim.flags();

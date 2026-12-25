@@ -1,5 +1,5 @@
 import { Headline } from './headline.js';
-import { agingLabel, isHole, starName } from './old-star.js';
+import { agingLabel, isDark, starName } from './old-star.js';
 import { cueOf, lifeStage, lifeYears } from './life.js';
 import { worldType } from './appearance.js';
 import { BodyFrames } from './body-frame.js';
@@ -52,6 +52,8 @@ import { installWorldLabel } from './world-label.js';
 import { installChronicle, tell } from './chronicle.js';
 import { installImpactor } from './impactor.js';
 import { installCourse } from './course.js';
+import { installAgain } from './again.js';
+import { installBreakaway } from './breakaway.js';
 import { installScrub } from './scrub.js';
 import { PROBE_MASS, installTour } from './tour.js';
 import { installVictory, resultText } from './victory.js';
@@ -63,6 +65,7 @@ import {
   contractTitle,
   isDaily,
   isDefense,
+  isBreakaway,
   isExodus,
   isRescue,
   isTour,
@@ -124,6 +127,7 @@ function positionToast() {
   $('toast').style.bottom = Math.max(12, innerHeight - floor + 16) + 'px';
 }
 addEventListener('resize', positionToast);
+let ghostsExplained = false;
 function toast(message) {
   positionToast();
   $('toast').textContent = message;
@@ -187,7 +191,8 @@ async function sendRequest(type, data = {}, current = null) {
   if (
     state?.reviewing &&
     isSandbox(state.config) &&
-    (['command', 'step', 'undo', 'rewind'].includes(type) || (type === 'play' && data.value))
+    (['command', 'step', 'undo', 'rewind'].includes(type) ||
+      (type === 'play' && data.value && !data.again))
   ) {
     const original = await channel.send('original');
     if (current && !current()) return { playing: playback.playing };
@@ -203,7 +208,9 @@ async function sendRequest(type, data = {}, current = null) {
     }
   }
   return channel.send(type, data).then((reply) => {
+    if (['reset', 'import'].includes(type)) renderer?.ghost.forget();
     if (['command', 'undo', 'rewind', 'step'].includes(type)) {
+      again?.withdraw();
       clearTimeout(autosaveTimer);
       autosaveTimer = setTimeout(autosave, 250);
     } else if (type === 'play' && !data.value) {
@@ -213,7 +220,7 @@ async function sendRequest(type, data = {}, current = null) {
   });
 }
 function send(type, data = {}) {
-  return type === 'play' ? playback.set(data.value) : sendRequest(type, data);
+  return type === 'play' ? playback.set(data.value, data) : sendRequest(type, data);
 }
 function workerFailed(message) {
   ready = false;
@@ -343,7 +350,11 @@ function setMissionUI() {
     $('speed-range').value = speed;
     $('pitch').value = '0';
   }
-  document.querySelector('.sculpt-panel').classList.toggle('rescue', isDefense(contract));
+  document
+    .querySelector('.sculpt-panel')
+    .classList.toggle('rescue', isDefense(contract) || isBreakaway(contract));
+  // Nothing can be launched there, so the tools for it stay away.
+  $('creation-tools').hidden = $('place-mode').hidden = isBreakaway(contract);
   $('sculpt-title').textContent = [7, 13].includes(mission)
     ? 'Create a moon'
     : mission !== null && mission >= 3 && mission <= 5
@@ -445,10 +456,14 @@ const hasNext = (number) =>
     ? isExodus(number + 1)
     : isTour(number)
       ? isTour(number + 1)
-      : !isDaily(number) && !isWatch(number) && (!isRescue(number) || isRescue(number + 1));
+      : isBreakaway(number)
+        ? isBreakaway(number + 1)
+        : !isDaily(number) && !isWatch(number) && (!isRescue(number) || isRescue(number + 1));
 let course = null,
   tour = null,
-  scrub = null;
+  scrub = null,
+  again = null,
+  breakaway = null;
 let moonHost = null,
   offerThrow = null;
 let inspectorIds = '';
@@ -457,7 +472,7 @@ function inspect() {
   const listed = (state?.bodies || []).slice(0, 256),
     chosen = state?.bodies.find((b) => b.id === selectedBody);
   if (chosen && !listed.some((b) => b.id === chosen.id)) listed.push(chosen);
-  const ids = `${state?.config.seed}:${isHole(state)}${listed.map((b) => b.id + b.kind[0]).join(',')}`;
+  const ids = `${state?.config.seed}:${starName(state)}${listed.map((b) => b.id + b.kind[0]).join(',')}`;
   if (ids !== inspectorIds) {
     inspectorIds = ids;
     $('inspect-body').replaceChildren();
@@ -516,7 +531,7 @@ function inspect() {
     $('nudge-controls').querySelector('p').textContent =
       isDefense(contract) || isProbe(body.id)
         ? `${plural(Math.floor(state.status.remaining + 1e-6), 'burn')} left${isWatch(contract) ? ', and one more every 2 years' : ''}. ${matchMedia('(hover: none)').matches ? 'Tap one to see where it leads, and again to burn.' : 'Point at one to see where it leads.'}`
-        : `Adjust orbit around ${state.moon_orbits?.some(([id]) => id === body.id) ? label(body.parent) : 'the star'} · 1 matter per burn. Boost follows the orbital direction; strength is a fraction of circular speed around this host.`;
+        : `Adjust orbit around ${state.moon_orbits?.some(([id]) => id === body.id) ? label(body.parent) : starName(state).toLowerCase()} · 1 matter per burn. Boost follows the orbital direction; strength is a fraction of circular speed around this host.`;
   bodyInspector.update(state, body);
   if (body) $('inspect-body').value = String(body.id);
 }
@@ -604,7 +619,7 @@ function renderState(next, forcePresent = false) {
     selectedBody = next.bodies[0]?.id ?? null;
   state = next;
   sound.playing = next.playing;
-  sound.key = starKey(next.config.star_mass);
+  sound.key = starKey(next.config.star_mass, isDark(next));
   sound.rich = next.bodies.length >= 5;
   sound.life = Math.max(0, ...(next.life || []).map(({ id }) => lifeStage(lifeYears(next, id))));
   for (const rung of orbitChimes.update(next))
@@ -690,11 +705,13 @@ function renderState(next, forcePresent = false) {
         ? 'THE SHIPS ARE AWAY'
         : isTour(contract)
           ? 'EVERY POSTCARD SENT'
-          : isDefense(contract)
-            ? 'GARDEN SAVED'
-            : contract !== null
-              ? 'CONTRACT FULFILLED'
-              : 'DISCOVERY MADE',
+          : isBreakaway(contract)
+            ? 'THE PROBE IS FREE'
+            : isDefense(contract)
+              ? 'GARDEN SAVED'
+              : contract !== null
+                ? 'CONTRACT FULFILLED'
+                : 'DISCOVERY MADE',
       name: m.name,
       reward:
         contract !== null
@@ -712,9 +729,11 @@ function renderState(next, forcePresent = false) {
               ? 'Next exodus'
               : isTour(contract)
                 ? 'Next tour'
-                : isRescue(contract)
-                  ? 'Next rescue'
-                  : 'Next contract'
+                : isBreakaway(contract)
+                  ? 'Next breakaway'
+                  : isRescue(contract)
+                    ? 'Next rescue'
+                    : 'Next contract'
           : last
             ? 'Explore the sandbox'
             : 'Next challenge',
@@ -790,7 +809,8 @@ function renderState(next, forcePresent = false) {
     : 'Free play';
   $('goal-state').textContent = goalMessage(s, mission, next.bodies.length, next);
   tour?.update(next);
-  const rescue = course?.message(next) || tour?.message(next);
+  breakaway?.update(next);
+  const rescue = course?.message(next) || tour?.message(next) || breakaway?.message(next);
   if (rescue) $('goal-state').textContent = rescue;
   if ([4, 6, 8].includes(mission) && !s.exhausted && next.assessment)
     $('goal-state').textContent = named(next.assessment.message);
@@ -824,6 +844,11 @@ function renderState(next, forcePresent = false) {
   if (eventCursor.generation !== next.generation) headline.clear();
   const freshEvents = eventCursor.consume(next.generation, next.events);
   headline.hear(freshEvents, next.bodies, performance.now());
+  again?.hear(freshEvents, next);
+  if (renderer?.ghostsSeen && !ghostsExplained) {
+    ghostsExplained = true;
+    toast('The faint rings show where each world was last time.');
+  }
   const line = headline.read(performance.now());
   $('headline').hidden = !line;
   if (line && $('headline').textContent !== line) $('headline').textContent = line;
@@ -1196,10 +1221,13 @@ $('settle').onclick = () =>
   action('command', { command: { type: 'settle', id: selectedBody, years: 18 } });
 $('age-star').onclick = () => action('command', { command: { type: 'age_star' } });
 $('collapse-star').onclick = () => action('command', { command: { type: 'collapse' } });
+$('explode-star').onclick = () => action('command', { command: { type: 'explode' } });
 function showStarAge({ star_age, mission_definition, config }) {
   const open = !mission_definition && config.mission === null && !config.contract;
   $('age-star').hidden = $('age-note').hidden = !open;
   $('collapse-star').hidden = $('collapse-note').hidden = !open || star_age?.stage === 'hole';
+  $('explode-star').hidden = $('explode-note').hidden =
+    !open || ['hole', 'pulsar'].includes(star_age?.stage);
   $('age-star').disabled = Boolean(star_age);
   $('age-star').textContent = agingLabel(star_age);
 }
@@ -1297,6 +1325,7 @@ for (const [id, key] of [
   ['show-grid', 'showGrid'],
   ['show-trails', 'showTrails'],
   ['show-preview', 'showPreview'],
+  ['show-ghost', 'showGhost'],
   ['reduce-motion', 'reduceMotion'],
 ]) {
   $(id).checked = viewSettings[key];
@@ -1784,6 +1813,8 @@ const fieldGuide = (app.fieldGuide = installFieldGuide(app)),
 installRecipesDialog(app);
 tour = app.tour = installTour(app);
 scrub = installScrub(app);
+again = installAgain(app);
+breakaway = installBreakaway(app);
 course = installCourse(app);
 offerThrow = installImpactor(app);
 installChronicle(app);
