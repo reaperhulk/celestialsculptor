@@ -76,6 +76,9 @@ export class Renderer {
     this.lightScratch = new Float64Array(3);
     this.center = { x: 0, y: 0 };
     this.follow = null;
+    // Cinema view: a director moves the camera and guides stay out of the picture.
+    this.director = null;
+    this.clean = false;
     this.inputMode = 'navigate';
     this.launchAvailable = true;
     this.forecast = null;
@@ -319,9 +322,12 @@ export class Renderer {
   fit() {
     if (!this.state) return;
     this.follow = null;
-    const center = this.state.bodies[0].pos;
-    const r = this.canvas.getBoundingClientRect();
-    this.cameraTo(center, fitZoom(this.state.bodies, r.width, r.height, this.tilt, center));
+    this.cameraTo(this.state.bodies[0].pos, this.wholeZoom());
+  }
+  wholeZoom() {
+    const center = this.state.bodies[0].pos,
+      r = this.canvas.getBoundingClientRect();
+    return fitZoom(this.state.bodies, r.width, r.height, this.tilt, center);
   }
   cameraTo(center, zoom) {
     this.panVelocity = null;
@@ -335,7 +341,14 @@ export class Renderer {
     };
   }
   updateCamera(now) {
-    if (this.cameraTween) {
+    if (this.director) {
+      const { center, zoom, tilt } = this.director.view(now);
+      this.center = center;
+      this.zoom = clampZoom(zoom);
+      this.tilt = tilt;
+      this.cameraTween = this.panVelocity = null;
+      this.cameraActiveUntil = now + 500;
+    } else if (this.cameraTween) {
       const t = Math.min(1, (now - this.cameraTween.start) / 350),
         ease = 1 - (1 - t) ** 3,
         a = this.cameraTween;
@@ -367,10 +380,14 @@ export class Renderer {
     if (!b) return;
     this.follow = bodyId;
     this.selected = bodyId;
-    const moons = this.state.bodies.filter((m) => m.parent === bodyId),
+    this.cameraTo(b.pos, this.focusZoom(b));
+  }
+  // A close view that keeps a world's moons, or a moon's planet, in frame.
+  focusZoom(b) {
+    const moons = this.state.bodies.filter((m) => m.parent === b.id),
       host = this.state.bodies.find((p) => p.id === b.parent),
       star = this.state.bodies[0];
-    const zoom = moons.length
+    return moons.length
       ? Math.max(
           b.radius * 7,
           ...moons.map((m) => Math.hypot(m.pos.x - b.pos.x, m.pos.y - b.pos.y) * 1.6),
@@ -388,7 +405,6 @@ export class Renderer {
                   Math.hypot(b.pos.x - star.pos.x, b.pos.y - star.pos.y),
                 ),
             );
-    this.cameraTo(b.pos, zoom);
   }
   focusEvent(event) {
     const position = event.impact?.position || event.position;
@@ -571,7 +587,7 @@ export class Renderer {
       this.state.status.zone_inner,
       this.state.status.zone_outer,
     );
-    gl.uniform1f(this.location(this.background, 'u_grid'), Number(this.showGrid));
+    gl.uniform1f(this.location(this.background, 'u_grid'), Number(this.showGrid && !this.clean));
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     const lines = this.lineStream.reset(),
       tracked = this.state.bodies.find((b) => b.id === this.follow),
@@ -613,12 +629,12 @@ export class Renderer {
             last ? drawn.y : trail[i][1] + oy,
             c,
             (i / trail.length) ** 1.6 *
-              (b.id === this.selected ? 0.9 : b.kind === 'dust' ? 0.24 : 0.62),
+              (b.id === this.selected && !this.clean ? 0.9 : b.kind === 'dust' ? 0.24 : 0.62),
           );
           if (last) break;
         }
       }
-    if (this.draft && this.previewVisible) {
+    if (this.draft && this.previewVisible && !this.clean) {
       const forecast = this.forecast,
         path = forecast?.path.map((p) => [p.x, p.y]) || this.previewPath,
         color = FORECAST_COLORS[forecast ? forecastTone(forecast) : 'warn'],
@@ -636,7 +652,7 @@ export class Renderer {
           );
         }
     }
-    const selected = this.state.bodies.find((b) => b.id === this.selected),
+    const selected = this.clean ? null : this.state.bodies.find((b) => b.id === this.selected),
       orbit = this.moonOrbitById.get(this.selected) || this.orbitById.get(this.selected);
     if (
       selected &&
@@ -809,7 +825,7 @@ export class Renderer {
         size,
         c,
         KINDS[b.kind],
-        Number(this.selected === b.id),
+        Number(this.selected === b.id && !this.clean),
         style,
         light,
         heats.get(b.id) || 0,
@@ -830,7 +846,7 @@ export class Renderer {
           0,
         );
       }
-    if (this.draft && this.previewVisible) {
+    if (this.draft && this.previewVisible && !this.clean) {
       const mass = (this.draft.mass || 1) * 3.003e-6,
         draft = { kind: this.draft.kind, mass, radius: contactRadius(this.draft.kind, mass) };
       points.point(

@@ -40,6 +40,8 @@ import { OrbitChimes } from './chimes.js';
 import { EventCursor } from './events.js';
 import { CoalescedTask } from './coalesce.js';
 import { Forecaster, forecastText, forecastTone, launchCommandFor } from './forecast.js';
+import { installCinema } from './cinema.js';
+import { installFieldGuide } from './guide-dialog.js';
 import { installVictory } from './victory.js';
 import {
   CONTRACT_UNLOCK,
@@ -74,6 +76,7 @@ let state = null,
   restoring = true,
   cancelRestore = false,
   cancelledRestoreState = null,
+  substituteKind = null,
   toastTimer;
 const storage = deviceStorage();
 const viewSettings = readViewSettings(
@@ -529,9 +532,11 @@ function renderState(next, forcePresent = false) {
     const option = [...$('kind').options].find((option) => option.value === tool.kind);
     if (option) option.disabled = !tool.unlocked;
   }
-  if ($('kind').selectedOptions[0]?.disabled) {
+  // A challenge that only offers debris should not leave debris selected afterwards.
+  if ($('kind').selectedOptions[0]?.disabled || $('kind').value === substituteKind) {
     const first = [...$('kind').options].find((o) => !o.disabled);
-    if (first) {
+    if (first && first.value !== $('kind').value) {
+      substituteKind = first.value === 'rocky' ? null : first.value;
       $('kind').value = first.value;
       $('body-mass').value = String({ rocky: 1, ice: 2, giant: 318, dust: 0.25 }[first.value]);
     }
@@ -605,6 +610,8 @@ function renderState(next, forcePresent = false) {
     ? 'Rebuilding experiment…'
     : `${plural(next.bodies.length, 'body', 'bodies')} · ${s.moons} bound moon${s.moons === 1 ? '' : 's'}${s.formed ? ` · ${plural(s.formed, 'world')} formed from debris` : ''}`;
   updateResonanceReadings(next);
+  fieldGuide.observe(next);
+  fieldGuide.label();
   $('next-mission').hidden = !s.completed || !m;
   $('next-mission').textContent =
     contract !== null
@@ -901,6 +908,7 @@ $('import-file').onchange = async () => {
       completed: [...profile.completed, ...(archive.profile?.completed || [])],
       mastery: [...(profile.mastery || []), ...(archive.profile?.mastery || [])],
       contracts: mergeContracts(profile.contracts, archive.profile?.contracts),
+      seen: [...(profile.seen || []), ...(archive.profile?.seen || [])],
     });
     if (data.config.mission !== null && !canPlay(merged, data.config.mission))
       throw new Error('Complete earlier challenges before importing this challenge.');
@@ -1243,7 +1251,9 @@ document.addEventListener('keydown', (event) => {
   } else if (event.key.toLowerCase() === 'f') {
     event.preventDefault();
     renderer?.fit();
-  } else if (event.key === 'Escape' && renderer?.inputMode === 'place') $('place-mode').click();
+  } else if (event.key === 'Escape' && cinema.open) cinema.leave();
+  else if (event.key.toLowerCase() === 'c' && !event.ctrlKey && !event.metaKey) cinema.toggle();
+  else if (event.key === 'Escape' && renderer?.inputMode === 'place') $('place-mode').click();
   else if (['w', 'a', 's', 'd'].includes(event.key.toLowerCase()) && renderer) {
     event.preventDefault();
     renderer.follow = null;
@@ -1439,7 +1449,13 @@ const app = {
   confirmReset,
   autosave,
   reset,
+  setPlacement,
   bumpSaveEpoch: () => saveEpoch++,
+  saveSeen(ids) {
+    profile = normalizeProfile({ ...profile, seen: [...(profile.seen || []), ...ids] });
+    writeProfile(storage, profile);
+    sound.event('objective');
+  },
   get state() {
     return state;
   },
@@ -1476,4 +1492,6 @@ const sweepPanel = installSweepPanel(app, () => notebookPanel.show());
 const notebookPanel = installNotebookPanel(app, sweepPanel);
 installGpuPanel(app);
 installCampaignDialog(app);
+const fieldGuide = installFieldGuide(app),
+  cinema = installCinema(app);
 installRecipesDialog(app);

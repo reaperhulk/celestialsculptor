@@ -2216,3 +2216,30 @@ mission without having placed anything no longer asks.
 Validation: Rust tests fly the planned layout for the first 200 rungs and 372
 daily dates, at full and half mass, winning every medal. Node tests cover
 unlocking, streaks and merging; a browser test accepts, fulfils and advances.
+
+### 183 — A field guide to things gravity does
+Review needs: the sandbox has the richest physics and no reason to explore it.
+Slingshots, Trojan pairs and resonant chains can all happen, and nothing notices
+when they do. Leaving a debris-only challenge left Debris selected.
+Implemented: 24 entries, each with a small drawing, a hint before it is seen and
+a line of real astronomy after. Detection reads ordinary snapshots, so the
+engine and saves are untouched. Only time that passes in front of the player
+counts, so opening a saved run earns nothing. A first sighting shows a small
+card over the scene that opens the guide. Records travel with profile backups.
+The world type returns to Rocky once a challenge stops restricting it.
+Validation: one Node test per entry builds a reachable system in the real engine
+and fills it; others cover loading, rewinding and unknown records. A browser
+test drops a world into the star and opens the page.
+
+### 184 — Cinema view and pictures to keep
+Review needs: the scene shares the screen with panels, bars and guides, so there
+was no way to simply watch a system or keep an image of it.
+Implemented: Cinema (or C) gives the whole window to the scene and hides guides,
+selection marks and the distance grid. A camera tour alternates between the whole
+system and its most interesting worlds, moon families first, drifting slowly in
+height and distance. Dragging or scrolling takes over; Camera tour resumes. Save
+picture writes a captioned PNG with the seed and year. Escape restores the exact
+view and layout. Reduced motion starts with the tour off.
+Validation: a Node test samples a 78-second tour at 60 fps and bounds every step
+in position, zoom and height. A browser test enters, saves a real picture, takes
+over the camera, leaves and places another world.

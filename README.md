@@ -135,6 +135,11 @@ their own star, budget and medals, plus one for each calendar day that is the
 same for everyone. Every contract is planned around a known stable layout, so
 each has at least one solution. Completed contracts travel with profile exports.
 
+Cinema fills the window with your system, tours it, and saves pictures.
+
+The field guide collects 24 things gravity does, from a first merger to Trojan
+pairs and resonant chains. They count wherever they happen while you watch.
+
 Use the music button to enable local synthesis. In view settings, Sound volume
 controls the whole mix. Set Music to zero to hear only event cues.
 See the [audiovisual iteration log](docs/audiovisual.md) for the changes.
