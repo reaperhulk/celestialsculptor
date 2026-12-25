@@ -1,0 +1,47 @@
+name: Diagnose the swarm test
+on:
+  push:
+    branches: [claude/project-thread-36z7jh]
+permissions:
+  contents: read
+jobs:
+  swarm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        rev: [bf06c1e, HEAD]
+        try: [1, 2]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - run: mkdir /tmp/diag && cp diag/*.cjs /tmp/diag && git checkout ${{ matrix.rev }}
+      - uses: dtolnay/rust-toolchain@49fda20b3f489226feadfba7767be1db54e2cee1 # 1.90.0
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Read the pinned wasm-bindgen version
+        id: bindgen
+        run: echo "version=$(node scripts/bindgen-version.mjs)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: bindgen-cache
+        with:
+          path: ~/.cargo/bin/wasm-bindgen
+          key: bindgen-${{ runner.os }}-${{ steps.bindgen.outputs.version }}
+      - if: steps.bindgen-cache.outputs.cache-hit != 'true'
+        run: cargo install wasm-bindgen-cli --version ${{ steps.bindgen.outputs.version }} --locked --force
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: lscpu; free -m
+      - run: |
+          cp /tmp/diag/*.cjs .
+          node scripts/serve.mjs & sleep 2
+          node cold.cjs; node swarm.cjs; node cold.cjs
+      - run: npx playwright test --project=phone-alone --no-deps --repeat-each=3 --retries=0
