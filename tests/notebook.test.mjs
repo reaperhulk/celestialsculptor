@@ -1,6 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { entry, summarize, readNotebook, writeNotebook, compare } from '../web/notebook.js';
+import {
+  compare,
+  entry,
+  preserveOriginal,
+  readNotebook,
+  summarize,
+  writeNotebook,
+} from '../web/notebook.js';
 const replay = JSON.stringify({
   version: 7,
   config: { seed: 42, mission: null, star_mass: 1 },
@@ -63,4 +70,21 @@ test('older notebook entries gain impact counters without losing their original 
     'new',
   );
   assert.equal(compare(restored[0], variant).find((row) => row.key === 'disruptions').change, 1);
+});
+
+test('runs left behind keep only their newest three, and never push out a saved one', () => {
+  const storage = { setItem() {} },
+    left = (entries, seed) =>
+      preserveOriginal(storage, entries, replay.replace('"seed":42', `"seed":${seed}`), state);
+  let entries = [entry('Mine', replay, state, 'mine')];
+  for (let seed = 1; seed <= 5; seed++) entries = left(entries, seed);
+  assert.equal(entries.length, 4);
+  assert.equal(entries[0].name, 'Mine');
+  assert.deepEqual(
+    entries.slice(1).map((item) => JSON.parse(item.replay).config.seed),
+    [3, 4, 5],
+  );
+  assert.equal(left(entries, 5), entries, 'the same run is kept once');
+  const full = Array.from({ length: 12 }, (_, i) => entry('Mine', replay, state, String(i)));
+  assert.throws(() => left(full, 9), /12 experiments/);
 });

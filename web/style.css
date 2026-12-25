@@ -2737,3 +2737,66 @@ body[data-panel='sculpt'] .sculpt-panel.rescue {
   color: #b7c6d6;
   font-size: 13px;
 }
+
+/* Time as a line: everything already lived through, with the present at its right end. */
+#scrub {
+  --at: 100%;
+  flex: 1;
+  min-width: 90px;
+  max-width: 460px;
+  height: 28px;
+  margin: 0;
+  background: none;
+  appearance: none;
+  cursor: pointer;
+}
+#scrub:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+#scrub::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #8a7a56 var(--at), #2c3d50 var(--at));
+}
+#scrub::-moz-range-track {
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #8a7a56 var(--at), #2c3d50 var(--at));
+}
+#scrub::-webkit-slider-thumb {
+  width: 16px;
+  height: 16px;
+  margin-top: -6px;
+  appearance: none;
+  border: 2px solid #0c1522;
+  border-radius: 50%;
+  background: var(--amber);
+}
+#scrub::-moz-range-thumb {
+  width: 13px;
+  height: 13px;
+  border: 2px solid #0c1522;
+  border-radius: 50%;
+  background: var(--amber);
+}
+#scrub.past::-webkit-slider-thumb {
+  background: #8fd0ff;
+}
+#scrub.past::-moz-range-thumb {
+  background: #8fd0ff;
+}
+@media (max-width: 760px) {
+  .timeline {
+    position: relative;
+  }
+  #scrub {
+    position: absolute;
+    z-index: 2;
+    top: -15px;
+    right: 10px;
+    left: 10px;
+    width: calc(100% - 20px);
+    max-width: none;
+  }
+}

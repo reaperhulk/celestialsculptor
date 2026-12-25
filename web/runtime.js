@@ -227,7 +227,9 @@ export class Runtime {
       });
       return;
     }
-    this.checkpoints?.capture(this.sim, { force: true });
+    // What is on screen during a review is a copy of something already kept.
+    if (type !== 'seek' || !this.timelineSource)
+      this.checkpoints?.capture(this.sim, { force: true });
     const operation = {
       type,
       id,

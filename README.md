@@ -137,6 +137,9 @@ their own star, budget and medals, plus one for each calendar day that is the
 same for everyone. Every contract is planned around a known stable layout, so
 each has at least one solution. Completed contracts travel with profile exports.
 
+The line beside **Run** is time already lived through. Drag it back to any moment and press
+Run, or change something, to go another way from there.
+
 Forty rescues open at the same time. A living world is already in orbit and one to
 four intruders are falling toward it. Select one, point at a burn to see where it
 would lead, and push it off course before it lands. Tests win all forty.

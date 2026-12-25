@@ -55,15 +55,16 @@ export function tourText(state, forecast) {
   const { current, target } = state.status.objectives[0];
   if (current >= target) return 'Every world on the list has been seen.';
   if (current + toSee(state).length < target)
-    return 'A world on the list is gone. Rewind and fly around it.';
-  if (!flying && spent) return 'Nothing left to launch. Rewind, and wait for a better moment.';
+    return 'A world on the list is gone. Drag time back and fly around it.';
+  if (!flying && spent)
+    return 'Nothing left to launch. Drag time back and wait for a better moment.';
   if (!forecast?.approaches?.length)
     return flying
       ? 'Select the probe to see its course.'
       : 'Drag the arrow to aim, or let the system run until worlds line up.';
   const text = flightText(forecast, flying);
   if (flying && forecast.approaches.every((a) => a.distance >= REACH))
-    return `${text} ${spent ? 'No burns are left. Rewind and try again.' : 'Correct it with a burn.'}`;
+    return `${text} ${spent ? 'No burns are left. Drag time back and try again.' : 'Correct it with a burn.'}`;
   return text;
 }
 
@@ -94,6 +95,7 @@ export function installTour(app) {
             if (blob) app.saveFile(blob, `postcard-${label(id).toLowerCase()}.png`);
           }),
       });
+      if (state.reviewing) continue;
       if (body)
         app.renderer?.pulse(body.pos, { color: [0.5, 0.95, 0.68], reach: 0.3, scaled: true });
       const note = $('postcard');
@@ -143,8 +145,11 @@ export function installTour(app) {
       }
       const flying = probes(state);
       document.querySelector('.sculpt-panel').classList.toggle('rescue', flying.length > 0);
-      if (run === state.generation) collect(state);
-      else {
+      // Looking back, or undoing one burn, is still the same flight.
+      if (run !== null && (run === state.generation || state.tick || state.reviewing)) {
+        run = state.generation;
+        collect(state);
+      } else {
         run = state.generation;
         flown = flying.length;
         album = [];

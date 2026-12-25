@@ -95,10 +95,15 @@ export function compare(a, b) {
     change: b.summary[key] - a.summary[key],
   }));
 }
+const ORIGINALS = 3,
+  AUTOMATIC = /^Original · year [\d.]+$/;
 export function preserveOriginal(storage, entries, replay, state) {
   if (entries.some((item) => item.replay === replay)) return entries;
   const saved = entry(`Original · year ${state.status.years.toFixed(2)}`, replay, state);
-  const next = [...entries, saved];
+  // Looking back often would fill the notebook, so only the newest few originals stay.
+  const originals = entries.filter((item) => AUTOMATIC.test(item.name)),
+    stale = new Set(originals.slice(0, Math.max(0, originals.length - ORIGINALS + 1))),
+    next = [...entries.filter((item) => !stale.has(item)), saved];
   writeNotebook(storage, next);
   return next;
 }

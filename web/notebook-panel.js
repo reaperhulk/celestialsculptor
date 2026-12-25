@@ -229,7 +229,7 @@ export function installNotebookPanel(app, sweep) {
       await send('seek', { tick });
       $('history-tick').value = String(app.state.tick);
       $('history-note').textContent =
-        'Reviewing the recorded run. Return to latest to continue it. Running or editing saves the original automatically before branching.';
+        'Reviewing the recorded run. Return to latest to continue it. Running or editing from here takes another road. In open exploration the original stays in this notebook.';
     } catch (error) {
       $('notebook-status').textContent = error.message;
       throw error;

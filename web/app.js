@@ -52,6 +52,7 @@ import { installWorldLabel } from './world-label.js';
 import { installChronicle, tell } from './chronicle.js';
 import { installImpactor } from './impactor.js';
 import { installCourse } from './course.js';
+import { installScrub } from './scrub.js';
 import { PROBE_MASS, installTour } from './tour.js';
 import { installVictory, resultText } from './victory.js';
 import {
@@ -185,16 +186,21 @@ const playback = new PlayControl(
 async function sendRequest(type, data = {}, current = null) {
   if (
     state?.reviewing &&
+    isSandbox(state.config) &&
     (['command', 'step', 'undo', 'rewind'].includes(type) || (type === 'play' && data.value))
   ) {
     const original = await channel.send('original');
     if (current && !current()) return { playing: playback.playing };
-    notebookEntries = preserveOriginal(
-      storage,
-      notebookEntries,
-      original.replay,
-      original.snapshot,
-    );
+    try {
+      notebookEntries = preserveOriginal(
+        storage,
+        notebookEntries,
+        original.replay,
+        original.snapshot,
+      );
+    } catch (error) {
+      toast(`The run you left was not kept. ${error.message}`);
+    }
   }
   return channel.send(type, data).then((reply) => {
     if (['command', 'undo', 'rewind', 'step'].includes(type)) {
@@ -441,7 +447,8 @@ const hasNext = (number) =>
       ? isTour(number + 1)
       : !isDaily(number) && !isWatch(number) && (!isRescue(number) || isRescue(number + 1));
 let course = null,
-  tour = null;
+  tour = null,
+  scrub = null;
 let moonHost = null,
   offerThrow = null;
 let inspectorIds = '';
@@ -609,6 +616,7 @@ function renderState(next, forcePresent = false) {
   if (!present) return;
   lastUI = performance.now();
   notebookPanel.updateHistory();
+  scrub?.update(next);
   const s = next.status,
     m = next.mission_definition || missions[mission] || null;
   for (const tool of s.tools) {
@@ -649,7 +657,9 @@ function renderState(next, forcePresent = false) {
       $('objectives').append(li);
     }
   }
-  if (s.completed && m && !awardedThisRun) {
+  // Going back before the win makes the next one count again.
+  if (!s.completed && !next.reviewing) awardedThisRun = false;
+  if (s.completed && m && !awardedThisRun && !next.reviewing) {
     awardedThisRun = true;
     const earned =
       next.assessment?.mastery.filter((goal) => goal.earned).map((goal) => goal.code) || [];
@@ -1716,6 +1726,7 @@ const app = {
   reset,
   setPlacement,
   redraft: updateDraft,
+  seek: (tick) => notebookPanel.reviewHistory(tick),
   selectBody,
   sound,
   bumpSaveEpoch: () => saveEpoch++,
@@ -1770,6 +1781,7 @@ const fieldGuide = (app.fieldGuide = installFieldGuide(app)),
   cinema = installCinema(app);
 installRecipesDialog(app);
 tour = app.tour = installTour(app);
+scrub = installScrub(app);
 course = installCourse(app);
 offerThrow = installImpactor(app);
 installChronicle(app);

@@ -2718,3 +2718,15 @@ orbit is in the green band, and gives it forests. It is a recorded command, so u
 and shared links hold it. The neighborhood's Earth now starts with seas and city lights.
 Validation: engine tests refuse cold worlds, stars, inhabited worlds and challenges, and
 replay the rest exactly; a browser test brings forests to a new world and undoes it.
+
+### 229 — Drag back through time
+Review needs: one late burn in a rescue meant starting over. Looking back was possible, but
+only from a folded section inside the notebook. A finished mission that was rewound and won
+again better did not count, so the medal was never given.
+Implemented: a line beside Run shows the time already lived through. Dragging it back
+rebuilds that moment, and small systems follow the thumb. Running or burning from there
+takes another road. In the sandbox the original is still kept in the notebook, now at most
+three of them, and a full notebook no longer stands in the way. A win counts again once time
+has gone back before it. A tour keeps its camera and its postcards through all of this.
+Validation: node tests cover the queue of wishes and the notebook limits; a browser test
+loses a rescue, drags back, burns and wins it, then goes back and wins again.

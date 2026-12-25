@@ -109,5 +109,47 @@ test('an exodus opens on its world and says how long it stays warm', async ({ pa
   await expect(page.locator('#goal-state')).toContainText('Too hot at the near side', {
     timeout: 20_000,
   });
-  await expect(page.locator('#goal-state')).toContainText('is over. Rewind', { timeout: 20_000 });
+  await expect(page.locator('#goal-state')).toContainText('is over. Drag time back', {
+    timeout: 20_000,
+  });
+});
+
+test('a lost rescue is won by dragging time back, and a second win counts too', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const key = 'celestial-sculptor.profile.v1';
+    if (!localStorage.getItem(key))
+      localStorage.setItem(key, JSON.stringify({ version: 1, completed: [0, 1, 2] }));
+  });
+  await page.goto('./');
+  await expect(page.locator('#play')).toBeEnabled();
+  await page.locator('#campaign').click();
+  await page.locator('.contract-choice', { hasText: 'RESCUE 1 / 40' }).click();
+  await expect(page.locator('#goal-state')).toContainText('strikes');
+  await expect(page.locator('#scrub')).toBeDisabled();
+  await page.locator('#time-speed').selectOption('4');
+  await page.locator('#play').click();
+  await expect(page.locator('#goal-state')).toContainText('was struck', { timeout: 20_000 });
+  const back = async (share) => {
+    const box = await page.locator('#scrub').boundingBox(),
+      y = box.y + box.height / 2;
+    await page.mouse.move(box.x + box.width - 9, y);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width / 2, y, { steps: 4 });
+    await page.mouse.move(box.x + 9 + (box.width - 18) * share, y, { steps: 4 });
+    await page.mouse.up();
+  };
+  await back(0.15);
+  await expect(page.locator('#goal-state')).toContainText('strikes');
+  await expect(page.locator('#play')).toContainText('Run');
+  await page.locator('#inspect-body').selectOption('2');
+  await page.locator('[data-nudge="radial"][data-amount="0.1"]').click();
+  await expect(page.locator('#goal-state')).toContainText('No impact in sight');
+  await page.locator('#play').click();
+  await expect(page.locator('#victory')).toContainText('GARDEN SAVED', { timeout: 25_000 });
+  await back(0.7);
+  await expect(page.locator('#victory')).toBeHidden();
+  await page.locator('#play').click();
+  await expect(page.locator('#victory')).toContainText('GARDEN SAVED', { timeout: 25_000 });
 });

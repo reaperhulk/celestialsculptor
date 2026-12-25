@@ -36,7 +36,8 @@ export function exodusText(state) {
     left = state.mission_definition.hold_years - state.status.held_years,
     orbit = state.orbits.find(([id]) => id === 1)?.[1],
     until = `Ships leave in ${time(Math.max(0, left))}.`;
-  if (!orbit || !lifeStage(years)) return `Life on ${name} is over. Rewind, then burn earlier.`;
+  if (!orbit || !lifeStage(years))
+    return `Life on ${name} is over. Drag time back and burn earlier.`;
   if (orbit.habitable) {
     const warm = warmYears(orbit.periapsis, state.status.zone_inner, state.star_age);
     return `${name} is warm ${warm >= left ? 'to the end' : `for ${time(warm)}`}. ${until}`;
@@ -196,7 +197,7 @@ export function installCourse(app) {
     if ((!garden || garden.mergers > 0) && isWatch(state.config.contract))
       return `The watch is over. ${label(1)} stood for ${state.status.held_years.toFixed(1)} years.`;
     if (!garden || garden.mergers > 0)
-      return `${label(1)} was struck. Rewind, then burn earlier or harder.`;
+      return `${label(1)} was struck. Drag time back and burn earlier or harder.`;
     if (!state.status.condition) return `${label(1)} was pushed out of the green band.`;
     const warning = alarm && alarmText(alarm, elapsed(alarm));
     if (!warning && isWatch(state.config.contract))
