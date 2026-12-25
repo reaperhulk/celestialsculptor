@@ -486,6 +486,22 @@ export const PHENOMENA = [
     ],
   },
   {
+    id: 'flyby',
+    name: 'A star passes by',
+    hint: 'Send a passing star through a system you like.',
+    note: 'In 1.3 million years the star Gliese 710 will cross the outskirts of our own system.',
+    test: (s) => s.bodies.some((b) => b.kind === 'dwarf' && s.orbit(b)?.bound === false),
+    rings: [
+      [15, 30, 7, 7],
+      [15, 30, 11, 11],
+    ],
+    worlds: [
+      [15, 30, 4, 'star'],
+      [37, 12, 5, 'red'],
+      [26, 30, 2, 'rock'],
+    ],
+  },
+  {
     id: 'ignition',
     name: 'Ignition',
     hint: 'Pile gas giants together until one of them lights.',

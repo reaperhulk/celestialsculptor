@@ -69,6 +69,7 @@ const setups = {
   'second-sun': [[launch('dwarf', 4, 0, 1, 60000)], 12],
   'two-sunsets': [recipe('two-sunsets'), 12],
   'companion-court': [recipe('second-sun'), 7],
+  flyby: [[{ ...launch('dwarf', 5.6, 0, 0.9, 50000), type: 'launch_vector', radial: -1.6 }], 1],
   ignition: [[0, 1, 2, 3, 4].map((k) => launch('giant', 3 + 0.02 * k, 0, 1, 1000)), 2],
   'ocean-moon': [[launch('giant', 1.15, 0, 1, 300), moon(1, 0.02, 0, 1, 0.5)], 6],
   forests: [[launch('rocky', 1.1, 0)], 16],

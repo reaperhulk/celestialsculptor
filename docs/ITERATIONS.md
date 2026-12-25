@@ -2645,8 +2645,8 @@ Review needs: the online check for the largest swarm failed again. Measured on t
 machines, one frame of 8,192 bodies took 0.8 to 1.6 seconds, because their software
 graphics runs every branch of the planet shader for every speck. Frames then piled up in
 the queue, and opening a panel had to wait for all of them.
-Implemented: loose fragments have a four-line shader of their own and are drawn together,
-behind the worlds. A new frame starts only when the graphics processor has finished the
+Implemented: loose fragments have a short shader of their own and are drawn together as single
+points, behind the worlds. A new frame starts only when the graphics processor has finished the
 last two, or the last one on a slow device, and resolution now follows how long a frame
 really took.
 Validation: the same scene took 0.13 to 0.16 seconds on the hosted machines afterwards. A
@@ -2671,3 +2671,13 @@ which sat alone on a row of its own, or through Cinema.
 Implemented: choosing a world shows "Stand on Cinder" in the corner of the scene, where the
 general hint was. The four inspector buttons form an even grid.
 Validation: pictures at desktop and phone size; the browser test takes the new way down.
+
+### 225 — A passing star
+Review needs: the sandbox could throw comets and planets at a world, but nothing that
+reached the whole system at once.
+Implemented: "Send a passing star" lets a red dwarf in from the emptiest side, too fast to
+be caught, on a path that comes within 1.5 to 2.8 AU of the star. It uses the ordinary
+launch command, so replays and shared links hold it. A field guide entry goes with it; the
+guide has 44.
+Validation: in the neighborhood recipe it passes within a quarter AU of the distance chosen
+and leaves inside four years for three draws; a browser test sends one and counts it out.

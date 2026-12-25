@@ -28,14 +28,28 @@ void main(){
  v_color=a_color;v_kind=a_kind;v_style=a_style;v_light=a_light;v_heat=a_heat;v_glow=a_glow;v_life=a_life;v_ring=a_ring;
 }`;
 // Loose fragments: a swarm holds thousands, and some graphics processors run every branch
-// of the shader below for each of them, so they get one with nothing else in it.
+// of the shader below for each of them. These are single points with nothing else in them.
+export const dustVertex = `#version 300 es
+layout(location=0) in vec2 a_pos;
+layout(location=1) in float a_size;
+layout(location=2) in vec3 a_color;
+uniform vec2 u_resolution,u_center;
+uniform float u_zoom,u_tilt,u_dpr;
+out vec3 v_color;
+flat out float v_scale;
+void main(){
+ vec2 p=(a_pos-u_center)/u_zoom;
+ gl_Position=vec4(p.x*u_resolution.y/u_resolution.x,p.y*u_tilt,0,1);
+ gl_PointSize=max(a_size,6.)*u_dpr;v_scale=max(a_size,6.)/max(a_size,.000001);v_color=a_color;
+}`;
 export const dustFragment = `#version 300 es
 precision mediump float;
 in vec3 v_color;
-in vec2 v_uv;
+flat in float v_scale;
 out vec4 outColor;
 void main(){
- outColor=vec4(v_color*(.55+.45*(1.-v_uv.x)),1.-smoothstep(.42,.67,length(v_uv*vec2(1.,1.3))));
+ vec2 uv=(gl_PointCoord*2.-1.)*v_scale;
+ outColor=vec4(v_color*(.55+.45*(1.-uv.x)),1.-smoothstep(.42,.67,length(uv*vec2(1.,1.3))));
 }`;
 export const planetFragment = `#version 300 es
 precision highp float;

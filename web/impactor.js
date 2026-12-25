@@ -94,6 +94,43 @@ export function comets(random = Math.random, count = 8) {
     };
   });
 }
+// A red dwarf from between the stars, too fast to be caught, that swings by at `closest` AU.
+export function passingStar(state, random = Math.random) {
+  const star = state.bodies[0],
+    mass = 50000,
+    radius = 5.6,
+    closest = 1.5 + 1.3 * random(),
+    // Speeds as fractions of circular speed where it starts; escape takes the square root of 2.
+    total = 1.85,
+    energy = total ** 2 / 2 - 1,
+    swift = Math.sqrt(2 * (energy + radius / closest)),
+    along = (closest * swift) / radius,
+    spin = random() < 0.5 ? -1 : 1,
+    first = random() * Math.PI * 2;
+  // Come from the emptiest of a few directions.
+  const angles = Array.from({ length: 9 }, (_, i) => first + (i * Math.PI * 2) / 9),
+    room = (angle) =>
+      Math.min(
+        Infinity,
+        ...state.bodies
+          .slice(1)
+          .map((b) =>
+            Math.hypot(
+              b.pos.x - star.pos.x - radius * Math.cos(angle),
+              b.pos.y - star.pos.y - radius * Math.sin(angle),
+            ),
+          ),
+      ),
+    angle = angles.reduce((best, next) => (room(next) > room(best) ? next : best));
+  return launchCommandFor({
+    kind: 'dwarf',
+    mass,
+    radius,
+    angle: angle % (Math.PI * 2),
+    speed: spin * along,
+    radial: -Math.sqrt(total ** 2 - along ** 2),
+  });
+}
 export function installImpactor(app) {
   const { $, send, toast } = app,
     buttons = [...document.querySelectorAll('[data-throw]')],
@@ -147,27 +184,43 @@ export function installImpactor(app) {
   };
   for (const button of buttons)
     button.onclick = () => app.throwAt(app.selectedBody, button.dataset.throw);
-  $('comet-shower').onclick = async () => {
-    if (busy) return;
-    busy = true;
-    $('comet-shower').disabled = true;
-    let launched = 0;
-    try {
-      for (const command of comets()) {
-        await send('command', { command });
-        launched++;
+  // Let several bodies go at once, then watch the whole system.
+  const release = (button, choose, news) => {
+    $(button).onclick = async () => {
+      if (busy) return;
+      busy = true;
+      $(button).disabled = true;
+      let launched = 0;
+      try {
+        for (const command of choose()) {
+          await send('command', { command });
+          launched++;
+        }
+        app.renderer?.fit();
+        await send('play', { value: true });
+        toast(news);
+      } catch (error) {
+        toast(launched > 1 ? `Only ${launched} fit. ${error.message}` : error.message);
+      } finally {
+        busy = false;
+        $(button).disabled = false;
+        if (launched) await app.autosave();
       }
-      app.renderer?.fit();
-      await send('play', { value: true });
-      toast('A comet shower is on its way in. Watch the tails near the star.');
-    } catch (error) {
-      toast(launched ? `Only ${launched} comets fit. ${error.message}` : error.message);
-    } finally {
-      busy = false;
-      $('comet-shower').disabled = false;
-      if (launched) await app.autosave();
-    }
+    };
   };
+  release(
+    'comet-shower',
+    comets,
+    'A comet shower is on its way in. Watch the tails near the star.',
+  );
+  release(
+    'passing-star',
+    () => {
+      app.sound.event('intruder');
+      return [passingStar(app.state)];
+    },
+    'A small star is coming through. Nothing it passes will be the same.',
+  );
   const watchImpact = () => {
     const { state, renderer } = app;
     if (!incoming || state.tick < incoming.closeUp) return;
@@ -185,6 +238,7 @@ export function installImpactor(app) {
   return (body, sandbox) => {
     open = sandbox;
     $('comet-shower').hidden = !sandbox;
+    $('passing-star').hidden = !sandbox;
     watchImpact();
     $('throw-tools').hidden = !possible(body);
   };

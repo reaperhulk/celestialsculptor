@@ -3,7 +3,7 @@ import { primary, project, unproject } from './geometry.js';
 import { COMET_LIMIT, cometActivity, cometTail, impactSparks } from './effects.js';
 import { cueOf, lifeLevel, lifeYears } from './life.js';
 import { VertexStream, PlanetStream, LINE_CAPACITY, POINT_FLOATS } from './vertices.js';
-import { dustFragment, planetVertex, planetFragment } from './planet-shaders.js';
+import { dustFragment, dustVertex, planetVertex, planetFragment } from './planet-shaders.js';
 import {
   fullscreenVertex,
   nebulaFragment,
@@ -197,7 +197,7 @@ export class Renderer {
     this.queue = new FrameQueue(gl);
     this.surface = null;
     this.points = this.program(planetVertex, planetFragment);
-    this.dust = this.program(planetVertex, dustFragment);
+    this.dust = this.program(dustVertex, dustFragment);
     this.lines = this.program(lineVertex, lineFragment);
     this.background = this.program(fullscreenVertex, backdropFragment);
     this.skyPainter = this.program(fullscreenVertex, skyFragment);
@@ -210,6 +210,7 @@ export class Renderer {
     this.lineBuffer = gl.createBuffer();
     this.emptyVAO = gl.createVertexArray();
     this.pointVAO = gl.createVertexArray();
+    this.dustVAO = gl.createVertexArray();
     this.lineVAO = gl.createVertexArray();
     gl.bindVertexArray(this.pointVAO);
     gl.bindBuffer(gl.ARRAY_BUFFER, this.pointBuffer);
@@ -220,6 +221,11 @@ export class Renderer {
       gl.enableVertexAttribArray(loc);
       gl.vertexAttribDivisor(loc, 1);
     }
+    // The same records read as plain vertices: thousands of instances of a single point
+    // cost far more than one run of points.
+    gl.bindVertexArray(this.dustVAO);
+    this.pointsFrom(0);
+    for (const loc of [0, 1, 2]) gl.enableVertexAttribArray(loc);
     gl.bindVertexArray(this.lineVAO);
     gl.bindBuffer(gl.ARRAY_BUFFER, this.lineBuffer);
     gl.bufferData(gl.ARRAY_BUFFER, this.lineStream.data.byteLength, gl.DYNAMIC_DRAW);
@@ -1097,8 +1103,9 @@ export class Renderer {
     gl.bufferSubData(gl.ARRAY_BUFFER, 0, points.view());
     if (loose) {
       this.uniforms(this.dust, animationTime);
-      this.pointsFrom(0);
-      gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, loose);
+      gl.bindVertexArray(this.dustVAO);
+      gl.drawArrays(gl.POINTS, 0, loose);
+      gl.bindVertexArray(this.pointVAO);
     }
     this.uniforms(this.points, animationTime);
     this.pointsFrom(loose);

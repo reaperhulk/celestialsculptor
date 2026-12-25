@@ -153,7 +153,7 @@ In open exploration the star can grow old too: it becomes a red giant, sheds a g
 nebula and leaves a white dwarf with a small warm band of its own.
 
 There, select a world to throw a comet, a world or a giant at it, or
-send in a comet shower. The chronicle under the journal tells what happened.
+send in a comet shower or a passing star. The chronicle under the journal tells what happened.
 
 Select any world and choose **Stand on this world** to see its sky from the ground: the
 star, moons and planets where they really are, with phases, eclipses and sunsets, over
@@ -168,7 +168,7 @@ climate undoes them, and a heavy impact ends them at once.
 Share link copies an address that holds the whole experiment; nothing is uploaded.
 Cinema fills the window with your system, tours it, and saves pictures and short clips.
 
-The field guide collects 43 things gravity does, from a first merger to Trojan
+The field guide collects 44 things gravity does, from a first merger to Trojan
 pairs and resonant chains. They count wherever they happen while you watch.
 Its second page keeps your records, such as the longest peace and the fastest impact.
 
