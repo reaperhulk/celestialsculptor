@@ -3057,3 +3057,10 @@ Implemented: two soft ribbons, a narrow blue one of gas straight away from the s
 of dust that bends behind the comet, each with fine streamers inside. They use the same buffer and draw
 call as the trails, with a third as many pieces as before.
 Validation: node tests; looked at a comet shower from far and near, and at one comet up close.
+
+### 266 — A burst, and the news of it
+Review needs: the sparks of a collision were straight sticks of one brightness, and the note that a rock
+was on its way still lay over the line that told what it broke.
+Implemented: each spark is a thin streak that glows near its head and comes to a point at both ends.
+When there is news, a note that has had its moment makes room.
+Validation: node tests; a browser test throws a world and reads the news; looked at both bursts.

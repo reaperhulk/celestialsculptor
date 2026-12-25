@@ -139,10 +139,12 @@ function positionToast() {
 }
 addEventListener('resize', positionToast);
 let ghostsExplained = false;
+let toastAt = 0;
 function toast(message) {
   positionToast();
   $('toast').textContent = message;
   $('toast').hidden = false;
+  toastAt = performance.now();
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => ($('toast').hidden = true), 5000);
 }
@@ -912,7 +914,11 @@ function renderState(next, forcePresent = false) {
   }
   const line = headline.read(performance.now());
   $('headline').hidden = !line;
-  if (line && $('headline').textContent !== line) $('headline').textContent = line;
+  if (line && $('headline').textContent !== line) {
+    $('headline').textContent = line;
+    // News is told where a note may still hang; one that has had its moment makes room.
+    if (performance.now() - toastAt > 1200) $('toast').hidden = true;
+  }
   $('system-title').textContent = s.completed
     ? 'A little order, from the unknown.'
     : next.bodies.length > 1

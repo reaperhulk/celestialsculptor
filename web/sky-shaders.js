@@ -218,9 +218,9 @@ out vec4 outColor;
 void main(){
  if(v_color.a<0.){
   // Fine streamers run the length of a tail, and its edges melt away.
-  float x=v_side/mix(v_band.x,v_band.y,v_half),fine=.8+.12*sin(x*23.+1.)+.08*sin(x*41.+2.);
+  float x=v_side/mix(v_band.x,v_band.y,v_half),wide=mix(v_band.x,v_band.y,v_half),fine=mix(1.,.8+.12*sin(x*23.+1.)+.08*sin(x*41.+2.),smoothstep(6.,16.,wide));
   // From inside a tail its light is spread thin.
-  float thin=min(1.,90.*u_dpr/mix(v_band.x,v_band.y,v_half));
+  float thin=min(1.,90.*u_dpr/wide);
   outColor=vec4(v_color.rgb*exp(-4.5*x*x)*(1.-x*x)*fine*thin,1.);
   return;
  }

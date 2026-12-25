@@ -41,7 +41,8 @@ export class VertexStream {
   // line whose alpha is the width, below zero. All pieces share the ribbon's `axis`, so they
   // meet without a seam; `fade` is how bright the far end is beside the near one.
   band(ax, ay, wideA, bx, by, wideB, color, fade, axis) {
-    this.line(ax, ay, bx, by, color, -wideA);
+    // Zero would read as an ordinary line.
+    this.line(ax, ay, bx, by, color, -Math.max(wideA, 1e-6));
     const d = this.data,
       i = this.length - 4;
     d[i] = axis[0];

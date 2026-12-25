@@ -9,6 +9,7 @@ import {
   isComet,
   TAIL_STEPS,
 } from '../web/effects.js';
+import { VertexStream } from '../web/vertices.js';
 import { resultText } from '../web/victory.js';
 
 class Lines {
@@ -43,6 +44,11 @@ test('a tail streams away from the star wherever the comet is heading', () => {
     for (const [, , x, y] of last)
       assert.ok(Math.hypot(x - star.x, y - star.y) > 1.2, 'every strand ends farther out');
   }
+});
+test('a ribbon that starts from a point is still a ribbon', () => {
+  const stream = new VertexStream(12);
+  stream.band(0, 0, 0, 1, 0, 0.5, [1, 1, 1], 0.5, [1, 0]);
+  assert.ok(stream.view()[5] < 0 && stream.view()[11] < 0);
 });
 test('sparks spread, fade and are gone in time', () => {
   const extent = (outcome, age) => {

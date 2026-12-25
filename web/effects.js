@@ -86,13 +86,21 @@ export function impactSparks(lines, impact, age, tilt) {
         kind === 'graze'
           ? [0.6 + 0.4 * heat, 0.86 + 0.1 * heat, 1]
           : [1, 0.4 + 0.52 * heat, 0.16 + 0.62 * heat];
-    lines.line(
-      impact.position.x + dirX * tail,
-      impact.position.y + dirY * tail,
-      impact.position.x + dirX * head,
-      impact.position.y + dirY * head,
-      color,
-      (1 - t) ** 1.4,
+    // A thin streak that glows near its head, and comes to a point at both ends.
+    const light = (1 - t) ** 1.4,
+      thick = reach * (0.006 + 0.007 * fraction(i * 5.3 + key)),
+      neck = tail + 0.82 * (head - tail),
+      at = (far) => [impact.position.x + dirX * far, impact.position.y + dirY * far],
+      dim = color.map((c) => c * light * 0.04);
+    lines.band(...at(tail), 0, ...at(neck), thick, dim, 32, [dirX, dirY]);
+    lines.band(
+      ...at(neck),
+      thick,
+      ...at(head),
+      0,
+      dim.map((c) => c * 32),
+      0.5,
+      [dirX, dirY],
     );
   }
 }
