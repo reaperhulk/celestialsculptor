@@ -12,7 +12,7 @@ const chromium = {
 // viewport, and @tablet adds the tablet layout. Tests tagged @alone hold the page to a
 // wall-clock budget, so they wait until nothing else shares the machine.
 const viewportIndependent =
-  /(challenges|device|engine|fallback|generation|gpu-compute|notebook|contracts|rescues|chronicle|impactor|companions|field-guide|observatory|startup)\.spec\.js/;
+  /(challenges|device|engine|fallback|generation|gpu-compute|notebook|contracts|rescues|chronicle|impactor|companions|field-guide|observatory|offline|startup)\.spec\.js/;
 const viewport = (name, use) => ({
   name,
   use: { ...chromium, ...use },
@@ -55,6 +55,8 @@ export default defineConfig({
     : 'list',
   use: {
     baseURL: 'http://127.0.0.1:4173/celestialsculptor/',
+    // Tests answer some requests themselves, which a service worker would keep from them.
+    serviceWorkers: 'block',
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
   },

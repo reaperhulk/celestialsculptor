@@ -950,6 +950,15 @@ const onWorkerMessage = async ({ data }) => {
     if (data.type === 'state' && data.id === undefined) worker.postMessage({ type: 'seen' });
   }
 };
+// Once everything runs, keep a copy of this build for the times without a network.
+async function keepOffline() {
+  try {
+    await navigator.serviceWorker?.register('./offline.js');
+    (await navigator.serviceWorker?.ready)?.active?.postMessage('keep');
+  } catch (error) {
+    console.info('No copy for offline play:', error.message);
+  }
+}
 async function handleWorkerMessage(data) {
   if (data.type === 'ready') {
     clearTimeout(startupTimer);
@@ -996,6 +1005,7 @@ async function handleWorkerMessage(data) {
     if (state) renderState(state, true);
     await autosave();
     await openShared();
+    void keepOffline();
   } else if (data.type === 'state') {
     renderState(data);
   } else if (data.type === 'fatal') {

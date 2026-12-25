@@ -2946,3 +2946,12 @@ with the same giant.
 Implemented: a challenge or contract adds its number to the seed for everything that only the
 eye sees. The physics, the names and the sandbox are unchanged.
 Validation: a node test that all sixteen differ; looked at every challenge.
+
+### 253 — On the plane
+Review needs: the whole game runs in the browser and needs no server, yet it would not open
+without a network, and a phone could not keep it as an app.
+Implemented: a web app manifest with icons, and a small service worker that keeps one complete
+build. The network always comes first, so a new release shows at once; the copy is only used
+when nothing answers, and it is replaced as a whole, never file by file.
+Validation: a browser test opens the game once, cuts the network, opens it again, places a
+world and steps time. Installing on a real phone was not tried.

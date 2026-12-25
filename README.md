@@ -4,6 +4,8 @@ A browser orbital laboratory and sixteen-challenge campaign. Sculpt initial cond
 run the universe, and discover what survives. Rust runs the physics and game rules;
 WebAssembly runs in a dedicated worker; WebGL 2 presents a tiltable orbital plane.
 
+After the first visit the game also opens without a network, and a browser can install it as an app.
+
 ## Product direction
 
 Grounded but forgiving physics, challenges plus an unrestricted sandbox, desktop
