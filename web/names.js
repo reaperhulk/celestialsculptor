@@ -74,6 +74,22 @@ export function nameSystem(state) {
       debris.delete(body.id);
     } else if (!worlds.has(body.id)) debris.add(body.id);
 }
+// Names the player has given in this system, by world. True when something changed.
+let given = new Map(),
+  record = '';
+export function giveNames(names = []) {
+  const next = JSON.stringify(names);
+  if (next === record) return false;
+  record = next;
+  given = new Map(names.map(({ id, name }) => [id, name]));
+  return true;
+}
+export const isNamed = (id) => given.has(id);
+// What the engine accepts as a name, or null.
+export function cleanName(text) {
+  const name = text.normalize('NFC').replace(/’/g, "'").replace(/\s+/g, ' ').trim();
+  return name && [...name].length <= 20 && /^[\p{Alphabetic}\p{N} '-]+$/u.test(name) ? name : null;
+}
 export const isProbe = (id) => id > crew || id === captive;
 export const label = (id) =>
   seed === null || !(id > 0)
@@ -84,9 +100,11 @@ export const label = (id) =>
         ? id > crew + 1
           ? `Probe ${id - crew}`
           : 'Probe'
-        : debris.has(id)
-          ? `Fragment ${id}`
-          : nameOf(seed, id);
+        : given.has(id)
+          ? given.get(id)
+          : debris.has(id)
+            ? `Fragment ${id}`
+            : nameOf(seed, id);
 // Engine messages speak of numbered worlds.
 export const named = (text) =>
   seed === null
@@ -96,4 +114,5 @@ export const named = (text) =>
           /\bWorlds (\d+) (&|and) (\d+)\b/g,
           (_, a, __, b) => `${label(+a)} and ${label(+b)}`,
         )
-        .replace(/\b[Ww]orld (\d+)\b/g, (_, id) => label(+id));
+        .replace(/\b[Ww]orld (\d+)\b/g, (_, id) => label(+id))
+        .replace(/(?<=[a-z,;:] )The Moon\b/g, 'the Moon');

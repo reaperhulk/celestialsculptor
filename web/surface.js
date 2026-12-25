@@ -4,7 +4,8 @@ import { fullscreenVertex } from './sky-shaders.js';
 import { SKY_BODIES, surfaceFragment } from './surface-shader.js';
 import { ringGlow, scorch } from './appearance.js';
 import { cometActivity } from './effects.js';
-import { lifeLevel, lifeYears } from './life.js';
+import { CLOUDED, faceOf, groundOf } from './faces.js';
+import { canLive, lifeLevel, lifeYears } from './life.js';
 import { label } from './names.js';
 import { chill, heatMass, isHole, isPulsar, redness, shell } from './old-star.js';
 import { describe } from './world-label.js';
@@ -14,19 +15,19 @@ const DAY_SECONDS = 75,
   NOON = 0.74,
   MORNING = -0.8;
 const TINTS = {
-    rocky: [0.86, 0.58, 0.42],
-    ice: [0.72, 0.9, 1],
-    giant: [0.94, 0.78, 0.56],
     dust: [0.62, 0.62, 0.64],
     dwarf: [1, 0.42, 0.2],
   },
-  KIND = { rocky: 1, ice: 2, giant: 3, dust: 4, dwarf: 5 },
-  // Rust, ochre, basalt and highland rock, and four kinds of cloud, as seen from space.
+  KIND = { rocky: 1, ice: 2, giant: 3, dust: 4, dwarf: 5, living: 6 },
+  // The kinds of ground in faces.js, and four kinds of cloud, as seen from space.
   ROCKS = [
     [0.62, 0.34, 0.24],
     [0.62, 0.47, 0.29],
     [0.36, 0.35, 0.36],
     [0.56, 0.41, 0.35],
+    [0.27, 0.3, 0.36],
+    [0.62, 0.58, 0.5],
+    [0.6, 0.47, 0.28],
   ],
   CLOUDS = [
     [0.86, 0.66, 0.46],
@@ -34,6 +35,13 @@ const TINTS = {
     [0.4, 0.62, 0.86],
     [0.78, 0.56, 0.6],
   ];
+// Ice in the colors the globes wear, and the same edges.
+const ICES = [
+  [0.55, 0.88, 1],
+  [0.88, 0.94, 1],
+  [0.92, 0.76, 0.5],
+  [0.78, 0.76, 1],
+];
 const pick = (x, edges) => edges.filter((edge) => x >= edge).length;
 const clamp = (x, low = 0, high = 1) => Math.max(low, Math.min(high, x));
 
@@ -66,6 +74,7 @@ export function skyFrom(state, id, hour, place = (body) => body.pos) {
     size = (body, far) => Math.asin(Math.min(0.985, body.radius / Math.max(far, 1e-9))),
     orbits = new Map(state.orbits),
     sun = [...direction(hour, 0), size(star, distance)],
+    moons = new Map(state.moon_orbits),
     bodies = state.bodies
       .filter((b) => b.id !== id && b.id !== 0)
       .map((body) => {
@@ -75,7 +84,7 @@ export function skyFrom(state, id, hour, place = (body) => body.pos) {
           far = Math.hypot(dx, dy),
           family = body.parent !== null || here.parent !== null,
           // Orbits are flat here; a hint of tilt keeps far worlds from stacking up.
-          lift = family ? 0 : (((body.id * 0.6180339) % 1) - 0.5) * 0.09,
+          lift = family ? 0 : (faceOf(body.id) - 0.5) * 0.09,
           light = Math.atan2(at.y - p.y, at.x - p.x);
         return {
           id: body.id,
@@ -84,6 +93,7 @@ export function skyFrom(state, id, hour, place = (body) => body.pos) {
           ahead: Math.atan2(dy, dx) - toStar,
           tail: cometActivity(body, orbits.get(body.id), Math.hypot(at.x - p.x, at.y - p.y)),
           view: [...direction(hour, Math.atan2(dy, dx) - toStar, lift), size(body, far)],
+          tint: skyTint(state, body, (orbits.get(body.id) ?? moons.get(body.id))?.habitable),
           toSun: direction(hour, light - toStar),
         };
       })
@@ -102,10 +112,10 @@ export function skyFrom(state, id, hour, place = (body) => body.pos) {
 }
 // What the ground and the air are like, from the same readings the globe is drawn with.
 export function terrain(state, body, distance) {
-  const salt = (body.id * 0.6180339) % 1,
+  const salt = faceOf(body.id),
     years = lifeYears(state, body.id),
     orbits = new Map([...state.orbits, ...(state.moon_orbits || [])]),
-    mild = years > 0 || Boolean(orbits.get(body.id)?.habitable),
+    mild = years > 0 || Boolean(orbits.get(body.id)?.habitable && canLive(state, body.id)),
     level = mild ? lifeLevel(years) : 0;
   if (body.kind === 'giant') {
     const hue = pick((salt * 3.7) % 1, [0.34, 0.56, 0.8]);
@@ -122,16 +132,53 @@ export function terrain(state, body, distance) {
   const heat = scorch(distance, heatMass(state.status.zone_inner)),
     cold = distance > state.status.zone_outer,
     ice = (body.material?.ice || 0) / body.mass;
+  const ground = groundOf(salt),
+    // Thick yellow air that never clears.
+    clouded = ground === CLOUDED && !mild && !cold && ice < 0.3 && body.kind !== 'dust';
   return {
     deck: 0,
-    rock: ROCKS[pick((salt * 5.3) % 1, [0.3, 0.55, 0.78])],
-    air: mild ? 1 : body.kind === 'dust' ? 0 : heat > 0 ? 0.45 : ice > 0.3 ? 0.22 : 0.1,
-    tint: mild ? [0.2, 0.43, 0.9] : heat > 0 ? [0.85, 0.42, 0.2] : [0.5, 0.62, 0.85],
+    rock: ROCKS[ground],
+    air: mild
+      ? 1
+      : clouded
+        ? 0.95
+        : body.kind === 'dust'
+          ? 0
+          : heat > 0
+            ? 0.45
+            : ice > 0.3
+              ? 0.22
+              : 0.1,
+    tint: mild
+      ? [0.2, 0.43, 0.9]
+      : clouded
+        ? [0.85, 0.62, 0.3]
+        : heat > 0
+          ? [0.85, 0.42, 0.2]
+          : [0.5, 0.62, 0.85],
     heat,
     frost: mild ? 0 : clamp(Math.max(chill(state), ice * 1.4 + (cold ? 0.25 : 0))),
     // Bare shores already hold water; the seas themselves come with the first stage.
     life: mild ? Math.max(0.4, level) : 0,
   };
+}
+// How another world looks in the sky: its color and kind. One with seas gives its stage of
+// life in place of a color, and the shader paints it.
+export function skyTint(state, body, habitable) {
+  const face = faceOf(body.id),
+    kind = (name) => KIND[name] + face * 0.99,
+    years = lifeYears(state, body.id);
+  if (years > 0 || (habitable && ['rocky', 'ice'].includes(body.kind) && canLive(state, body.id)))
+    return [Math.max(0.4, lifeLevel(years)), 0, 0, kind('living')];
+  const color =
+    body.kind === 'rocky'
+      ? ROCKS[groundOf(face)].map((c) => Math.min(1, c * 1.45))
+      : body.kind === 'ice'
+        ? ICES[pick((face * 6) % 1, [0.36, 0.62, 0.8])]
+        : body.kind === 'giant'
+          ? CLOUDS[pick((face * 3.7) % 1, [0.34, 0.56, 0.8])]
+          : TINTS[body.kind];
+  return [...color, kind(body.kind)];
 }
 // Where a direction lands on the screen, 0 to 1 from the top left; null when behind.
 export function project([x, y, z], [yaw, pitch], lens, aspect) {
@@ -215,6 +262,21 @@ export function postcard(renderer, id, width = 640, height = 400) {
   card.height = height;
   card.getContext('2d').putImageData(image, 0, 0);
   return card;
+}
+
+// Someone who has just arrived turns toward the biggest thing in the sky, unless it is
+// below the horizon or no more than a dot. The sun stays on the other side of the view.
+export function firstLook([yaw, pitch], bodies) {
+  const big = bodies
+    .filter(({ view: [, y, , size] }) => size > 0.05 && y + size > 0.1)
+    .sort((a, b) => b.view[3] - a.view[3])[0];
+  if (!big) return [yaw, pitch];
+  const [x, y, z] = big.view,
+    turn = Math.atan2(x, z);
+  return [
+    turn - Math.sign(turn) * Math.min(Math.abs(turn), 0.32),
+    clamp(Math.asin(clamp(y, -1)) - 0.12, pitch, 0.75),
+  ];
 }
 
 export class Ground {
@@ -311,6 +373,7 @@ export class Ground {
     this.follow(step);
     if (!renderer.reduceMotion) this.hour += (step * 2 * Math.PI) / DAY_SECONDS;
     if (body) {
+      const first = !this.last;
       this.last = skyFrom(
         state,
         this.id,
@@ -318,6 +381,7 @@ export class Ground {
         (b) => renderer.displayPositions.get(b.id) || b.pos,
       );
       this.land = terrain(state, body, this.last.distance);
+      if (first) this.look = firstLook(this.look, this.last.bodies);
     } else if (!this.gone) this.gone = time;
     const flash = this.gone ? clamp((time - this.gone) / 0.35) : 0;
     if (this.gone && time - this.gone > 1.4) {
@@ -384,7 +448,7 @@ export class Ground {
     );
     one('u_time', renderer.reduceMotion ? 0 : this.time % 3600);
     one('u_lens', this.lens());
-    one('u_seed', (this.id * 0.6180339) % 1);
+    one('u_seed', faceOf(this.id));
     one('u_life', life);
     one('u_air', air);
     one('u_heat', heat);
@@ -425,7 +489,7 @@ export class Ground {
       );
       gl.uniform4fv(
         at('u_tint'),
-        bodies.flatMap((b) => [...TINTS[b.kind], KIND[b.kind] + ((b.id * 0.6180339) % 1) * 0.99]),
+        bodies.flatMap((b) => b.tint),
       );
     }
     gl.bindVertexArray(renderer.emptyVAO);
@@ -461,8 +525,15 @@ export class Ground {
       const text = label(item.b.id);
       if (text !== entry.text) tag.textContent = entry.text = text;
       const drop =
-        Math.min(0.3, Math.tan(item.b.view[3] / 2) / lens) * this.canvas.clientHeight + 9;
-      tag.style.transform = `translate(${(item.at[0] * this.canvas.clientWidth).toFixed(1)}px, ${(item.at[1] * this.canvas.clientHeight + drop).toFixed(1)}px) translateX(-50%)`;
+          Math.min(0.3, Math.tan(item.b.view[3] / 2) / lens) * this.canvas.clientHeight + 9,
+        // A name stays in the sky, even below a world that reaches behind the hills.
+        [x, , z] = item.b.view,
+        ground = project([x, 0, z], this.look, lens, aspect)?.[1] ?? 1,
+        y = Math.min(
+          item.at[1] * this.canvas.clientHeight + drop,
+          ground * this.canvas.clientHeight - 42,
+        );
+      tag.style.transform = `translate(${(item.at[0] * this.canvas.clientWidth).toFixed(1)}px, ${y.toFixed(1)}px) translateX(-50%)`;
     });
   }
 }

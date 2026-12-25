@@ -8,7 +8,10 @@ test('inspect an encounter, preserve its original, branch and compare at equal a
   // The switch resets the launch fields, so type only once it is done.
   await expect(page.locator('#sandbox')).toHaveAttribute('aria-pressed', 'true');
   await page.locator('#launch').click();
+  await expect(page.locator('#planet-count')).toHaveText('1');
   await page.locator('#speed').fill('80');
+  // The place is taken, so the first press only warns.
+  await page.locator('#launch').click();
   await page.locator('#launch').click();
   await page.locator('#step').click();
   if (await page.locator('.mobile-tabs').isVisible())
@@ -43,6 +46,9 @@ test('advancing an unchanged encounter list preserves its actual button elements
   await page.locator('#sandbox').click();
   // The switch resets the launch fields, so type only once it is done.
   await expect(page.locator('#sandbox')).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('#launch').click();
+  await expect(page.locator('#planet-count')).toHaveText('1');
+  // The place is taken, so the first press only warns.
   await page.locator('#launch').click();
   await page.locator('#launch').click();
   await page.locator('#step').click();

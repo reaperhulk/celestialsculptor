@@ -218,3 +218,14 @@ test('wind and surf start once, ease between levels and leave nothing behind', a
     globalThis.AudioContext = previous;
   }
 });
+test('a pulsar adds an even tick, five to a second, and nothing else', () => {
+  const ticks = [];
+  for (let beat = 0; beat < 8; beat++) {
+    const calm = score(beat, true, true),
+      timed = score(beat, true, true, false, 0, true),
+      added = timed.filter(([, , , length]) => length < 0.1);
+    assert.equal(timed.length, calm.length + 4);
+    ticks.push(...added.map(([, start]) => beat * 0.8 + start));
+  }
+  ticks.forEach((at, i) => assert.ok(Math.abs(at - i * 0.2) < 1e-9));
+});

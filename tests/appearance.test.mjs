@@ -42,6 +42,15 @@ test('nearby massive neighbors dominate the nonstellar attraction reading', () =
   assert.ok(source.ratio > 1);
   assert.equal(strongestPerturber(bodies[0], bodies), null);
   assert.ok(fitZoom(bodies, 390, 400, 0.62) > 2);
+  // At the top of its path a world still leaves room for the sides, unless it is a comet.
+  const high = [
+      { ...bodies[0], kind: 'star' },
+      { id: 1, mass: 3e-6, pos: { x: 0, y: 5 } },
+    ],
+    fit = (eccentricity) =>
+      fitZoom(high, 400, 400, 0.62, undefined, new Map([[1, { eccentricity, periapsis: 5 }]]));
+  assert.ok(fit(0) > 5 * 1.2);
+  assert.ok(fit(0.9) < 5);
 });
 test('planet vertices carry complete style and light data without buffer overrun', () => {
   const stream = new PlanetStream(2 * POINT_FLOATS);

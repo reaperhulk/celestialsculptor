@@ -11,6 +11,8 @@ const YEAR: u32 = 512;
 pub const STAGES: [u32; 4] = [5, 15, 40, 80];
 /// Years undone by each year outside the band.
 const DECLINE: u32 = 4;
+/// The lightest world that holds on to air and water: half of Mars.
+const LIGHTEST: f64 = 0.05 * EARTH;
 /// An impactor this heavy, as a share of the world it strikes, ends everything.
 const EXTINCTION: f64 = 0.3;
 
@@ -55,7 +57,7 @@ impl World {
             .is_some_and(|b| self.climate(b, &companions, zone));
         if !mild || !(1..=STAGES[3]).contains(&years) {
             return Err(SimError::Invalid(
-                "Life needs a rocky or icy world whose whole orbit is in the green band".into(),
+                "Life needs a rocky or icy world, at least half as heavy as Mars, whose whole orbit is in the green band".into(),
             ));
         }
         if self
@@ -80,10 +82,11 @@ impl World {
     }
     /// Whether the whole orbit of `body` lies in the habitable band.
     fn climate(&self, body: &Body, companions: &[&Body], zone: (f64, f64)) -> bool {
-        match self.moon_orbit(body) {
-            Some(orbit) => orbit.habitable,
-            None => self.orbit_among(body, companions, zone).habitable,
-        }
+        body.mass >= LIGHTEST
+            && match self.moon_orbit(body) {
+                Some(orbit) => orbit.habitable,
+                None => self.orbit_among(body, companions, zone).habitable,
+            }
     }
     pub(crate) fn observe_life(&mut self) {
         if !self.tick.is_multiple_of(LOOK) {

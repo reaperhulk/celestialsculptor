@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { launchFromPoint, nearestBody, installInput } from '../web/input.js';
+import { launchFromPoint, nearestBody, installInput, occupant } from '../web/input.js';
 test('touch placement respects stellar offset and supported radius', () => {
   assert.deepEqual(launchFromPoint(3, 1, { x: 2, y: 1 }), { radius: 1, angle: 0 });
   assert.equal(launchFromPoint(0, -2).angle, 270);
@@ -113,4 +113,16 @@ test('a tap retains follow and a real drag releases it at the current camera pos
   handlers.pointermove({ ...event, clientX: 310 });
   assert.equal(renderer.follow, null);
   assert.ok(renderer.center.x > 2.8);
+});
+
+test('a launch knows which world already stands where it would start', () => {
+  const state = {
+    bodies: [
+      { id: 0, pos: { x: 1, y: 0 }, radius: 0.02 },
+      { id: 4, pos: { x: 1, y: 2 }, radius: 0.002 },
+    ],
+  };
+  assert.equal(occupant(state, { radius: 2, angle: Math.PI / 2 }).id, 4);
+  assert.equal(occupant(state, { radius: 2.03, angle: Math.PI / 2 }), undefined);
+  assert.equal(occupant(state, { radius: 0.01, angle: 0 }), undefined);
 });

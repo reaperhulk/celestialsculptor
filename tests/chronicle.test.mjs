@@ -57,6 +57,10 @@ test('journal sentences use names for both bodies and keep plain engine wording'
     tell({ kind: 'collision', body: 1, impact: { consumed: 2, mass: 9.009e-6 } }),
     `${first} swallows ${second} and grows to 3.00 Earths`,
   );
+  const merged = (masses) =>
+    tell({ kind: 'collision', body: 1, impact: { consumed: 2, mass: 9.009e-6, masses } });
+  assert.equal(merged([5e-6, 4e-6]), `${first} and ${second} crash into one world of 3.00 Earths`);
+  assert.equal(merged([8.9e-6, 1e-7]), `${first} swallows ${second} and hardly notices`);
   assert.equal(
     tell({
       kind: 'collision',

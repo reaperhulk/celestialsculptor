@@ -47,7 +47,7 @@ impl World {
             .filter(|c| {
                 !matches!(
                     c.command,
-                    Command::Spin { .. } | Command::TrackHistory { .. }
+                    Command::Spin { .. } | Command::TrackHistory { .. } | Command::Rename { .. }
                 )
             })
             .count();

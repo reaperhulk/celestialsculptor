@@ -31,6 +31,7 @@ mod integrate;
 pub mod kepler;
 pub mod life;
 mod missions;
+pub mod names;
 mod orbit;
 pub mod replay;
 pub mod resonance;
@@ -294,6 +295,11 @@ pub enum Command {
     Collapse,
     /// Let the star blow itself apart, leaving a pulsar with a third of its mass.
     Explode,
+    /// Give a world a name of the player's own; an empty one takes it back.
+    Rename {
+        id: u32,
+        name: String,
+    },
     /// Bring life with `years` of history to a world that can keep it.
     Settle {
         id: u32,
@@ -449,6 +455,9 @@ pub struct World {
     /// Worlds with something living on them, in body order.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub life: Vec<life::Life>,
+    /// Names the player has given to worlds.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub names: Vec<names::Name>,
     /// Rings that fallen moons have left, by the world that wears them.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub rings: Vec<ring::Ring>,
@@ -610,6 +619,7 @@ impl World {
             minimum_substeps: 4,
             resonances: vec![],
             life: vec![],
+            names: vec![],
             rings: vec![],
             visited: vec![],
             aging_since: None,

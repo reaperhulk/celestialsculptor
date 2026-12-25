@@ -43,19 +43,32 @@ test(
     await expect
       .poll(() => page.evaluate(() => window.__celestialPerformance?.camera?.zoom || 0))
       .toBeGreaterThan(0);
+    // The first view settles on whatever shows both paths.
+    let zoom = 0;
+    await expect
+      .poll(async () => {
+        const last = zoom;
+        zoom = await page.evaluate(() => window.__celestialPerformance.camera.zoom);
+        return zoom === last;
+      })
+      .toBe(true);
     const r = await page.locator('#universe').boundingBox(),
       center = { x: 3.5 * Math.cos(2.2), y: 3.5 * Math.sin(2.2) },
       x = r.x + r.width / 2,
       y = r.y + r.height / 2;
     await page.mouse.move(x, y);
     await page.mouse.down();
-    await page.mouse.move(x - (center.x * r.height) / 7, y + (center.y * 0.62 * r.height) / 7, {
-      steps: 5,
-    });
+    await page.mouse.move(
+      x - (center.x * r.height) / (2 * zoom),
+      y + (center.y * 0.62 * r.height) / (2 * zoom),
+      {
+        steps: 5,
+      },
+    );
     await page.waitForTimeout(100);
     await page.mouse.up();
     await page.mouse.move(x, y);
-    for (let i = 0; i < 16; i++) {
+    for (let i = 0; i < 24; i++) {
       const before = await page.evaluate(() => window.__celestialPerformance.camera.zoom);
       if (before < 1.5) break;
       await page.mouse.wheel(0, -150);

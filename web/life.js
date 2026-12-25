@@ -14,12 +14,17 @@ export function lifeLevel(years) {
     from = STAGES[stage - 1] || 0;
   return stage === STAGES.length ? stage : stage + (years - from) / (STAGES[stage] - from);
 }
+// The lightest world that holds on to air and water, in solar masses, as the engine has it.
+const LIGHTEST = 0.05 * 3.003e-6;
+export const canLive = (state, id) =>
+  !(state.bodies?.find((body) => body.id === id)?.mass < LIGHTEST);
 export const livingWorld = (state, id) => WORLDS[lifeStage(lifeYears(state, id))];
 // The inspector's line for a world with a climate; null when there is nothing to say.
 export function lifeReading(state, id, habitable) {
   const years = lifeYears(state, id),
     stage = lifeStage(years);
   if (!habitable && !years) return null;
+  if (!canLive(state, id)) return 'Too light to hold air or water, so nothing will grow here';
   const now = `Life: ${NAMES[stage]} after ${years.toFixed(0)} calm years`;
   if (!habitable) return `${now}, and fading outside the green band`;
   return stage === STAGES.length

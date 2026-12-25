@@ -170,3 +170,21 @@ fn life_can_be_carried_to_a_world_that_can_keep_it() {
         .unwrap();
     assert!(mission.apply(bring(1, 18)).is_err());
 }
+
+#[test]
+fn a_moon_as_light_as_ours_stays_bare_beside_a_living_world() {
+    let mut w = world(1.05, 1.);
+    w.apply(Command::LaunchMoon {
+        parent: 1,
+        kind: Kind::Rocky,
+        mass: 0.012,
+        distance: 0.004,
+        angle: 0.,
+        speed: 1.,
+    })
+    .unwrap();
+    w.advance(512 * 7);
+    assert_eq!(w.status().moons, 1);
+    assert_eq!(w.life.iter().map(|l| l.id).collect::<Vec<_>>(), [1]);
+    assert!(w.apply(Command::Settle { id: 2, years: 18 }).is_err());
+}

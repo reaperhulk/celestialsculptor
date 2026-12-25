@@ -30,3 +30,9 @@ test('losing life sounds different from gaining it', () => {
   assert.equal(cueOf(event('The impact ended life on World 1'), []), 'extinct');
   assert.equal(lost({ kind: 'collision', text: 'ended' }), false);
 });
+test('a world too light for air is not called a garden', () => {
+  const small = { life: [], bodies: [{ id: 1, mass: 0.012 * 3.003e-6 }] };
+  assert.match(lifeReading(small, 1, true), /^Too light to hold air/);
+  small.bodies[0].mass *= 10;
+  assert.match(lifeReading(small, 1, true), /^Life: bare shores/);
+});

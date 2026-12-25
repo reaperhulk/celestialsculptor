@@ -1,3 +1,4 @@
+import { faceOf } from './faces.js';
 import {
   agedColor,
   chill,
@@ -11,7 +12,7 @@ import {
 } from './old-star.js';
 import { primary, project, unproject } from './geometry.js';
 import { COMET_LIMIT, cometActivity, cometTail, impactSparks, probeSketch } from './effects.js';
-import { cueOf, lifeLevel, lifeYears } from './life.js';
+import { canLive, cueOf, lifeLevel, lifeYears } from './life.js';
 import { VertexStream, PlanetStream, LINE_CAPACITY, POINT_FLOATS } from './vertices.js';
 import { dustFragment, dustVertex, planetVertex, planetFragment } from './planet-shaders.js';
 import {
@@ -437,7 +438,7 @@ export class Renderer {
   wholeZoom(bodies = this.state.bodies) {
     const center = this.state.bodies[0].pos,
       r = this.canvas.getBoundingClientRect();
-    return fitZoom(bodies, r.width, r.height, this.tilt, center);
+    return fitZoom(bodies, r.width, r.height, this.tilt, center, this.orbitById);
   }
   cameraTo(center, zoom, duration = 350) {
     this.panVelocity = null;
@@ -1165,7 +1166,7 @@ export class Renderer {
       const dx = starPosition.x - position.x,
         dy = (starPosition.y - position.y) * this.tilt,
         dist = Math.hypot(dx, dy) || 1;
-      style[0] = (b.id * 0.6180339) % 1;
+      style[0] = faceOf(b.id);
       style[1] =
         b.kind === 'giant'
           ? this.bodyScale.rings(b.id)
@@ -1174,7 +1175,7 @@ export class Renderer {
       style[2] =
         b.id === 0
           ? redness(this.state.star_age)
-          : Number(this.orbitById.get(b.id)?.habitable || false);
+          : Number((this.orbitById.get(b.id)?.habitable && canLive(this.state, b.id)) || false);
       style[3] = position.rotation;
       light[0] = dx / dist;
       light[1] = dy / dist;

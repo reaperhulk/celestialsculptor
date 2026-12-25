@@ -126,6 +126,7 @@ export class Soundscape {
         this.rich,
         this.tense,
         this.life,
+        this.pulsar,
       ))
         this.note(hz(pitch + this.key), this.nextBeat - now + delay, duration, voice);
       this.nextBeat += 0.8;
@@ -428,7 +429,7 @@ const answer = [
 export const SCORE_BEATS = 256;
 const bass = { music: true, wave: 'triangle', cutoff: 420, attack: 0.13, level: 0.26 };
 const strings = { music: true, wave: 'sawtooth', detune: 9, cutoff: 820, attack: 1.1 };
-export function score(beat, playing, rich, tense = false, life = 0) {
+export function score(beat, playing, rich, tense = false, life = 0, pulsar = false) {
   const bar = Math.floor(beat / 4) % 8,
     pulse = beat % 4,
     pass = Math.floor(beat / 32) % 4;
@@ -488,6 +489,15 @@ export function score(beat, playing, rich, tense = false, life = 0) {
           level: delay < 0.1 ? 0.34 : 0.22,
         },
         0.24,
+      ]);
+  // A pulsar keeps time: a small dry tick, the first of each bar a little brighter.
+  if (pulsar)
+    for (let i = 0; i < 4; i++)
+      notes.push([
+        i || pulse ? 88 : 95,
+        i * 0.2,
+        { music: true, level: i ? 0.045 : 0.075, attack: 0.002, pan: i % 2 ? 0.36 : -0.36 },
+        0.055,
       ]);
   if (rich && pulse === 1)
     notes.push([high + 12, 0.12, { music: true, level: 0.085, attack: 0.14, pan: 0.46 }, 1.83]);

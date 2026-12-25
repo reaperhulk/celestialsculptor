@@ -128,7 +128,8 @@ void main(){
  float rot=v_style.w+v_style.x*6.28;mat2 turn=mat2(cos(rot),-sin(rot),sin(rot),cos(rot));
  vec3 p=n;p.xz=turn*p.xz;p+=vec3(v_style.x*13.,v_style.x*7.,v_style.x*19.);
  vec3 light=normalize(v_light);float facing=dot(n,light),diffuse=.5*(facing+sqrt(facing*facing+.014));
- float terrain=fbm(p*4.);vec3 surface=v_color;
+ // Broad continents on some worlds, broken ground on others.
+ float grain=fract(v_style.x*29.7),terrain=fbm(p*(v_kind.x>2.5?4.:mix(2.7,5.2,grain)));vec3 surface=v_color;
  if(v_kind.x>2.5){
   // Belts are a function of latitude alone, sheared a little by turbulence, so they
   // run clean around the globe with ragged edges. Each giant has its own four tones.
@@ -151,11 +152,13 @@ void main(){
   float storm=exp(-dot(delta,delta))*smoothstep(.0,.32,vortex.z);
   surface=mix(surface,mix(accent*vec3(1.,.72,.62),light1,smoothstep(.62,1.,storm)),smoothstep(.25,.6,storm)*.85);
  }else{
-  // Rust, ochre, basalt and pale highland worlds; ice keeps its own color.
-  float dry=1.-clamp(v_style.y,0.,1.),kind=fract(v_style.x*5.3);
-  vec3 earth=kind<.3?v_color:kind<.55?vec3(.80,.62,.38):kind<.78?vec3(.52,.50,.50):vec3(.78,.55,.47);
-  vec3 tone=mix(v_color,earth,dry*.85);
-  vec3 rock=mix(tone*vec3(.17,.14,.13),tone*1.1,smoothstep(.22,.73,terrain));
+  // The kinds of ground in faces.js: rust, ochre, basalt, rose, iron, bone and cloud.
+  float dry=1.-clamp(v_style.y,0.,1.),kind=fract(v_style.x*6.);
+  vec3 earth=kind<.2?v_color:kind<.36?vec3(.80,.62,.38):kind<.5?vec3(.52,.50,.50):kind<.62?vec3(.78,.52,.47):kind<.74?vec3(.36,.42,.52):kind<.86?vec3(.82,.77,.68):vec3(.84,.66,.40);
+  // Ice comes blue, white, amber with haze, or faintly violet.
+  vec3 frozen=v_kind.x<1.5||kind<.36?v_color:kind<.62?vec3(.82,.88,.92):kind<.8?vec3(.80,.63,.38):vec3(.64,.62,.86);
+  vec3 tone=mix(frozen,earth,dry*.85);
+  vec3 rock=mix(tone*mix(vec3(.17,.14,.13),vec3(.52,.48,.46),grain*(1.-v_style.z)),tone*1.1,smoothstep(.22,.73,terrain));
   if(v_pixels>46.){
    float fine=smoothstep(46.,130.,v_pixels);
    rock*=1.+fine*(.55*(noise(p*23.)-.5)+.45*(noise(p*61.)-.5));
@@ -170,12 +173,19 @@ void main(){
   surface=mix(rock,mix(vec3(.018,.10,.20),vec3(.04,.46,.48),smoothstep(.31,.49,terrain)),ocean);
   surface=mix(surface,vec3(.19,.38,.20),smoothstep(.48,.56,terrain)*(1.-smoothstep(.62+.05*green,.72+.08*green,terrain))*v_style.z*green);
   surface=mix(surface,vec3(.83,.68,.41),v_style.z*.6*(1.-smoothstep(.002,.016,abs(terrain-shore))));
-  float frost=max(smoothstep(.74,.95,abs(n.y)+.21*(terrain-.5))*(1.+min(0.,v_style.y)),smoothstep(.52,.76,terrain)*max(0.,v_style.y));
-  surface=mix(surface,mix(vec3(.41,.68,.76),vec3(.92,.97,1.),terrain),frost);
+  float frost=max(smoothstep(mix(.70,.93,grain),.98,abs(n.y)+.21*(terrain-.5))*(1.+min(0.,v_style.y)),smoothstep(.52,.76,terrain)*max(0.,v_style.y));
+  surface=mix(surface,mix(v_kind.x<1.5?vec3(.41,.68,.76):frozen*.9+.05,vec3(.92,.97,1.),terrain),frost);
   vec3 drift=p*vec3(5.,8.,5.)+vec3(0.,u_time*.012,0.);drift+=1.1*(noise(p*4.)-.5);
   float clouds=smoothstep(.50,.70,fbm(drift))*(.55*v_style.z*(.4+.6*wet)+.18*max(0.,v_style.y));
   clouds+=.21*v_style.z*smoothstep(.61,.76,noise(p*21.+u_time*.015));
   surface=mix(surface,vec3(.97,.98,1.),clouds);
+  // One kind of world hides under yellow cloud, streaked back from its equator.
+  float shroud=step(.86,kind)*(1.-v_style.z)*dry*(1.-smoothstep(.15,.5,-v_style.y));
+  if(shroud>0.){
+   vec3 q=n;q.xz=turn*q.xz;q.y*=3.2;q.y+=.55*abs(n.y)*sin(atan(q.z,q.x)*2.+v_style.x*30.);
+   float streak=fbm(q*vec3(1.5,2.6,1.5)+vec3(u_time*.01,v_style.x*17.,0.))+.12*(terrain-.5);
+   surface=mix(surface,mix(vec3(.66,.42,.19),vec3(.98,.88,.66),smoothstep(.3,.66,streak)),shroud*.96);
+  }
   vec3 h=normalize(light+vec3(0.,0.,1.));surface+=vec3(.7,.84,1.)*pow(max(0.,dot(n,h)),48.)*ocean*.6;
  }
  float rim=pow(1.-n.z,3.);float small=1.-smoothstep(26.,90.,v_pixels);surface=mix(surface,max(surface,v_color*.85),small*.55);vec3 color=surface*(mix(.10,.34,small)+diffuse*mix(.98,1.05,small))+vec3(.22,.40,.67)*rim*max(.1,diffuse)*.65;

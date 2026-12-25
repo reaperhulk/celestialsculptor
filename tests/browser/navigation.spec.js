@@ -61,11 +61,11 @@ test('FPS can be enabled with a URL flag and disabled in view settings', async (
 test('the star stays selectable while time advances', async ({ page }) => {
   await page.goto('./');
   await expect(page.locator('#play')).toBeEnabled();
-  await expect(page.locator('#inspector')).toContainText('solar masses');
+  await expect(page.locator('#inspector')).toContainText('1 solar mass');
   await page.locator('#launch').click();
   await page.locator('#inspect-body').selectOption('0');
   await page.locator('#step').click();
-  await expect(page.locator('#inspector')).toContainText('solar masses');
+  await expect(page.locator('#inspector')).toContainText('solar mass');
   await expect(page.locator('#sim-years')).toHaveText('0.03');
 });
 test(

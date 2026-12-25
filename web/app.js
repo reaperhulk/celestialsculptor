@@ -1,6 +1,6 @@
 import { Headline } from './headline.js';
-import { agingLabel, isDark, starName } from './old-star.js';
-import { cueOf, lifeStage, lifeYears } from './life.js';
+import { agingLabel, isDark, isPulsar, starName } from './old-star.js';
+import { canLive, cueOf, lifeStage, lifeYears } from './life.js';
 import { worldType } from './appearance.js';
 import { BodyFrames } from './body-frame.js';
 const bodyFrames = new BodyFrames();
@@ -19,7 +19,7 @@ import { installCampaignDialog } from './campaign-dialog.js';
 import { installRecipesDialog } from './recipes-dialog.js';
 import { clampZoom } from './camera.js';
 import { fpsFlag } from './performance.js';
-import { installInput } from './input.js';
+import { installInput, occupant, ownsKeys } from './input.js';
 import {
   readProfile,
   writeProfile,
@@ -73,7 +73,8 @@ import {
   isSandbox,
   mergeContracts,
 } from './contracts.js';
-import { isProbe, label, named, nameSystem } from './names.js';
+import { cleanName, giveNames, isNamed, isProbe, label, named, nameSystem } from './names.js';
+import { faceSystem } from './faces.js';
 import { goalMessage } from './guidance.js';
 import { diagnosticReport } from './report.js';
 import { diskCommand, diskIssue } from './disk.js';
@@ -472,7 +473,8 @@ let course = null,
   breakaway = null;
 let moonHost = null,
   offerThrow = null;
-let inspectorIds = '';
+let inspectorIds = '',
+  nameShown = '';
 const bodyInspector = new Inspector($('inspector'));
 function inspect() {
   const listed = (state?.bodies || []).slice(0, 256),
@@ -524,10 +526,18 @@ function inspect() {
   $('watch-orbit').disabled = !body || body.id === 0;
   const ground = body && !['star', 'dwarf'].includes(body.kind) && !isProbe(body.id);
   $('stand-here').disabled = !ground;
+  $('name-tools').hidden = !body || body.id === 0 || isProbe(body.id);
+  const called = `${selectedBody} ${label(selectedBody)}`;
+  if (nameShown !== called) {
+    nameShown = called;
+    $('world-name').value = label(selectedBody);
+    $('first-name').hidden = !isNamed(selectedBody);
+  }
   // Forests can be brought to a mild world that has none.
   $('settle').hidden =
     !isSandbox({ mission, contract }) ||
     !['rocky', 'ice'].includes(body?.kind) ||
+    !canLive(state, body.id) ||
     lifeYears(state, body.id) >= 18 ||
     !(state.moon_orbits?.find(([id]) => id === body.id) ||
       state.orbits.find(([id]) => id === body.id))?.[1].habitable;
@@ -625,6 +635,8 @@ function renderState(next, forcePresent = false) {
     frameLoop.frameMeter.reset(performance.now(), next.tick);
   if (next.generation !== state?.generation || next.bodies.length !== state.bodies.length)
     nameSystem(next);
+  faceSystem(next);
+  if (giveNames(next.names)) inspectorIds = '';
   const present = forcePresent || shouldPresent(state, next, lastUI, performance.now());
   if (state && next.speed !== state.speed) devicePanel.stop('playback speed changed');
   if (next.generation !== state?.generation) {
@@ -648,6 +660,7 @@ function renderState(next, forcePresent = false) {
   state = next;
   sound.playing = next.playing;
   sound.key = starKey(next.config.star_mass, isDark(next));
+  sound.pulsar = isPulsar(next);
   sound.rich = next.bodies.length >= 5;
   sound.life = Math.max(0, ...(next.life || []).map(({ id }) => lifeStage(lifeYears(next, id))));
   for (const rung of orbitChimes.update(next))
@@ -1252,6 +1265,16 @@ $('star-mass').onchange = () => {
     },
   );
 };
+// A name given here goes into the record, so saves, links and branches keep it.
+$('name-form').onsubmit = (event) => {
+  event.preventDefault();
+  const name = cleanName($('world-name').value);
+  if (name === null) return toast('Use up to 20 letters, digits, spaces, hyphens or apostrophes.');
+  if (name === label(selectedBody)) return;
+  void action('command', { command: { type: 'rename', id: selectedBody, name } });
+};
+$('first-name').onclick = () =>
+  action('command', { command: { type: 'rename', id: selectedBody, name: '' } });
 $('settle').onclick = () =>
   action('command', { command: { type: 'settle', id: selectedBody, years: 18 } });
 $('age-star').onclick = () => action('command', { command: { type: 'age_star' } });
@@ -1283,12 +1306,25 @@ $('seed').onchange = () => {
 function launchCommand() {
   return launchCommandFor(launchVector());
 }
+let warnedSpot = null;
 $('launch-form').onsubmit = (event) => {
   event.preventDefault();
-  if (ready)
-    send('command', { command: launchCommand() })
-      .then(() => setPlacement(false))
-      .catch((error) => toast(error.message));
+  if (!ready) return;
+  const d = renderer?.draft,
+    there = d && !isTour(contract) && occupant(state, d),
+    spot = there && `${state.generation}:${state.tick}:${there.id}`;
+  // Two worlds in one place become one at once, which is rarely what was meant.
+  if (there && spot !== warnedSpot) {
+    warnedSpot = spot;
+    setPlacement(true, true);
+    toast(
+      `${label(there.id)} is right here. Move the new world first, or press again to let them merge.`,
+    );
+    return;
+  }
+  send('command', { command: launchCommand() })
+    .then(() => setPlacement(false))
+    .catch((error) => toast(error.message));
 };
 $('seed-belt').onclick = () =>
   action('command', { command: { type: 'seed_belt', radius: Number($('radius').value) } });
@@ -1568,17 +1604,17 @@ if (renderer)
     },
     onSelect: () => selectBody(renderer.selected, true),
   });
+// A click leaves the focus on what was clicked, where Space would press it again.
+let clicked = false;
+document.addEventListener('pointerdown', () => (clicked = true), true);
 document.addEventListener('keydown', (event) => {
-  if (
-    !ready ||
-    document.querySelector('dialog[open]') ||
-    /INPUT|SELECT|TEXTAREA|BUTTON/.test(event.target.tagName)
-  )
-    return;
+  if (event.key === 'Tab') clicked = false;
+  if (!ready || document.querySelector('dialog[open]') || ownsKeys(event.target, clicked)) return;
   if (event.repeat && (event.code === 'Space' || ['l', 'r'].includes(event.key.toLowerCase())))
     return;
   if (event.code === 'Space') {
     event.preventDefault();
+    if (event.target !== $('universe')) event.target.blur?.();
     $('play').click();
   } else if (event.key.toLowerCase() === 'f') {
     event.preventDefault();

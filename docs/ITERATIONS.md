@@ -2836,3 +2836,90 @@ moon already travels. The next moon is offered the widest gap left. Challenges a
 that begin with other worlds show the first launch and its forecast like all the others do.
 Validation: node tests for the choice of a gap; a browser test wins the first moon challenge
 with two presses; looked at every challenge on desktop and phone.
+
+### 240 — One place, one world
+Review needs: pressing Place world twice put two worlds in exactly the same place. They looked
+like one, counted as two, and merged as soon as time moved.
+Implemented: a launch into a spot that is taken shows the new world and says who is there. It
+can be moved first, or a second press lets them merge on purpose. Contracts no longer show an
+empty choice of star and a seed that cannot be changed.
+Validation: a node test for the taken spot; a browser test presses twice, is warned, moves
+the world and places it.
+
+### 241 — Small things on a small screen
+Review needs: in the picture of our own neighborhood, rain filled the first seas of the Moon.
+On a phone some buttons stood beside labels they do not belong to or had uneven widths, one
+list cut its own words off, and check marks came in two colors.
+Implemented: life needs a world at least half as heavy as Mars, and the inspector says why
+nothing grows on a lighter one. Buttons in the sandbox share one width, labels have their own
+line, the list fits its words and every check mark is amber.
+Validation: an engine test keeps our Moon bare beside a living Earth; node tests for the
+inspector's line and the name in a sentence; looked at every panel and dialog on a phone.
+
+### 242 — Space always runs time
+Review needs: after clicking any button the shortcuts went dead, and Space pressed that button
+again. Right after making a new universe in the sandbox, Space asked to throw it away.
+Implemented: a control keeps the keys only when it was reached with the keyboard; after a click
+or a drag every shortcut works. Section headings now open with Space from the keyboard. The star
+weighs "1 solar mass", not "1 solar masses".
+Validation: a browser test presses Space after a click and after reaching a button by Tab.
+
+### 243 — The pulsar keeps time
+Review needs: a pulsar is the steadiest clock in the sky, but it could only be seen.
+Implemented: while a pulsar is at the center, the music carries a small dry tick, five to a
+second, with every sixteenth one a little brighter.
+Validation: a node test checks that the ticks are even across beats and that nothing else in
+the music changes. Loudness was set from the levels of the other voices, not by ear.
+
+### 244 — No two skies alike
+Review needs: the look of a world hung on its number alone, so the second world of every system
+was the same orange globe, and most rocky worlds were orange. Venus and Mars looked alike.
+Implemented: the seed and the number decide a face, as they decide a name. There are seven
+kinds of ground, from rust to dark iron to one under yellow cloud that never clears, wide
+continents or broken highlands, smaller and larger ice caps, and four colors of ice.
+Neighbors never share a kind. Mercury, Venus, Earth, Mars, Jupiter and the Moon look like
+themselves. The view from the ground follows. A moon too light for air no longer shows seas.
+Validation: node tests for the faces and for the edges shared with the shader; looked at a
+sheet of twelve worlds and at our own system up close.
+
+### 245 — Earthrise
+Review needs: from the Moon, the living Earth was a plain tan ball, half out of view. Every
+rocky world in the sky had one color.
+Implemented: a world with seas hangs in the sky with water, cloud and polar ice, greens as life
+spreads and shows its cities on the night side. Other worlds wear the color they have from
+orbit. Whoever arrives faces the biggest world overhead, and its name stays above the hills.
+Validation: node tests for the first look and for what each world is painted as; looked at the
+views from the Moon, Mercury, Venus, Earth and Mars.
+
+### 246 — Better sentences for a crash
+Review needs: every merger read "swallows and grows to", even when two equals met or when a
+giant of 1004 Earths "grew to 1005".
+Implemented: two worlds of similar mass crash into one, a giant hardly notices a small world,
+and only a real gain is counted.
+Validation: node tests for all three sentences; read the chronicles of two generated systems.
+
+### 247 — More below
+Review needs: a long chronicle or dialog could end exactly between two lines, with nothing to
+show that more followed.
+Implemented: a soft glow marks the edge of a dialog or chronicle that has more to scroll to, and
+goes away at the end.
+Validation: looked at the chronicle on desktop and at the view settings and help on a phone.
+
+### 248 — The whole path in view
+Review needs: the view was fitted to where worlds stood, so an outer giant above the star left
+the picture at the sides a year later. On a phone held sideways the buttons covered the
+experiment's number.
+Implemented: Fit makes room for the whole path of every world on a fairly round orbit; comets
+still count only where they are. The number is hidden on low screens.
+Validation: a node test for a giant and a comet at the same place; looked at a sideways phone,
+a tablet and a large desktop.
+
+### 249 — A name of your own
+Review needs: every world has a name, but none that the player chose, and a world that has been
+watched over for eighty years deserves one.
+Implemented: "Name this world" under the inspector takes up to twenty letters, digits, spaces,
+hyphens or apostrophes in any script. The name is an entry in the record like any edit, so
+saves, share links, notebooks and Undo keep it, and the journal, the chronicle, the captions
+and the sky from the ground use it. It never touches motion, goals or medals.
+Validation: engine tests that motion and hold time are unchanged, that names survive replays
+and that markup is refused; node tests for the wording; a browser test through a reload.

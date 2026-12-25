@@ -111,3 +111,19 @@ test('a returning sculptor earns every Twin gardens medal and continues after re
   await expect(page.locator('.mission-choice').nth(11)).toBeEnabled();
   await expect(page.locator('.mission-choice').nth(12)).toBeDisabled();
 });
+
+test('a world is not placed on top of another without a warning', async ({ page }) => {
+  await page.goto('./');
+  await expect(page.locator('#play')).toBeEnabled();
+  await page.locator('#sandbox').click();
+  const count = page.locator('#planet-count'),
+    launch = page.locator('#launch');
+  await launch.click();
+  await expect(count).toHaveText('1');
+  await launch.click();
+  await expect(page.locator('#toast')).toContainText('is right here');
+  await expect(count).toHaveText('1');
+  await page.locator('#radius').fill('1.6');
+  await launch.click();
+  await expect(count).toHaveText('2');
+});

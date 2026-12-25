@@ -157,7 +157,7 @@ vec3 sky(vec3 d){
   }
   if(b.w<px*1.3){
    // Too small for a disk: a steady light, brighter for bigger and nearer worlds.
-   float s=a/px;col+=t.rgb*(exp(-s*s*.32)*1.5+exp(-s*.55)*.35)*min(1.6,.25+b.w/px)*(1.-.75*day()*u_air);
+   float s=a/px;col+=(t.w>=6.?vec3(.66,.86,1.):t.rgb)*(exp(-s*s*.32)*1.5+exp(-s*.55)*.35)*min(1.6,.25+b.w/px)*(1.-.75*day()*u_air);
    continue;
   }
   // During an eclipse the hidden sun lights the rim of whatever covers it.
@@ -180,9 +180,18 @@ vec3 sky(vec3 d){
   float kind=floor(id),salt=fract(id)*40.;
   if(kind==3.){float y=n.y*(1.+.05*fbm(n.xy*7.+salt))+.03*fbm(vec2(n.x*5.+u_time*.01,n.y*18.)+salt);
    float belt=.6*noise(vec2(salt,y*8.))+.4*noise(vec2(salt,y*21.));face*=.55+.85*belt;}
+  else if(kind==6.){
+   // A world with seas: water, land that greens, white cloud and a thin blue edge.
+   vec2 at=n.xy*2.1/(.55+n.z)+salt;float live=t.r,wet=min(1.,live),land=smoothstep(.0,.05,fbm(at)-mix(.38,.5,wet));
+   face=mix(vec3(.03,.13,.29)*(.8+.5*fbm(at*2.)),mix(vec3(.60,.45,.30),mix(vec3(.13,.24,.10),vec3(.46,.40,.24),smoothstep(.45,.62,fbm(at*1.7+4.))),smoothstep(1.,2.5,live))*(.65+.7*fbm(at*7.)),land);
+   face=mix(face,vec3(.95,.97,1.),smoothstep(.72,.9,abs(n.y)));
+   face=mix(face,vec3(.95,.97,1.),smoothstep(.44,.68,fbm(n.xy*vec2(2.6,5.4)/(.55+n.z)+salt*.7+u_time*.004))*(.35+.5*wet));
+   face+=vec3(.16,.38,.8)*pow(1.-n.z,3.);
+  }
   else if(kind<5.)face*=.55+.8*fbm(n.xy*4./(.5+n.z)+salt);
   else{face*=1.1;lit=.55+.45*n.z;}
   vec3 shown=face*lit*1.15;
+  if(kind==6.)shown+=vec3(1.,.66,.28)*smoothstep(2.6,3.6,t.r)*pow(1.-lit,3.)*smoothstep(.45,.62,fbm(n.xy*9./(.55+n.z)+salt))*(.12+1.6*smoothstep(.66,.86,noise(n.xy*88./(.55+n.z))))*smoothstep(-.02,.06,fbm(n.xy*2.1/(.55+n.z)+salt)-.5);
   // The unlit part keeps the color of the sky in front of it, but hides the stars.
   float veil=u_air*day();
   col=mix(col,shown*(1.-.35*veil)+air(d)*mix(.9,.8,lit),cover);

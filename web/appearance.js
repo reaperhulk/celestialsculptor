@@ -94,14 +94,20 @@ export function strongestPerturber(body, bodies, softening = 0.0001) {
   }
   return best;
 }
-export function fitZoom(bodies, width, height, tilt, center = { x: 0, y: 0 }) {
+// A world on a fairly round orbit keeps its whole path in view, so it cannot drift away.
+export function fitZoom(bodies, width, height, tilt, center = { x: 0, y: 0 }, orbits = null) {
   let extent = 1.8;
   for (const b of bodies) {
     const pad = shines(b.kind) ? 0.4 : 0.25 + Math.cbrt(b.mass / 3.003e-6) * 0.16;
+    const orbit = orbits?.get(b.id),
+      path =
+        orbit?.eccentricity < 0.4
+          ? (orbit.periapsis * (1 + orbit.eccentricity)) / (1 - orbit.eccentricity)
+          : 0;
     extent = Math.max(
       extent,
-      (Math.abs(b.pos.x - center.x) * height) / width + pad,
-      Math.abs(b.pos.y - center.y) * tilt + pad,
+      (Math.max(Math.abs(b.pos.x - center.x), path) * height) / width + pad,
+      Math.max(Math.abs(b.pos.y - center.y), path) * tilt + pad,
     );
   }
   return Math.max(1, Math.min(14, extent * 1.28));

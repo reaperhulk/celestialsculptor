@@ -258,3 +258,20 @@ export function installInput(canvas, renderer, { onDraft, onAim = () => {}, onSe
     { passive: false },
   );
 }
+
+// The world that is already where a new one would start, if any.
+export function occupant(state, { radius, angle }) {
+  const star = state.bodies[0].pos,
+    x = star.x + radius * Math.cos(angle),
+    y = star.y + radius * Math.sin(angle);
+  return state.bodies.find(
+    (body, i) => i && Math.hypot(body.pos.x - x, body.pos.y - y) < Math.max(0.015, 3 * body.radius),
+  );
+}
+
+// Whether a key belongs to the focused control or to the game. Text fields always keep theirs.
+// A button, list or slider keeps them only for someone who moved there with the keyboard.
+export function ownsKeys(target, clicked) {
+  if (target.matches?.('textarea, input:not([type=range], [type=checkbox])')) return true;
+  return !clicked && Boolean(target.matches?.('button, select, input, summary, a'));
+}

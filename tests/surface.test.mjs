@@ -3,10 +3,12 @@ import assert from 'node:assert/strict';
 import {
   auroraOver,
   direction,
+  firstLook,
   project,
   ringOver,
   shade,
   skyFrom,
+  skyTint,
   terrain,
   violence,
 } from '../web/surface.js';
@@ -115,4 +117,23 @@ test('the lights at night differ between worlds and fade away from the star', ()
   assert.ok(new Set([1, 2, 3, 4].map((id) => auroraOver(id, 1))).size === 4);
   assert.ok(auroraOver(1, 0.8) > auroraOver(1, 1.6));
   assert.ok(auroraOver(1, 40) > 0, 'never quite dark');
+});
+
+test('an arrival faces the biggest world in the sky, and only one that is up and wide', () => {
+  const at = (x, y, z, size) => ({ view: [x, y, z, size] });
+  const before = [0, 0.34];
+  assert.deepEqual(firstLook(before, []), before);
+  assert.deepEqual(firstLook(before, [at(1, 0, 0, 0.01), at(0, -0.8, -0.6, 0.3)]), before);
+  const [yaw, pitch] = firstLook(before, [at(-0.8, 0.3, 0.52, 0.1), at(-0.6, 0.64, 0.48, 0.4)]);
+  assert.ok(yaw < -0.4 && yaw > -0.9, `${yaw}`);
+  assert.ok(pitch > 0.34 && pitch <= 0.75);
+});
+test('a world with seas is painted by its stage of life, the rest by their ground', () => {
+  const earth = { id: 3, kind: 'rocky', mass: 3e-6 },
+    moon = { id: 6, kind: 'rocky', mass: 3.6e-8 },
+    state = { bodies: [earth, moon], life: [{ id: 3, ticks: 50 * 512 }] };
+  const [level, , , kind] = skyTint(state, earth, true);
+  assert.ok(level > 3 && Math.floor(kind) === 6);
+  assert.equal(Math.floor(skyTint(state, moon, true)[3]), 1);
+  assert.equal(Math.floor(skyTint(state, { id: 9, kind: 'giant', mass: 1e-3 }, true)[3]), 3);
 });

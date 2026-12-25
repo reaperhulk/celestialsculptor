@@ -187,6 +187,7 @@ impl World {
             || w.resonances.iter().any(|r| !r.valid())
             || w.life.len() > w.bodies.len()
             || w.life.iter().any(|l| !l.valid())
+            || !w.names_valid()
             || w.rings.len() > w.bodies.len()
             || w.rings.iter().any(|r| !r.valid(w.tick))
             || w.visited.len() >= w.last_stop().max(1) as usize

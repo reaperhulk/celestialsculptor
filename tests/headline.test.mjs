@@ -13,14 +13,14 @@ test('the weightiest recent event is told for a few seconds, then lets go', () =
   const line = new Headline();
   assert.equal(line.read(0), null);
   line.hear([hit], [], 0);
-  assert.match(line.read(10), /swallows/);
+  assert.match(line.read(10), /crash into one/);
   line.hear([life], [], 100);
   assert.match(line.read(110), /^Forests/);
   line.hear([hit], [], 200);
   assert.match(line.read(210), /^Forests/, 'a lighter event does not interrupt');
   assert.equal(line.read(9000), null);
   line.hear([hit], [], 9000);
-  assert.match(line.read(9001), /swallows/);
+  assert.match(line.read(9001), /crash into one/);
   line.clear();
   assert.equal(line.read(9002), null);
 });

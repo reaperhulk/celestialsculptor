@@ -73,17 +73,24 @@ impl World {
             Command::Collapse => self.apply_collapse()?,
             Command::Explode => self.apply_explode()?,
             Command::Settle { id, years } => self.apply_settle(id, years)?,
+            Command::Rename { id, name } => self.apply_rename(id, name)?,
         }
         if !matches!(
             command,
-            Command::Spin { .. } | Command::TrackHistory { .. } | Command::Settle { .. }
+            Command::Spin { .. }
+                | Command::TrackHistory { .. }
+                | Command::Settle { .. }
+                | Command::Rename { .. }
         ) {
             if !self.watching() && !self.leaving() {
                 self.held_ticks = 0;
             }
             self.resonances.clear();
         }
-        if !matches!(command, Command::TrackHistory { .. }) {
+        if !matches!(
+            command,
+            Command::TrackHistory { .. } | Command::Rename { .. }
+        ) {
             self.refresh_satellites();
         }
         self.commands.push(RecordedCommand {

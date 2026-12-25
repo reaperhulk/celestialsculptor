@@ -42,8 +42,8 @@ export class Inspector {
     setText(
       this.summary,
       body.id === 0
-        ? `${starName(state)} · ${quantity(body.mass)} solar masses`
-        : `${label(body.id)} · ${worldType(body.kind, body.mass)}${body.parent !== null ? ` · Moon of ${label(body.parent)}` : ''}\nMass: ${quantity(body.mass / 3.003e-6)} Earth masses`,
+        ? `${starName(state)} · ${quantity(body.mass)} solar mass${quantity(body.mass) === '1' ? '' : 'es'}`
+        : `${label(body.id)} · ${worldType(body.kind, body.mass)}${body.parent !== null ? ` · Moon of ${label(body.parent)}` : ''}\nMass: ${quantity(body.mass / 3.003e-6)} Earth mass${quantity(body.mass / 3.003e-6) === '1' ? '' : 'es'}`,
     );
     setText(
       this.rotation,

@@ -1151,7 +1151,8 @@ body {
     top: 15px;
     left: 18px;
   }
-  .scene-heading h2 {
+  .scene-heading h2,
+  #system-label {
     display: none;
   }
   .view-controls {
@@ -1575,6 +1576,9 @@ summary:focus-visible {
   align-items: center;
   font-size: 14px;
 }
+input[type='checkbox'] {
+  accent-color: var(--amber);
+}
 .check-label input {
   width: 18px;
   height: 18px;
@@ -1583,7 +1587,7 @@ summary:focus-visible {
   margin: 12px 0;
 }
 #generate-count {
-  width: 90px;
+  width: 110px;
   margin: 0;
 }
 @media (max-width: 380px) {
@@ -2886,4 +2890,46 @@ body[data-panel='sculpt'] .sculpt-panel.moons {
     top: 134px;
     bottom: auto;
   }
+}
+
+/* What a sandbox offers, one under the other at the same width. */
+.mission-panel > #recipes:not([hidden]),
+.mission-panel > #comet-shower:not([hidden]),
+.mission-panel > #passing-star:not([hidden]) {
+  display: block;
+  width: 100%;
+  margin: 0 0 8px;
+}
+#keep-history {
+  display: block;
+  margin-bottom: 14px;
+}
+/* A list with more above or below glows at that edge; the covers scroll with the list. */
+dialog,
+#chronicle-list {
+  background:
+    linear-gradient(#101d2b 40%, #101d2b00) top / 100% 40px no-repeat local,
+    linear-gradient(#101d2b00, #101d2b 60%) bottom / 100% 40px no-repeat local,
+    radial-gradient(farthest-side at 50% 0, #9fbfe05c, #9fbfe000) top / 100% 12px no-repeat scroll,
+    radial-gradient(farthest-side at 50% 100%, #9fbfe05c, #9fbfe000) bottom / 100% 12px no-repeat
+      scroll,
+    #101d2b;
+}
+
+#name-form {
+  display: flex;
+  gap: 6px;
+  margin: 8px 0;
+}
+#name-form input {
+  flex: 1;
+  min-width: 0;
+}
+#name-form :is(input, button),
+#first-name {
+  font-size: 13px;
+  padding: 9px 10px;
+}
+#name-tools {
+  margin-bottom: 14px;
 }

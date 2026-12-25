@@ -31,6 +31,7 @@ test('cinema view fills the screen, saves a picture and restores the workshop', 
   await expect(page.locator('#cinema-bar')).toBeHidden();
   await expect(page.locator('.sculpt-panel')).toHaveJSProperty('inert', false);
   expect(await page.locator('#universe').boundingBox()).toEqual(before);
+  await page.locator('#radius').fill('2');
   await page.locator('#launch').click();
   await expect(page.locator('#planet-count')).toHaveText('2');
 });

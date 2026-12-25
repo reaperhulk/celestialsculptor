@@ -14,6 +14,14 @@ export const isFragment = (id) => label(id).startsWith('Fragment');
 export const list = (names) =>
   names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
 
+// Two equals make a new world between them; a giant hardly feels a small one.
+function merger(name, { consumed, mass, masses = [] }) {
+  const other = label(consumed),
+    share = masses.length ? Math.min(...masses) / mass : 0.2;
+  if (share > 0.35) return `${name} and ${other} crash into one world of ${earths(mass)}`;
+  if (share < 0.02) return `${name} swallows ${other} and hardly notices`;
+  return `${name} swallows ${other} and grows to ${earths(mass)}`;
+}
 // One event in a sentence. The journal and the chronicle share these words.
 export function tell(event) {
   const name = label(event.body),
@@ -28,9 +36,7 @@ export function tell(event) {
     case 'collision':
       if (impact?.mass >= IGNITION && Math.max(...(impact.masses || [])) < IGNITION)
         return `${name} swallows ${label(impact.consumed)} and begins to shine, a brown dwarf`;
-      return impact?.consumed == null
-        ? named(event.text)
-        : `${name} swallows ${label(impact.consumed)} and grows to ${earths(impact.mass)}`;
+      return impact?.consumed == null ? named(event.text) : merger(name, impact);
     case 'graze':
     case 'disruption': {
       const other = event.text.match(/\d+ (?:&|and) (\d+)/)?.[1],

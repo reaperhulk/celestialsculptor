@@ -48,7 +48,7 @@ test(
       r.y + r.height / 2 + (camera.y * r.height * 0.62) / (2 * camera.zoom),
     );
     await expect(page.locator('#inspect-body')).toHaveValue('1');
-    await expect(page.locator('.body-summary')).toContainText('Mass: 1 Earth masses');
+    await expect(page.locator('.body-summary')).toContainText('Mass: 1 Earth mass');
     await expect(page.locator('.body-summary')).toBeInViewport({ ratio: 1 });
     await expect(page.locator('.body-rotation')).toBeInViewport({ ratio: 1 });
     if (['desktop', 'phone', 'small-phone'].includes(testInfo.project.name))

@@ -12,7 +12,7 @@ test('the real simulation remains usable when WebGL is unavailable', async ({ pa
   await page.locator('#sandbox').click();
   await page.locator('#launch').click();
   await page.locator('#inspect-body').selectOption('1');
-  await expect(page.locator('#inspector')).toContainText('1 Earth masses');
+  await expect(page.locator('#inspector')).toContainText('1 Earth mass');
   await page.locator('[data-nudge="tangential"][data-amount="0.1"]').click();
   await expect
     .poll(async () =>

@@ -207,6 +207,26 @@ test('scene keyboard controls work without repeating placements or stealing fiel
   await page.keyboard.press('Space');
   await expect(page.locator('#play')).toHaveText('▶ Run');
 });
+test('Space still runs time after a click, and still presses a button reached by keyboard', async ({
+  page,
+}) => {
+  await page.locator('#sandbox').click();
+  await expect(page.locator('#mission-name')).toHaveText('Your universe');
+  await page.locator('#launch').click();
+  await expect(page.locator('#planet-count')).toHaveText('1');
+  await page.keyboard.press('Space');
+  await expect(page.locator('#play')).toHaveText('Ⅱ Pause');
+  await page.locator('#sandbox').focus();
+  await page.keyboard.press('Space');
+  await expect(page.locator('#play')).toHaveText('▶ Run');
+  await expect(page.locator('#planet-count')).toHaveText('1');
+  await page.keyboard.press('Tab');
+  await page.locator('#step').focus();
+  const age = await page.locator('#sim-years').textContent();
+  await page.keyboard.press('Space');
+  await expect(page.locator('#play')).toHaveText('▶ Run');
+  await expect(page.locator('#sim-years')).not.toHaveText(age);
+});
 
 test('music can be silenced independently and reload never enables audio', async ({ page }) => {
   await page.locator('#sound').click();

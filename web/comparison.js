@@ -12,6 +12,7 @@ const LABELS = {
   collapse: 'Star collapses',
   explode: 'Star explodes',
   settle: 'Bring life',
+  rename: 'Name world',
   generate_system: 'Generate system',
   generate: 'Generate system',
 };
