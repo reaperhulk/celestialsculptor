@@ -210,6 +210,7 @@ export class Renderer {
     this.lineBuffer = gl.createBuffer();
     this.emptyVAO = gl.createVertexArray();
     this.pointVAO = gl.createVertexArray();
+    this.dustVAO = gl.createVertexArray();
     this.lineVAO = gl.createVertexArray();
     gl.bindVertexArray(this.pointVAO);
     gl.bindBuffer(gl.ARRAY_BUFFER, this.pointBuffer);
@@ -220,6 +221,11 @@ export class Renderer {
       gl.enableVertexAttribArray(loc);
       gl.vertexAttribDivisor(loc, 1);
     }
+    // The same records read as plain vertices: thousands of instances of a single point
+    // cost far more than one run of points.
+    gl.bindVertexArray(this.dustVAO);
+    this.pointsFrom(0);
+    for (const loc of [0, 1, 2]) gl.enableVertexAttribArray(loc);
     gl.bindVertexArray(this.lineVAO);
     gl.bindBuffer(gl.ARRAY_BUFFER, this.lineBuffer);
     gl.bufferData(gl.ARRAY_BUFFER, this.lineStream.data.byteLength, gl.DYNAMIC_DRAW);
@@ -1097,8 +1103,9 @@ export class Renderer {
     gl.bufferSubData(gl.ARRAY_BUFFER, 0, points.view());
     if (loose) {
       this.uniforms(this.dust, animationTime);
-      this.pointsFrom(0);
-      gl.drawArraysInstanced(gl.POINTS, 0, 1, loose);
+      gl.bindVertexArray(this.dustVAO);
+      gl.drawArrays(gl.POINTS, 0, loose);
+      gl.bindVertexArray(this.pointVAO);
     }
     this.uniforms(this.points, animationTime);
     this.pointsFrom(loose);

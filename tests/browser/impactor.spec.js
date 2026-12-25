@@ -26,3 +26,15 @@ test('a comet shower sends eight comets inward', async ({ page }) => {
   await expect(page.locator('#planet-count')).toHaveText('8');
   await expect(page.locator('#play')).toHaveAttribute('aria-pressed', 'true');
 });
+test('a passing star comes through the system and leaves it', async ({ page }) => {
+  await page.goto('./');
+  await expect(page.locator('#play')).toBeEnabled();
+  await page.locator('#sandbox').click();
+  await expect(page.locator('#passing-star')).toBeVisible();
+  await page.locator('#launch').click();
+  await page.locator('#time-speed').selectOption('4');
+  await page.locator('#passing-star').click();
+  await expect(page.locator('#toast')).toContainText('Nothing it passes');
+  await expect(page.locator('#phenomenon')).toContainText('A star passes by', { timeout: 15_000 });
+  await expect(page.locator('#outcome-totals')).toContainText('1 escape', { timeout: 20_000 });
+});
