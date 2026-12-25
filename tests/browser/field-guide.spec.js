@@ -4,6 +4,8 @@ test('a first sighting is announced, recorded and kept after reload', async ({ p
   await page.goto('./');
   await expect(page.locator('body')).toHaveAttribute('data-ready', 'true');
   await page.locator('#sandbox').click();
+  // The switch resets the launch fields, so type only once it is done.
+  await expect(page.locator('#sandbox')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('#field-guide')).toHaveText('Field guide · 0 / 24');
   await page.locator('#speed').fill('0');
   await page.locator('#launch').click();

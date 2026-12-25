@@ -5,6 +5,8 @@ test('inspect an encounter, preserve its original, branch and compare at equal a
   await page.goto('./');
   await expect(page.locator('#play')).toBeEnabled();
   await page.locator('#sandbox').click();
+  // The switch resets the launch fields, so type only once it is done.
+  await expect(page.locator('#sandbox')).toHaveAttribute('aria-pressed', 'true');
   await page.locator('#launch').click();
   await page.locator('#speed').fill('80');
   await page.locator('#launch').click();
@@ -39,6 +41,8 @@ test('advancing an unchanged encounter list preserves its actual button elements
   await page.goto('./');
   await expect(page.locator('#play')).toBeEnabled();
   await page.locator('#sandbox').click();
+  // The switch resets the launch fields, so type only once it is done.
+  await expect(page.locator('#sandbox')).toHaveAttribute('aria-pressed', 'true');
   await page.locator('#launch').click();
   await page.locator('#launch').click();
   await page.locator('#step').click();

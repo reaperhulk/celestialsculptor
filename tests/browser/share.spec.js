@@ -11,6 +11,8 @@ test('a shared link opens the same system and keeps what was there', async ({ pa
   await page.goto('./');
   await ready();
   await page.locator('#sandbox').click();
+  // The switch resets the launch fields, so type only once it is done.
+  await expect(page.locator('#sandbox')).toHaveAttribute('aria-pressed', 'true');
   await page.locator('#radius').fill('2.5');
   await page.locator('#launch').click();
   await expect(page.locator('#planet-count')).toHaveText('1');

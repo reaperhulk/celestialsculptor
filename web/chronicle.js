@@ -1,0 +1,195 @@
+// The story of a system, told from its recorded events and where things stand now.
+import { label, named } from './names.js';
+
+const EARTH = 3.003e-6;
+const earths = (mass) => {
+  const value = mass / EARTH;
+  return `${value >= 100 ? value.toFixed(0) : value >= 10 ? value.toFixed(1) : value.toFixed(2)} Earths`;
+};
+const isFragment = (id) => label(id).startsWith('Fragment');
+export const list = (names) =>
+  names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
+
+// One event in a sentence. The journal and the chronicle share these words.
+export function tell(event) {
+  const name = label(event.body),
+    impact = event.impact;
+  switch (event.kind) {
+    case 'placed': {
+      const [, distance, speed] = event.text.match(/at ([\d.]+) AU and (\d+)% orbital speed/) || [];
+      return distance
+        ? `${name} sets out ${Number(distance).toFixed(2)} AU from the star${speed === '100' ? '' : `, at ${speed}% speed`}`
+        : named(event.text);
+    }
+    case 'collision':
+      return impact?.consumed == null
+        ? named(event.text)
+        : `${name} swallows ${label(impact.consumed)} and grows to ${earths(impact.mass)}`;
+    case 'graze':
+    case 'disruption': {
+      const other = event.text.match(/\d+ (?:&|and) (\d+)/)?.[1],
+        pieces = event.text.match(/into (\d+)/)?.[1];
+      if (!other) return named(event.text);
+      return event.kind === 'graze'
+        ? `${name} and ${label(Number(other))} scrape past each other`
+        : `${name} and ${label(Number(other))} shatter into ${pieces} pieces`;
+    }
+    case 'escape':
+      return `${name} slips away into interstellar space`;
+    case 'absorb':
+      return `${name} falls into the star`;
+    case 'complete':
+      return 'Every condition is met. A discovery is made';
+    default:
+      return named(event.text);
+  }
+}
+// Accretion comes in hundreds of tiny strikes, so runs of fragments become one line.
+export function chronicle(state, events) {
+  const lines = [];
+  let run = null;
+  const settle = () => {
+    if (!run) return;
+    const { counts, tick, last, together } = run,
+      parts = [...counts]
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 3)
+        .map(([id, count]) => (count === 1 ? label(id) : `${label(id)} (${count})`));
+    if (parts.length) lines.push({ tick, last, text: `Fragments rain down on ${list(parts)}` });
+    if (together)
+      lines.push({
+        tick,
+        last,
+        text:
+          together === 1
+            ? 'Two fragments cling together'
+            : `Fragments cling together, ${together} times over`,
+      });
+    run = null;
+  };
+  for (const event of events) {
+    if (event.kind === 'spin') continue;
+    // Debris jostling debris is weather, not history.
+    if (
+      ['graze', 'disruption'].includes(event.kind) &&
+      isFragment(event.body) &&
+      /\d+ (?:&|and) (\d+)/.test(event.text) &&
+      isFragment(Number(event.text.match(/\d+ (?:&|and) (\d+)/)[1]))
+    )
+      continue;
+    const consumed = event.kind === 'collision' ? event.impact?.consumed : null;
+    if (consumed != null && isFragment(consumed)) {
+      run ??= { tick: event.tick, last: event.tick, counts: new Map(), together: 0 };
+      run.last = event.tick;
+      if (isFragment(event.body)) run.together++;
+      else run.counts.set(event.body, (run.counts.get(event.body) || 0) + 1);
+      continue;
+    }
+    const previous = lines.at(-1);
+    if (event.kind === 'placed' && !run && previous?.placed && previous.tick === event.tick) {
+      previous.placed.push(event.body);
+      previous.text = `${list(previous.placed.map(label))} set out together`;
+      continue;
+    }
+    settle();
+    lines.push({
+      tick: event.tick,
+      last: event.tick,
+      text: tell(event),
+      ...(event.kind === 'placed' ? { placed: [event.body] } : {}),
+    });
+  }
+  settle();
+  return { lines, now: present(state) };
+}
+function present(state) {
+  const orbits = new Map(state.orbits),
+    worlds = state.bodies.filter((b) => b.id !== 0 && b.kind !== 'dust' && b.parent == null),
+    moons = state.bodies.filter((b) => b.parent != null),
+    fragments = state.bodies.filter((b) => b.kind === 'dust').length;
+  if (!worlds.length)
+    return fragments
+      ? `Only dust circles the star: ${fragments} fragments, and time.`
+      : 'The star burns alone.';
+  const sentences = [
+      worlds.length === 1
+        ? `One world remains: ${label(worlds[0].id)}.`
+        : `${worlds.length} worlds circle the star${worlds.length <= 12 ? `: ${list(worlds.map((b) => label(b.id)))}` : ''}.`,
+    ],
+    gardens = worlds.filter((b) => orbits.get(b.id)?.habitable),
+    heaviest = worlds.reduce((a, b) => (b.mass > a.mass ? b : a)),
+    leaving = worlds.filter((b) => orbits.get(b.id)?.bound === false);
+  if (gardens.length)
+    sentences.push(
+      `${list(gardens.slice(0, 4).map((b) => label(b.id)))} could hold ${gardens.length === 1 ? 'an ocean' : 'oceans'}.`,
+    );
+  if (worlds.length > 1)
+    sentences.push(`${label(heaviest.id)} is the largest, at ${earths(heaviest.mass)}.`);
+  if (moons.length) {
+    const hosts = new Map();
+    for (const moon of moons) hosts.set(moon.parent, (hosts.get(moon.parent) || 0) + 1);
+    sentences.push(
+      `${list([...hosts].slice(0, 4).map(([id, count]) => `${label(id)} keeps ${count === 1 ? 'a moon' : `${count} moons`}`))}.`,
+    );
+  }
+  if (leaving.length)
+    sentences.push(
+      `${list(leaving.slice(0, 4).map((b) => label(b.id)))} ${leaving.length === 1 ? 'is' : 'are'} on the way out.`,
+    );
+  if (fragments) sentences.push(`${fragments} fragments drift between them.`);
+  return sentences.join(' ');
+}
+const year = (tick) => (tick / 512).toFixed(tick < 5120 ? 1 : 0);
+export const when = ({ tick, last }) =>
+  year(tick) === year(last) ? `Year ${year(tick)}` : `Years ${year(tick)}–${year(last)}`;
+export function chronicleText(title, state, { lines, now }) {
+  return [
+    title,
+    '',
+    ...lines.map((line) => `${when(line)}. ${line.text}.`),
+    '',
+    `Year ${year(state.tick)}. ${now}`,
+  ].join('\n');
+}
+
+export function installChronicle(app) {
+  const { $, send, toast } = app;
+  let told = '';
+  $('chronicle').onclick = async () => {
+    try {
+      const state = app.state,
+        { history } = await send('observations', { filter: { body: 0, inner: 0, outer: 0 } }),
+        story = chronicle(state, history.events),
+        title = `The chronicle of system ${state.config.seed}`;
+      told = chronicleText(title, state, story);
+      $('chronicle-title').textContent = title;
+      $('chronicle-list').replaceChildren(
+        ...story.lines.map((line) => {
+          const li = document.createElement('li'),
+            time = document.createElement('span'),
+            text = document.createElement('p');
+          time.textContent = when(line);
+          text.textContent = `${line.text}.`;
+          li.append(time, text);
+          return li;
+        }),
+      );
+      $('chronicle-now').textContent = `Year ${year(state.tick)}. ${story.now}`;
+      $('chronicle-dialog').showModal();
+      $('chronicle-list').scrollTop = 0;
+    } catch (error) {
+      toast(error.message);
+    }
+  };
+  $('chronicle-copy').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(told);
+      toast('Chronicle copied.');
+      $('chronicle-copy').textContent = 'Copied';
+      setTimeout(() => ($('chronicle-copy').textContent = 'Copy text'), 1500);
+    } catch {
+      $('chronicle-copy').textContent = 'Copying is blocked here';
+    }
+  };
+  $('close-chronicle').onclick = () => $('chronicle-dialog').close();
+}

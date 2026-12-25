@@ -49,14 +49,26 @@ export function nameOf(seed, id) {
 
 // The names of the system on screen. Until one is set, worlds keep their numbers.
 let seed = null,
+  system,
   debris = new Set();
 export function nameSystem(state) {
+  if (seed !== state?.config?.seed || system !== state?.generation) debris = new Set();
   seed = state?.config?.seed ?? null;
-  debris = new Set();
-  for (const body of state?.bodies || []) if (body.kind === 'dust') debris.add(body.id);
+  system = state?.generation;
+  // Fragments keep their number after they are gone, unless one grew into a world.
+  for (const body of state?.bodies || [])
+    if (body.kind === 'dust') debris.add(body.id);
+    else debris.delete(body.id);
 }
 export const label = (id) =>
   seed === null || !(id > 0) ? `World ${id}` : debris.has(id) ? `Fragment ${id}` : nameOf(seed, id);
 // Engine messages speak of numbered worlds.
 export const named = (text) =>
-  text.replace(/\bWorld (\d+)\b/g, (whole, id) => (seed === null ? whole : label(Number(id))));
+  seed === null
+    ? text
+    : text
+        .replace(
+          /\bWorlds (\d+) (&|and) (\d+)\b/g,
+          (_, a, __, b) => `${label(+a)} and ${label(+b)}`,
+        )
+        .replace(/\b[Ww]orld (\d+)\b/g, (_, id) => label(+id));

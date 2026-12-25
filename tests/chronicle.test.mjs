@@ -1,0 +1,71 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import init, { Simulation } from '../dist/pkg/celestial_wasm.js';
+import { chronicle, chronicleText, list, tell } from '../web/chronicle.js';
+import { label, nameOf, nameSystem } from '../web/names.js';
+
+await init({
+  module_or_path: await readFile(new URL('../dist/pkg/celestial_wasm_bg.wasm', import.meta.url)),
+});
+const play = (commands, years) => {
+  const sim = new Simulation(JSON.stringify({ seed: 42, mission: null, star_mass: 1 }));
+  try {
+    for (const command of commands) {
+      sim.command(JSON.stringify(command));
+      nameSystem({ generation: 1, ...JSON.parse(sim.snapshot()) });
+    }
+    for (let i = 0; i < years * 8; i++) {
+      sim.advance(64);
+      nameSystem({ generation: 1, ...JSON.parse(sim.snapshot()) });
+    }
+    const state = JSON.parse(sim.snapshot());
+    return { state, story: chronicle(state, JSON.parse(sim.observations()).events) };
+  } finally {
+    sim.free();
+  }
+};
+const launch = (kind, radius, angle, speed = 1) => ({ type: 'launch', kind, radius, angle, speed });
+const [first, second, third] = [1, 2, 3].map((id) => nameOf(42, id));
+
+test('a story opens with who set out and closes with who is left', () => {
+  const { state, story } = play(
+      [launch('rocky', 1, 0), launch('ice', 3, 2, 1.6), launch('rocky', 2, 1, 0)],
+      12,
+    ),
+    text = chronicleText('A title', state, story);
+  assert.equal(story.lines[0].text, `${first}, ${second} and ${third} set out together`);
+  assert.match(text, new RegExp(`${second} slips away into interstellar space\\.`));
+  assert.match(text, new RegExp(`${third} falls into the star\\.`));
+  assert.match(
+    story.now,
+    new RegExp(`^One world remains: ${first}\\. ${first} could hold an ocean`),
+  );
+  assert.doesNotMatch(text, /World \d|undefined|NaN/);
+});
+test('hundreds of fragment strikes become a few readable lines', () => {
+  const { story } = play(
+    [{ type: 'seed_disk', radius: 1, spread: 0.08, disorder: 0.25, count: 40 }],
+    30,
+  );
+  assert.ok(story.lines.length < 14, `${story.lines.length} lines`);
+  assert.ok(story.lines.some((line) => /fragments cling|rain down/.test(line.text)));
+});
+test('journal sentences use names for both bodies and keep plain engine wording', () => {
+  nameSystem({ generation: 1, config: { seed: 42 }, bodies: [] });
+  assert.equal(
+    tell({ kind: 'collision', body: 1, impact: { consumed: 2, mass: 9.009e-6 } }),
+    `${first} swallows ${second} and grows to 3.00 Earths`,
+  );
+  assert.equal(
+    tell({ kind: 'graze', body: 1, text: 'Worlds 1 & 2 grazed and survived; both' }),
+    `${first} and ${second} scrape past each other`,
+  );
+  assert.equal(
+    tell({ kind: 'disruption', body: 1, text: 'Worlds 1 & 2 broke into 3 remnants; all' }),
+    `${first} and ${second} shatter into 3 pieces`,
+  );
+  assert.equal(list(['a']), 'a');
+  assert.equal(label(1), first);
+  nameSystem(null);
+});

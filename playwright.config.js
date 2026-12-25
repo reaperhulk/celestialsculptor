@@ -11,7 +11,7 @@ const chromium = {
 // tests tagged @layout, whose outcome depends on the layout, run in every
 // viewport, and @tablet adds the tablet layout.
 const viewportIndependent =
-  /(challenges|device|engine|fallback|generation|gpu-compute|notebook|contracts|field-guide|observatory|startup)\.spec\.js/;
+  /(challenges|device|engine|fallback|generation|gpu-compute|notebook|contracts|chronicle|field-guide|observatory|startup)\.spec\.js/;
 const viewport = (name, use) => ({
   name,
   use: { ...chromium, ...use },

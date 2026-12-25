@@ -44,6 +44,7 @@ import { Forecaster, forecastText, forecastTone, launchCommandFor } from './fore
 import { installCinema } from './cinema.js';
 import { installFieldGuide } from './guide-dialog.js';
 import { installWorldLabel } from './world-label.js';
+import { installChronicle, tell } from './chronicle.js';
 import { installVictory, resultText } from './victory.js';
 import {
   CONTRACT_UNLOCK,
@@ -695,7 +696,7 @@ function renderState(next, forcePresent = false) {
       const li = document.createElement('li');
       const button = document.createElement('button');
       button.className = 'journal-event';
-      button.textContent = `${(event.tick / 512).toFixed(2)} yr · ${named(event.text)}`;
+      button.textContent = `${(event.tick / 512).toFixed(2)} yr · ${tell(event)}`;
       button.onclick = () => {
         renderer?.focusEvent(event);
         selectedBody = event.body;
@@ -1597,3 +1598,4 @@ installCampaignDialog(app);
 const fieldGuide = installFieldGuide(app),
   cinema = installCinema(app);
 installRecipesDialog(app);
+installChronicle(app);

@@ -2328,3 +2328,14 @@ breaks. Both are drawn from the current state only. The victory card gained
 Share: one line with the name, medals and year, plus a link to that very run.
 Validation: Node tests check who grows a tail, that every strand points outward,
 that sparks spread and expire, and the shared line.
+
+### 192 — The chronicle
+Review needs: the journal showed the last five log lines, and impact lines never
+said who hit whom. After forty years there was no way to see what had happened.
+Implemented: Read the chronicle tells the run as dated sentences with names, from
+who set out to who was swallowed, thrown out or burned. Fragment impacts in the
+hundreds fold into single lines. It ends with the system as it stands: who is
+left, which could hold oceans, who keeps moons. The text can be copied. Journal
+lines use the same wording.
+Validation: Node tests play real systems and check the opening, the losses, the
+ending and the length of an accretion story.

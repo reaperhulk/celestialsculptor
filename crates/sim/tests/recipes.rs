@@ -3,7 +3,7 @@ use celestial_sim::*;
 fn sandbox_recipes_exhibit_their_advertised_outcomes() {
     let recipes: Vec<serde_json::Value> =
         serde_json::from_str(include_str!("../../../web/recipes.json")).unwrap();
-    assert_eq!(recipes.len(), 11);
+    assert_eq!(recipes.len(), 12);
     for recipe in recipes {
         let config: Config = serde_json::from_value(recipe["config"].clone()).unwrap();
         assert_eq!(config.mission, None);
@@ -31,6 +31,13 @@ fn sandbox_recipes_exhibit_their_advertised_outcomes() {
         assert!(w.energy().is_finite());
         assert!(!w.completed);
         match recipe["id"].as_str().unwrap() {
+            "home" => {
+                assert_eq!(w.status().planets, 5);
+                assert_eq!(w.status().giants, 1);
+                assert_eq!(w.status().moons, 1);
+                assert!(w.status().habitable >= 1);
+                assert_eq!(w.collisions + w.absorbed + w.ejections, 0);
+            }
             "quiet-garden" => {
                 assert_eq!(w.status().calm, 3);
                 assert_eq!(w.status().habitable, 1);

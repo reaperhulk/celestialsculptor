@@ -2319,3 +2319,45 @@ body.cinema .world-label {
     animation: none;
   }
 }
+
+#chronicle {
+  width: 100%;
+  margin-top: 8px;
+}
+#chronicle-dialog[open] {
+  display: flex;
+  flex-direction: column;
+  max-height: min(86dvh, 720px);
+}
+#chronicle-list {
+  margin: 10px 0 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+#chronicle-list li {
+  display: grid;
+  grid-template-columns: 92px 1fr;
+  gap: 12px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+}
+#chronicle-list span {
+  color: var(--amber);
+  font-size: 12px;
+  line-height: 1.6;
+}
+#chronicle-list p {
+  margin: 0;
+  color: #d3dde8;
+  font-size: 14px;
+  line-height: 1.45;
+}
+#chronicle-now {
+  margin: 14px 0 0;
+  padding-top: 12px;
+  color: #f0e2c4;
+  font-size: 15px;
+  line-height: 1.5;
+  border-top: 1px solid #6d5c3d;
+}
