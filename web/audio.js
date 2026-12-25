@@ -14,6 +14,8 @@ const cues = {
   seed: [[52, 59, 64, 71], 0.14, 0.88, { level: 0.22 }],
   // A rescue's warning, two low bells, and the major lift once the sky is clear.
   alarm: [[57, 56, 57, 56], 0.24, 0.9, { wave: 'triangle', level: 0.24 }],
+  // A new shape in the dark: one far, low call.
+  intruder: [[45, 52], 0.5, 2.2, { wave: 'triangle', level: 0.2, attack: 0.08 }],
   clear: [[62, 66, 69, 74], 0.1, 1.5, { level: 0.22 }],
   // A new sun: a chord that climbs out of the lowest note.
   ignite: [[33, 45, 52, 57, 61, 64, 69], 0.16, 2.6, { level: 0.26, attack: 0.05 }],

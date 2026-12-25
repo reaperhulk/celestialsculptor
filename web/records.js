@@ -1,5 +1,6 @@
 // Personal bests, measured from the same snapshots as the field guide and only while
 // the player is watching time pass.
+import { isWatch } from './contracts.js';
 import { lifeStage, lifeYears } from './life.js';
 
 const TICKS = 512,
@@ -22,6 +23,13 @@ export const RECORDS = [
     name: 'Longest peace',
     how: 'Years that five calm worlds or more go by without a push or an accident.',
     streak: quiet,
+    show: (n) => plural(n, 'year'),
+  },
+  {
+    id: 'watch',
+    name: 'Longest watch',
+    how: 'Years one living world has been defended in the long watch.',
+    measure: (s) => (isWatch(s.config?.contract) ? Math.floor(s.status.held_years) : 0),
     show: (n) => plural(n, 'year'),
   },
   {

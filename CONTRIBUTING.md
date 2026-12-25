@@ -46,7 +46,8 @@ they are independent; deployment waits for all of them:
 3. Chromium integration at seven viewports, Firefox and WebKit engine tests,
    graphics fallback/recovery, keyboard and touch-related controls, persistence,
    and representative desktop/phone screenshots. Behaviour runs at desktop and
-   phone; tests tagged `@layout` run at all seven viewports. Benchmarks and the
+   phone; tests tagged `@layout` run at all seven viewports, and tests
+   tagged `@alone` hold a time budget and run last, by themselves. Benchmarks and the
    scalar/SIMD bit-for-bit comparison run after the native checks, and each
    600-year qualification run has its own machine.
 4. A release inventory and upload of the exact tested Pages artifact.

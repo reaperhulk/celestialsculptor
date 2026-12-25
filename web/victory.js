@@ -20,9 +20,10 @@ export function installVictory(app, { next, retry, share }) {
   const hide = () => {
     $('victory').hidden = true;
   };
+  let onward = next;
   $('victory-next').onclick = () => {
     hide();
-    next();
+    onward();
   };
   $('victory-retry').onclick = () => {
     hide();
@@ -33,7 +34,8 @@ export function installVictory(app, { next, retry, share }) {
   return {
     hide,
     // `before` lists the medal codes already owned for this challenge or contract.
-    show({ heading, name, reward, nextLabel, assessment, before }) {
+    show({ heading, name, reward, nextLabel, again, assessment, before }) {
+      onward = again ? retry : next;
       $('victory-heading').textContent = heading;
       $('victory-name').textContent = name;
       $('victory-reward').textContent = reward;

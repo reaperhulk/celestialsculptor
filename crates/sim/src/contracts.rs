@@ -96,6 +96,7 @@ pub struct Definition {
 pub fn valid(number: u32) -> bool {
     (1..LADDER_END).contains(&number)
         || rescues::is_rescue(number)
+        || watch::is_watch(number)
         || (DAILY.contains(&number)
             && (1..=12).contains(&(number / 100 % 100))
             && (1..=31).contains(&(number % 100)))
@@ -139,6 +140,9 @@ fn lanes(star_mass: f64) -> Lanes {
 const WIDER_LADDER: u32 = 12;
 const WIDER_DAILY: u32 = 20_270_101;
 pub fn plan(number: u32) -> Plan {
+    if watch::is_watch(number) {
+        return watch::plan(number);
+    }
     if rescues::is_rescue(number) {
         return rescues::plan(number);
     }
@@ -349,6 +353,9 @@ impl Plan {
         if rescues::is_rescue(self.number) {
             return self.rescue_definition();
         }
+        if watch::is_watch(self.number) {
+            return watch::definition(self.number);
+        }
         let mut dice = Dice::new(self.number, 2);
         const FIRST: [&str; 16] = [
             "Amber",
@@ -478,12 +485,13 @@ impl Plan {
         }
         if self.resident == Resident::Garden {
             // A rescue has cities to save; other residents are still forests.
-            let rescue = self.threats[0].is_some();
+            let rescue = self.threats[0].is_some() || watch::is_watch(self.number);
             world.settle(1, if rescue { 45 } else { 18 });
         }
         if self.threats[0].is_some() {
             self.unleash(world);
         }
+        world.call_intruder();
     }
     pub(crate) fn objectives(&self, world: &World) -> [Option<Objective>; 3] {
         let star = &world.bodies[0];

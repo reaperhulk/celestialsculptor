@@ -16,11 +16,11 @@ pub struct Threat {
     pub mass: f64,
     pub years: f64,
     /// Arrival velocity along and out from the garden's orbit, in circular speeds.
-    along: f64,
-    out: f64,
+    pub(crate) along: f64,
+    pub(crate) out: f64,
 }
 /// Every arrival is bound and keeps clear of the star on the way in.
-const ARRIVALS: [(f64, f64); 6] = [
+pub(crate) const ARRIVALS: [(f64, f64); 6] = [
     (-0.6, -0.85),
     (0.62, -0.9),
     (-0.9, -0.55),
@@ -104,30 +104,38 @@ fn coast(mut pos: V2, mut vel: V2, years: f64, mu: f64) -> (V2, V2) {
     }
     (pos, vel)
 }
+impl World {
+    /// Put an intruder where it must be now to reach the garden on time.
+    pub(crate) fn send_intruder(&mut self, threat: &Threat) {
+        let garden = self.bodies[1].clone();
+        let star = self.bodies[0].clone();
+        let (meet, _) = coast(
+            garden.pos.minus(star.pos),
+            garden.vel.minus(star.vel),
+            threat.years,
+            G * (star.mass + garden.mass),
+        );
+        let r = meet.norm();
+        let mu = G * (star.mass + threat.mass * EARTH);
+        let up = meet.scale(1. / r);
+        let arrival = up
+            .scale(threat.out)
+            .plus(V2::new(-up.y, up.x).scale(threat.along))
+            .scale((mu / r).sqrt());
+        let (pos, back) = coast(meet, arrival.scale(-1.), threat.years, mu);
+        // Nobody paid for this one.
+        let spent = self.spent;
+        self.launch_mass(threat.kind, threat.mass * EARTH, 1., 0., 1.);
+        self.spent = spent;
+        let body = self.bodies.last_mut().expect("just launched");
+        body.pos = star.pos.plus(pos);
+        body.vel = star.vel.plus(back.scale(-1.));
+    }
+}
 impl Plan {
-    /// Put every intruder where it must be now to reach the garden on time.
     pub(crate) fn unleash(&self, world: &mut World) {
-        let garden = world.bodies[1].clone();
-        let star = world.bodies[0].clone();
         for threat in self.threats.iter().flatten() {
-            let (meet, _) = coast(
-                garden.pos.minus(star.pos),
-                garden.vel.minus(star.vel),
-                threat.years,
-                G * (star.mass + garden.mass),
-            );
-            let r = meet.norm();
-            let mu = G * (star.mass + threat.mass * EARTH);
-            let up = meet.scale(1. / r);
-            let arrival = up
-                .scale(threat.out)
-                .plus(V2::new(-up.y, up.x).scale(threat.along))
-                .scale((mu / r).sqrt());
-            let (pos, back) = coast(meet, arrival.scale(-1.), threat.years, mu);
-            world.launch_mass(threat.kind, threat.mass * EARTH, 1., 0., 1.);
-            let body = world.bodies.last_mut().expect("just launched");
-            body.pos = star.pos.plus(pos);
-            body.vel = star.vel.plus(back.scale(-1.));
+            world.send_intruder(threat);
         }
     }
     pub(crate) fn rescue_definition(&self) -> contracts::Definition {

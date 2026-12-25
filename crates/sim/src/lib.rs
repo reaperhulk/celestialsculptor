@@ -35,6 +35,7 @@ pub mod satellites;
 pub mod scenarios;
 pub mod split;
 pub mod sweep;
+pub mod watch;
 mod wh;
 pub use error::SimError;
 pub use missions::{Mission, LAUNCH_SPEED, MISSIONS};
@@ -346,6 +347,7 @@ pub enum EventKind {
     Satellite,
     Complete,
     Life,
+    Intruder,
 }
 impl EventKind {
     pub fn as_str(self) -> &'static str {
@@ -363,6 +365,7 @@ impl EventKind {
             Self::Satellite => "satellite",
             Self::Complete => "complete",
             Self::Life => "life",
+            Self::Intruder => "intruder",
         }
     }
     /// Physical outcomes that change what exists, as opposed to player edits.
@@ -416,6 +419,9 @@ pub struct World {
     #[serde(skip)]
     /// Near-field state of the tick in flight (derived, never saved).
     pub(crate) near: split::Near,
+    #[serde(skip)]
+    /// A scratch copy looking ahead: only what is already in the sky counts.
+    pub(crate) foreseen: bool,
     pub history: history::History,
     pub resonances: Vec<resonance::Resonance>,
     /// Worlds with something living on them, in body order.
@@ -562,6 +568,7 @@ impl World {
             pending: integrate::PendingTick::default(),
             near: split::Near::default(),
             split_step: false,
+            foreseen: false,
             history: history::History::default(),
             minimum_substeps: 4,
             resonances: vec![],

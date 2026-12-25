@@ -6,6 +6,16 @@ export const CONTRACT_UNLOCK = 3;
 export const RESCUE_FIRST = 1_000_001;
 export const RESCUE_COUNT = 40;
 export const isRescue = (number) => number >= RESCUE_FIRST && number < RESCUE_FIRST + RESCUE_COUNT;
+// The long watch: one endless rescue a week, the same for everyone.
+export const WATCH_FIRST = 2_000_001;
+export const isWatch = (number) => number >= WATCH_FIRST && number < 2_100_000;
+// Weeks turn on Monday, on the player's own calendar.
+export const watchNumber = (date = new Date()) =>
+  WATCH_FIRST -
+  2901 +
+  Math.floor((Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86_400_000 + 3) / 7);
+// Both kinds put a living world in danger, and share the warnings that go with it.
+export const isDefense = (number) => isRescue(number) || isWatch(number);
 const LETTERS = { economy: 'e', restraint: 'r', swift: 's' };
 export const isSandbox = (config) => config?.mission == null && config?.contract == null;
 export const isDaily = (number) => number >= 20_000_101;
@@ -13,6 +23,7 @@ export const dailyNumber = (date = new Date()) =>
   date.getFullYear() * 10_000 + (date.getMonth() + 1) * 100 + date.getDate();
 export function contractTitle(number) {
   if (isRescue(number)) return `RESCUE ${number - RESCUE_FIRST + 1} / ${RESCUE_COUNT}`;
+  if (isWatch(number)) return 'THE LONG WATCH';
   if (!isDaily(number)) return `CONTRACT ${number}`;
   const date = new Date(
     Math.floor(number / 10_000),
@@ -48,7 +59,7 @@ export const canContract = (profile, number) =>
   profile.completed.length >= CONTRACT_UNLOCK &&
   (isRescue(number)
     ? number <= nextRescue(profile.contracts)
-    : isDaily(number) || number <= nextContract(profile.contracts));
+    : isDaily(number) || isWatch(number) || number <= nextContract(profile.contracts));
 export function awardContract(profile, number, codes = []) {
   const records = profile.contracts || {},
     earned = codes.map((code) => LETTERS[code] || '').join('');

@@ -43,8 +43,7 @@ test(
     });
   },
 );
-test('Observe opens on the largest swarm without stalling the page', async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== 'phone', 'The mobile Observe tab');
+test('Observe opens on the largest swarm without stalling the page @alone', async ({ page }) => {
   await page.goto('./');
   await expect(page.locator('#play')).toBeEnabled();
   await page.locator('#sandbox').click();

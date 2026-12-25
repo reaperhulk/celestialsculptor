@@ -1,7 +1,7 @@
 // Where a selected world is heading, and where a burn would send it instead.
 import { Forecaster } from './forecast.js';
 import { label } from './names.js';
-import { isRescue } from './contracts.js';
+import { isDefense, isWatch } from './contracts.js';
 
 const time = (years) =>
   years < 0.08
@@ -64,6 +64,9 @@ export function installCourse(app) {
         garden = state.bodies.find((b) => b.id === 1);
       if (alarm && threat !== warned) {
         if (threat !== null) sound.event('alarm');
+        // Bring up the danger, unless the player is already dealing with another.
+        const engaged = burn || (app.selectedBody > 1 && seen?.fate === 'contact');
+        if (threat !== null && !engaged) app.selectBody(threat);
         else if (warned !== null && garden?.mergers === 0) sound.event('clear');
         if (threat !== null && garden)
           app.renderer?.pulse(garden.pos, { color: [1, 0.36, 0.24], reach: 0.22, scaled: true });
@@ -73,6 +76,7 @@ export function installCourse(app) {
       if (alarm?.other && greeted !== state.generation && !state.tick) {
         greeted = state.generation;
         app.selectBody(alarm.other);
+        app.renderer?.fit();
       }
     });
   let able = false;
@@ -88,7 +92,7 @@ export function installCourse(app) {
     course.update(able && body && body.id !== 0 ? burn || { body: body.id } : null, epoch);
     if (state?.generation !== greeted && !state?.tick) warned = null;
     watch.update(
-      small && isRescue(state.config.contract) && state.bodies.some((b) => b.id === 1)
+      small && isDefense(state.config.contract) && state.bodies.some((b) => b.id === 1)
         ? { body: 1 }
         : null,
       epoch,
@@ -133,12 +137,16 @@ export function installCourse(app) {
   }
   // What the goal line says during a rescue, or null to leave it alone.
   function message(state) {
-    if (!isRescue(state.config.contract) || state.status.completed) return null;
+    if (!isDefense(state.config.contract) || state.status.completed) return null;
     const garden = state.bodies.find((b) => b.id === 1);
+    if ((!garden || garden.mergers > 0) && isWatch(state.config.contract))
+      return `The watch is over. ${label(1)} stood for ${state.status.held_years.toFixed(1)} years.`;
     if (!garden || garden.mergers > 0)
       return `${label(1)} was struck. Rewind, then burn earlier or harder.`;
     if (!state.status.condition) return `${label(1)} was pushed out of the green band.`;
     const warning = alarm && alarmText(alarm, elapsed(alarm));
+    if (!warning && isWatch(state.config.contract))
+      return `No impact in sight. Year ${Math.floor(state.status.held_years) + 1} of the watch.`;
     return (
       warning ||
       `No impact in sight. ${label(1)} is safe for ${Math.max(0, state.mission_definition.hold_years - state.status.held_years).toFixed(1)} more years to win.`

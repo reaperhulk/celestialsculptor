@@ -5,12 +5,17 @@ import {
   canContract,
   contractMedals,
   contractTitle,
+  isDaily,
+  isDefense,
+  isRescue,
+  isWatch,
   dailyNumber,
   dailyStreak,
   isSandbox,
   mergeContracts,
   nextContract,
   normalizeContracts,
+  watchNumber,
 } from '../web/contracts.js';
 import { normalizeProfile } from '../web/progression.js';
 
@@ -54,4 +59,16 @@ test('contracts are not sandboxes', () => {
   assert.equal(isSandbox({ mission: null }), true);
   assert.equal(isSandbox({ mission: null, contract: 3 }), false);
   assert.equal(isSandbox({ mission: 0 }), false);
+});
+
+test('the long watch turns over each Monday and is open to every contractor', () => {
+  const sunday = watchNumber(new Date(2026, 11, 27)),
+    monday = watchNumber(new Date(2026, 11, 28));
+  assert.equal(monday, sunday + 1);
+  assert.equal(watchNumber(new Date(2026, 11, 21)), sunday);
+  assert.equal(watchNumber(new Date(2027, 0, 3)), monday, 'weeks run across the new year');
+  assert.ok(isWatch(monday) && isDefense(monday) && !isRescue(monday) && !isDaily(monday));
+  assert.ok(canContract({ completed: [0, 1, 2] }, monday));
+  assert.ok(!canContract({ completed: [] }, monday));
+  assert.equal(contractTitle(monday), 'THE LONG WATCH');
 });

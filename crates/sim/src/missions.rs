@@ -220,6 +220,7 @@ impl World {
     }
     pub fn budget(&self) -> f64 {
         match self.contract() {
+            Some(plan) if watch::is_watch(plan.number) => watch::budget(self.tick),
             Some(plan) => plan.budget,
             None => self.mission().map_or(10_000.0, |m| m.budget),
         }

@@ -21,15 +21,16 @@ import {
   contractTitle,
   dailyNumber,
   dailyStreak,
-  isRescue,
+  isDefense,
   nextContract,
   nextRescue,
+  watchNumber,
 } from './contracts.js';
 import { MEDAL_TOTAL, medalName } from './victory.js';
 
 export function installCampaignDialog(app) {
   const { $, confirmReset, reset, send } = app;
-  // Two cards above the campaign: the next rung of the ladder and today's contract.
+  // Cards above the campaign: the ladder, the next rescue, today's contract and the long watch.
   async function listContracts(profile) {
     const list = $('contract-list');
     if (profile.completed.length < CONTRACT_UNLOCK) {
@@ -44,7 +45,7 @@ export function installCampaignDialog(app) {
     const heading = document.createElement('h3');
     heading.textContent = `Contracts · ${rung - 1} fulfilled${streak ? ` · ${streak}-day streak` : ''}`;
     const cards = await Promise.all(
-      [rung, nextRescue(profile.contracts), today].map(async (number) => {
+      [rung, nextRescue(profile.contracts), today, watchNumber()].map(async (number) => {
         const { definition } = await send('contract', { number }),
           done = profile.contracts?.[number] !== undefined,
           button = document.createElement('button'),
@@ -56,7 +57,11 @@ export function installCampaignDialog(app) {
         label.textContent = contractTitle(number) + (done ? ' · ✓' : '');
         title.textContent = definition.name;
         brief.textContent = definition.brief;
-        button.append(systemIcon(contractIcon(definition, isRescue(number))), label, title, brief);
+        button.append(systemIcon(contractIcon(definition, isDefense(number))), label, title, brief);
+        if (number === watchNumber()) {
+          const best = profile.records?.watch;
+          brief.textContent = `${definition.brief} A new sky each Monday.${best ? ` Your longest: ${best} years.` : ''}`;
+        }
         const medals = contractMedals(profile, number);
         if (medals.length) {
           const badge = document.createElement('small');

@@ -2518,3 +2518,24 @@ Implemented: a card with one drawn suggestion at a time: a sight the player has 
 then a record not yet set, then a record to beat. It moves on by itself when the idea
 comes true, and Another idea skips ahead. The empty goal box is gone from the sandbox.
 Validation: tests cover new, experienced and finished profiles; checked on desktop and phone.
+
+### 210 — The long watch
+Review needs: rescues end after a few years and there are forty of them. Nothing asked how
+long a player could last.
+Implemented: a contract with no practical end. The engine itself sends intruders, one every
+two and a half years at first and two a year by the fortieth, each aimed at where the
+living world will be. Burns no longer restart the clock and one more is earned every two
+years. The run stops at the impact with the years it stood, which is also a personal
+record. Forecasts show only what is already in the sky. A new watch begins each Monday.
+In rescues and watches alike, the camera opens close to the action and a new danger is
+selected for the player unless they are already turning another one aside.
+Validation: Rust tests check that every one of 200 watches opens with a real danger, that
+idle worlds fall within four years, that a careful player outlasts twelve, and that a
+watch replays exactly. A browser test plays one to its end and begins again.
+
+### 211 — A quiet machine for the stopwatch
+Review needs: the test that opens Observe on 8,192 bodies allows no pause over 300 ms. On
+a busy CI machine it shared four processors with other browsers and timed them instead.
+Implemented: tests tagged `@alone` belong to a project that starts after every other one
+has finished. The budget is unchanged.
+Validation: a configuration test checks that it runs exactly once and waits for the rest.

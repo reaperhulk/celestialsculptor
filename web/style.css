@@ -2491,7 +2491,7 @@ body[data-panel='sculpt'] .sculpt-panel.rescue {
     max-width: 760px;
   }
   .contract-list {
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(2, 1fr);
   }
 }
 @media (max-width: 799px) {

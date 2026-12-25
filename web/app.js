@@ -59,7 +59,9 @@ import {
   contractMedals,
   contractTitle,
   isDaily,
+  isDefense,
   isRescue,
+  isWatch,
   isSandbox,
   mergeContracts,
 } from './contracts.js';
@@ -105,6 +107,7 @@ const eventCursor = new EventCursor(),
 let notebookEntries = readNotebook(storage);
 let profile = readProfile(storage),
   awardedThisRun = false,
+  watchRun = '',
   saveEpoch = 0,
   autosaveTimer;
 
@@ -320,7 +323,7 @@ function setMissionUI() {
     $('speed-range').value = speed;
     $('pitch').value = '0';
   }
-  document.querySelector('.sculpt-panel').classList.toggle('rescue', isRescue(contract));
+  document.querySelector('.sculpt-panel').classList.toggle('rescue', isDefense(contract));
   $('sculpt-title').textContent = [7, 13].includes(mission)
     ? 'Create a moon'
     : mission !== null && mission >= 3 && mission <= 5
@@ -415,7 +418,8 @@ async function reset(next = mission, overrides = {}) {
   }
 }
 // Daily contracts and the last rescue have nothing after them.
-const hasNext = (number) => !isDaily(number) && (!isRescue(number) || isRescue(number + 1));
+const hasNext = (number) =>
+  !isDaily(number) && !isWatch(number) && (!isRescue(number) || isRescue(number + 1));
 let course = null;
 let moonHost = null,
   offerThrow = null;
@@ -466,8 +470,8 @@ function inspect() {
   $('show-orbit').disabled = !body || body.id === 0;
   $('nudge-controls').hidden = !body || body.id === 0 || !state?.burns_available;
   if (body && body.id !== 0)
-    $('nudge-controls').querySelector('p').textContent = isRescue(contract)
-      ? `${plural(Math.floor(state.status.remaining + 1e-6), 'burn')} left. ${matchMedia('(hover: none)').matches ? 'Tap one to see where it leads, and again to burn.' : 'Point at one to see where it leads.'}`
+    $('nudge-controls').querySelector('p').textContent = isDefense(contract)
+      ? `${plural(Math.floor(state.status.remaining + 1e-6), 'burn')} left${isWatch(contract) ? ', and one more every 2 years' : ''}. ${matchMedia('(hover: none)').matches ? 'Tap one to see where it leads, and again to burn.' : 'Point at one to see where it leads.'}`
       : `Adjust orbit around ${state.moon_orbits?.some(([id]) => id === body.id) ? label(body.parent) : 'the star'} · 1 matter per burn. Boost follows the orbital direction; strength is a fraction of circular speed around this host.`;
   bodyInspector.update(state, body);
   if (body) $('inspect-body').value = String(body.id);
@@ -633,7 +637,7 @@ function renderState(next, forcePresent = false) {
         'Discovery earned. Device storage is unavailable, so progress will last for this session.',
       );
     victory.show({
-      heading: isRescue(contract)
+      heading: isDefense(contract)
         ? 'GARDEN SAVED'
         : contract !== null
           ? 'CONTRACT FULFILLED'
@@ -660,6 +664,28 @@ function renderState(next, forcePresent = false) {
       assessment: next.assessment,
       before,
     });
+  }
+  // A watch ends when its world is struck; the years it stood are the score.
+  if (isWatch(contract) && !next.busy && !s.completed) {
+    const over = !next.bodies.some((b) => b.id === 1 && b.mergers === 0);
+    if (over && watchRun === `${next.generation}:standing`) {
+      send('play', { value: false }).catch(() => {});
+      const best = profile.records?.watch || 0,
+        years = Math.floor(s.held_years);
+      victory.show({
+        heading: 'THE WATCH IS OVER',
+        name: `${label(1)} stood for ${plural(years, 'year')}`,
+        reward:
+          years >= best
+            ? 'Nobody here has kept the lights on longer.'
+            : `Your longest watch is ${plural(best, 'year')}.`,
+        nextLabel: 'Watch again',
+        again: true,
+        assessment: null,
+        before: [],
+      });
+    }
+    watchRun = `${next.generation}:${over ? 'over' : 'standing'}`;
   }
   $('playback-note').textContent = next.busy
     ? 'Rebuilding experiment…'
@@ -1079,7 +1105,11 @@ const victory = installVictory(
     share: () => {
       const title = contract === null ? '' : `${contractTitle(contract)} · `;
       return share(
-        resultText(title + state.mission_definition.name, state.assessment, state.status),
+        resultText(
+          title + state.mission_definition.name,
+          state.assessment,
+          isWatch(contract) ? { years: state.status.held_years } : state.status,
+        ),
       );
     },
   },

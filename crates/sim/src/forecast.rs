@@ -70,6 +70,7 @@ impl World {
         let history = std::mem::take(&mut self.history);
         let mut world = self.clone();
         self.history = history;
+        world.foreseen = true;
         // Existing worlds are watched a little longer: their question is what comes next.
         let shortest = match &command {
             None | Some(Command::Nudge { .. }) => 4.,

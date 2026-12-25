@@ -31,6 +31,32 @@ test('a rescue warns, previews a burn, and is won by using it', async ({ page })
   });
 });
 
+test('a long watch counts the years, ends with the impact and can begin again', async ({
+  page,
+}) => {
+  await page.addInitScript(() =>
+    localStorage.setItem(
+      'celestial-sculptor.profile.v1',
+      JSON.stringify({ version: 1, completed: [0, 1, 2] }),
+    ),
+  );
+  await page.goto('./');
+  await expect(page.locator('#play')).toBeEnabled();
+  await page.locator('#campaign').click();
+  await page.locator('.contract-choice', { hasText: 'THE LONG WATCH' }).click();
+  await expect(page.locator('#goal-state')).toContainText('strikes');
+  await expect(page.locator('#nudge-controls')).toContainText('3 burns left, and one more');
+  await page.locator('#time-speed').selectOption('4');
+  await page.locator('#play').click();
+  await expect(page.locator('#victory')).toContainText('THE WATCH IS OVER', { timeout: 20_000 });
+  await expect(page.locator('#victory-name')).toContainText(/stood for \d years?/);
+  await expect(page.locator('#play')).toContainText('Run');
+  await page.locator('#victory-next').click();
+  await expect(page.locator('#victory')).toBeHidden();
+  await expect(page.locator('#sim-years')).toHaveText('0.00');
+  await expect(page.locator('#goal-state')).toContainText('strikes');
+});
+
 test('on a phone the first tap previews a burn and the second lights it', async ({ browser }) => {
   const context = await browser.newContext({
       viewport: { width: 390, height: 844 },

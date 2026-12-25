@@ -367,7 +367,13 @@ impl World {
         }
         if let (false, Some(hold_years)) = (self.completed, self.hold_years()) {
             let condition = self.status().condition;
-            self.held_ticks = if condition { self.held_ticks + 1 } else { 0 };
+            self.held_ticks = if condition {
+                self.held_ticks + 1
+            } else if self.watching() {
+                self.held_ticks
+            } else {
+                0
+            };
             if condition && self.held_ticks as f64 * DT >= hold_years {
                 self.completed = true;
                 self.completed_tick = self.tick;
@@ -378,6 +384,7 @@ impl World {
                 );
             }
         }
+        self.call_intruder();
         self.observe_history(false);
     }
     pub fn advance(&mut self, ticks: u32) {

@@ -9,7 +9,8 @@ const chromium = {
 // Specs whose behaviour does not depend on the viewport run once, in the
 // desktop project. The rest run at desktop and phone (touch, high density);
 // tests tagged @layout, whose outcome depends on the layout, run in every
-// viewport, and @tablet adds the tablet layout.
+// viewport, and @tablet adds the tablet layout. Tests tagged @alone hold the page to a
+// wall-clock budget, so they wait until nothing else shares the machine.
 const viewportIndependent =
   /(challenges|device|engine|fallback|generation|gpu-compute|notebook|contracts|rescues|chronicle|impactor|companions|field-guide|observatory|startup)\.spec\.js/;
 const viewport = (name, use) => ({
@@ -17,9 +18,27 @@ const viewport = (name, use) => ({
   use: { ...chromium, ...use },
   testIgnore: name === 'desktop' ? /gpu-compute\.spec\.js/ : viewportIndependent,
   ...(['desktop', 'phone'].includes(name)
-    ? {}
+    ? { grepInvert: /@alone/ }
     : { grep: name === 'tablet' ? /@layout|@tablet/ : /@layout/ }),
 });
+const phone = {
+    viewport: { width: 390, height: 844 },
+    deviceScaleFactor: 3,
+    isMobile: true,
+    hasTouch: true,
+  },
+  shared = [
+    'gpu-compute',
+    'firefox-engine',
+    'webkit-engine',
+    'desktop',
+    'phone',
+    'small-phone',
+    'tablet',
+    'laptop',
+    'large-desktop',
+    'landscape-phone',
+  ];
 export default defineConfig({
   testDir: './tests/browser',
   fullyParallel: true,
@@ -76,12 +95,7 @@ export default defineConfig({
       use: { browserName: 'webkit', viewport: { width: 1280, height: 720 } },
     },
     viewport('desktop', { viewport: { width: 1366, height: 768 } }),
-    viewport('phone', {
-      viewport: { width: 390, height: 844 },
-      deviceScaleFactor: 3,
-      isMobile: true,
-      hasTouch: true,
-    }),
+    viewport('phone', phone),
     viewport('small-phone', {
       viewport: { width: 320, height: 568 },
       isMobile: true,
@@ -95,6 +109,12 @@ export default defineConfig({
     viewport('laptop', { viewport: { width: 1280, height: 720 } }),
     viewport('large-desktop', { viewport: { width: 1920, height: 1080 } }),
     viewport('landscape-phone', { viewport: { width: 844, height: 390 }, hasTouch: true }),
+    {
+      name: 'phone-alone',
+      use: { ...chromium, ...phone },
+      grep: /@alone/,
+      dependencies: shared,
+    },
   ],
   webServer: {
     command: 'node scripts/serve.mjs',

@@ -57,6 +57,7 @@ const PULSES = {
   satellite: { color: [0.64, 0.85, 1], reach: 0.08, seconds: 1.4, scaled: true },
   escape: { color: [0.7, 0.62, 1], reach: 1.1, seconds: 2.2 },
   absorb: { color: [1, 0.72, 0.34], reach: 0.8, seconds: 1.8 },
+  intruder: { color: [1, 0.42, 0.3], reach: 0.16, seconds: 2.4, scaled: true, rings: 2 },
   life: { color: [0.5, 1, 0.66], reach: 0.1, seconds: 2.2, scaled: true, rings: 2 },
   extinct: { color: [1, 0.36, 0.3], reach: 0.14, seconds: 2.6, scaled: true, rings: 2 },
   complete: { color: [1, 0.83, 0.5], reach: 6.5, seconds: 3.6, rings: 3 },

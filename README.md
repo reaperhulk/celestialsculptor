@@ -141,6 +141,10 @@ Forty rescues open at the same time. A living world is already in orbit and one 
 four intruders are falling toward it. Select one, point at a burn to see where it
 would lead, and push it off course before it lands. Tests win all forty.
 
+The long watch has no end: intruders keep coming, a little faster each year, and matter
+for burns trickles in. The score is how many years the lights stay on. A new sky begins
+each Monday, the same for everyone.
+
 In open exploration, select a world to throw a comet, a world or a giant at it, or
 send in a comet shower. The chronicle under the journal tells what happened.
 

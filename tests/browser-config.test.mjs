@@ -15,3 +15,18 @@ test('Chromium launch settings cannot leak through global defaults into other en
   }
   assert.deepEqual([...engines].sort(), ['chromium', 'firefox', 'webkit']);
 });
+test('a wall-clock test runs once, after every project that would share the machine', () => {
+  const alone = config.projects.find(({ name }) => name === 'phone-alone'),
+    // Apple hardware has its own job and its own runner.
+    others = config.projects.map(({ name }) => name).filter((name) => !/alone|metal/.test(name));
+  assert.deepEqual([...alone.dependencies].sort(), others.sort());
+  const title = 'Observe opens on the largest swarm without stalling the page @alone',
+    runs = config.projects.filter(
+      ({ grep = /./, grepInvert = /^$/, testMatch }) =>
+        !testMatch && grep.test(title) && !grepInvert.test(title),
+    );
+  assert.deepEqual(
+    runs.map(({ name }) => name),
+    ['phone-alone'],
+  );
+});

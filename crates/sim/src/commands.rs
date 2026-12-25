@@ -71,7 +71,9 @@ impl World {
             Command::SeedBelt { radius } => self.apply_seed_belt(radius)?,
         }
         if !matches!(command, Command::Spin { .. } | Command::TrackHistory { .. }) {
-            self.held_ticks = 0;
+            if !self.watching() {
+                self.held_ticks = 0;
+            }
             self.resonances.clear();
         }
         if !matches!(command, Command::TrackHistory { .. }) {
