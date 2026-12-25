@@ -1131,7 +1131,16 @@ export class Renderer {
           heat ** 3.5,
         );
       if (activity < 0.01) continue;
-      cometTail(lines, position, body.vel, starPosition, activity, body.id, animationTime);
+      cometTail(
+        lines,
+        position,
+        body.vel,
+        starPosition,
+        activity,
+        body.id,
+        animationTime,
+        (this.bodyScale.radius(body) * 2 * this.zoom) / r.height,
+      );
       if (++comets === COMET_LIMIT) break;
     }
     for (const { id, vel } of this.state.bodies)

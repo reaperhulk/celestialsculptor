@@ -3050,3 +3050,10 @@ menu hung off the edge of the screen.
 Implemented: the narrowest phones show the age and its unit without the heading, and everything beside
 it fits.
 Validation: measured and looked at 320, 360 and 390 pixels with a four digit age.
+
+### 265 — Tails of light, not straw
+Review needs: a comet's tail was eleven separate lines, and closer in it looked like a bundle of straw.
+Implemented: two soft ribbons, a narrow blue one of gas straight away from the star and a wide pale one
+of dust that bends behind the comet, each with fine streamers inside. They use the same buffer and draw
+call as the trails, with a third as many pieces as before.
+Validation: node tests; looked at a comet shower from far and near, and at one comet up close.

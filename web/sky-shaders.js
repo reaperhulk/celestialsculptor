@@ -174,7 +174,7 @@ void main(){
 }`;
 
 // Each instance is one segment with a colour at both ends. Width follows opacity, so
-// fading trails also taper.
+// fading trails also taper. An alpha below zero is the width of a soft ribbon instead.
 export const lineVertex = `#version 300 es
 layout(location=0) in vec2 a_from;
 layout(location=1) in vec4 a_fromColor;
@@ -184,6 +184,7 @@ uniform vec2 u_resolution,u_center;
 uniform float u_zoom,u_tilt,u_dpr;
 out vec4 v_color;
 out float v_side,v_half;
+out vec2 v_band;
 vec2 pixels(vec2 p){return (p-u_center)*vec2(1.,u_tilt)*u_resolution.y/(2.*u_zoom);}
 void main(){
  const vec2 corners[6]=vec2[6](vec2(0,-1),vec2(1,-1),vec2(0,1),vec2(0,1),vec2(1,-1),vec2(1,1));
@@ -194,11 +195,33 @@ void main(){
  v_half=u_dpr*mix(.45,1.15,clamp(v_color.a,0.,1.));
  v_side=corner.y*(v_half+1.);
  vec2 at=mix(a,b,corner.x)+vec2(-along.y,along.x)*v_side;
+ v_band=vec2(0);
+ if(a_fromColor.a<0.){
+  float scale=u_resolution.y/(2.*u_zoom);
+  vec2 axis=normalize(a_toColor.xy*vec2(1.,u_tilt)),wide=max(vec2(1.5*u_dpr),-scale*vec2(a_fromColor.a,a_toColor.a));
+  v_side=corner.y*mix(wide.x,wide.y,corner.x);
+  at=mix(a,b,corner.x)+vec2(-axis.y,axis.x)*v_side;
+  v_band=wide;
+  // Brightness and the place along this piece, measured by the fragment.
+  v_color=vec4(a_fromColor.rgb*mix(1.,a_toColor.z,corner.x),-1.);
+  v_half=corner.x;
+ }
  gl_Position=vec4(at*2./u_resolution,0,1);
 }`;
 export const lineFragment = `#version 300 es
 precision highp float;
 in vec4 v_color;
 in float v_side,v_half;
+in vec2 v_band;
+uniform float u_dpr;
 out vec4 outColor;
-void main(){outColor=vec4(v_color.rgb,v_color.a*clamp(v_half+.5-abs(v_side),0.,1.));}`;
+void main(){
+ if(v_color.a<0.){
+  // Fine streamers run the length of a tail, and its edges melt away.
+  float x=v_side/mix(v_band.x,v_band.y,v_half),fine=.8+.12*sin(x*23.+1.)+.08*sin(x*41.+2.);
+  // From inside a tail its light is spread thin.
+  float thin=min(1.,90.*u_dpr/mix(v_band.x,v_band.y,v_half));
+  outColor=vec4(v_color.rgb*exp(-4.5*x*x)*(1.-x*x)*fine*thin,1.);
+  return;
+ }
+ outColor=vec4(v_color.rgb,v_color.a*clamp(v_half+.5-abs(v_side),0.,1.));}`;

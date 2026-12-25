@@ -1,5 +1,5 @@
 // Trails of 64 worlds, guides and rings, a dozen impacts, and two dozen comet tails.
-export const LINE_CAPACITY = 64 * 192 * 12 + 2400 * 12 + 12 * 90 * 12 + 24 * 77 * 12;
+export const LINE_CAPACITY = 64 * 192 * 12 + 2400 * 12 + 12 * 90 * 12 + 24 * 24 * 12;
 export class VertexStream {
   constructor(capacity) {
     this.data = new Float32Array(capacity);
@@ -36,6 +36,18 @@ export class VertexStream {
     d[i++] = c[2];
     d[i++] = alpha;
     this.length = i;
+  }
+  // A piece of a soft ribbon of light, `wide` at each end in scene units. It travels as a
+  // line whose alpha is the width, below zero. All pieces share the ribbon's `axis`, so they
+  // meet without a seam; `fade` is how bright the far end is beside the near one.
+  band(ax, ay, wideA, bx, by, wideB, color, fade, axis) {
+    this.line(ax, ay, bx, by, color, -wideA);
+    const d = this.data,
+      i = this.length - 4;
+    d[i] = axis[0];
+    d[i + 1] = axis[1];
+    d[i + 2] = fade;
+    d[i + 3] = -wideB;
   }
 }
 // Floats in one point() record.

@@ -19,40 +19,44 @@ export const isComet = (body, orbit) =>
   body.parent == null &&
   body.mass <= 0.3 * 3.003e-6 &&
   orbit?.eccentricity > 0.5;
+export const TAIL_STEPS = 12;
 const DUST = [1, 0.9, 0.72],
   ION = [0.45, 0.72, 1];
 // A straight blue tail blown directly away from the star, and a broader pale one that
 // lags behind the comet's own motion.
-export function cometTail(lines, at, velocity, star, activity, id, time) {
+export function cometTail(lines, at, velocity, star, activity, id, time, size = 0.01) {
   const dx = at.x - star.x,
     dy = at.y - star.y,
     distance = Math.hypot(dx, dy) || 1,
     ux = dx / distance,
     uy = dy / distance,
     speed = Math.hypot(velocity.x, velocity.y) || 1,
-    lag = { x: -velocity.x / speed, y: -velocity.y / speed },
-    steps = 7;
-  for (let strand = 0; strand < 11; strand++) {
-    const ion = strand < 3,
-      side = ion ? (strand - 1) * 0.02 : (strand - 6.5) * 0.06,
-      shimmer = 0.86 + 0.14 * Math.sin(time * (1.3 + strand * 0.21) + strand * 2.4 + id),
-      length =
-        activity * (ion ? 1.9 : 1.05 + 0.4 * fraction(strand + id * 3.7)) * (ion ? shimmer : 1),
-      bend = ion ? 0.03 : 0.3,
-      vx = ux - uy * side,
-      vy = uy + ux * side,
-      color = ion ? ION : DUST,
-      strength = activity * (ion ? 0.8 * shimmer : 0.5);
-    let px = at.x,
-      py = at.y;
-    for (let i = 1; i <= steps; i++) {
-      const s = (i / steps) * length,
-        curve = bend * s * s,
-        x = at.x + vx * s + lag.x * curve,
-        y = at.y + vy * s + lag.y * curve;
-      lines.line(px, py, x, y, color, strength * (1 - (i - 0.5) / steps) ** 1.5);
-      px = x;
-      py = y;
+    shimmer = 0.88 + 0.12 * Math.sin(time * 1.3 + id);
+  for (const { color, reach, bend, spread, strength } of [
+    { color: DUST, reach: 1.25, bend: 0.34, spread: 0.27, strength: 0.7 },
+    { color: ION, reach: 1.9 * shimmer, bend: 0.03, spread: 0.055, strength: 0.95 * shimmer },
+  ]) {
+    // Where the tail is at a share `s` of its length, how wide, and how bright.
+    const along = (s) => {
+        const far = s * reach * activity,
+          curve = (bend * far * far) / speed;
+        return [at.x + ux * far - velocity.x * curve, at.y + uy * far - velocity.y * curve];
+      },
+      wide = (s) => 0.8 * size + spread * activity * s,
+      light = (s) => activity * strength * (1 - s) ** 1.7;
+    for (let i = 0; i < TAIL_STEPS; i++) {
+      const from = i / TAIL_STEPS,
+        to = (i + 1) / TAIL_STEPS,
+        near = light(from);
+      lines.band(
+        ...along(from),
+        wide(from),
+        ...along(to),
+        wide(to),
+        color.map((c) => c * near),
+        light(to) / near,
+        [ux, uy],
+      );
     }
   }
 }

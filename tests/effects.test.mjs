@@ -7,6 +7,7 @@ import {
   cometTail,
   impactSparks,
   isComet,
+  TAIL_STEPS,
 } from '../web/effects.js';
 import { resultText } from '../web/victory.js';
 
@@ -14,6 +15,9 @@ class Lines {
   segments = [];
   line(...segment) {
     this.segments.push(segment);
+  }
+  band(ax, ay, wideA, bx, by, wideB) {
+    this.segments.push([ax, ay, bx, by, wideA, wideB]);
   }
 }
 const comet = { kind: 'ice', parent: null },
@@ -33,8 +37,9 @@ test('a tail streams away from the star wherever the comet is heading', () => {
     const lines = new Lines(),
       at = { x: star.x + Math.cos(angle), y: star.y + Math.sin(angle) };
     cometTail(lines, at, { x: -5 * Math.cos(angle), y: 3 }, star, 0.9, 4, 12);
-    assert.ok(lines.segments.length * COMET_LIMIT * 12 < 24 * 78 * 12);
-    const last = lines.segments.filter((_, i) => i % 7 === 6);
+    assert.ok(lines.segments.length * COMET_LIMIT * 12 < 24 * 25 * 12);
+    const last = lines.segments.filter((_, i) => i % TAIL_STEPS === TAIL_STEPS - 1);
+    assert.equal(last.length, 2, 'dust and gas');
     for (const [, , x, y] of last)
       assert.ok(Math.hypot(x - star.x, y - star.y) > 1.2, 'every strand ends farther out');
   }
