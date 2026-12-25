@@ -112,14 +112,17 @@ export const label = (id) =>
           : debris.has(id)
             ? `Fragment ${id}`
             : nameOf(seed, id);
+// "The Moon" opens a sentence; further in it is "the Moon".
+export const inSentence = (text) => text.replace(/(?<=[a-z,;:] )The Moon\b/g, 'the Moon');
 // Engine messages speak of numbered worlds.
 export const named = (text) =>
   seed === null
     ? text
-    : text
-        .replace(
-          /\bWorlds (\d+) (&|and) (\d+)\b/g,
-          (_, a, __, b) => `${label(+a)} and ${label(+b)}`,
-        )
-        .replace(/\b[Ww]orld (\d+)\b/g, (_, id) => label(+id))
-        .replace(/(?<=[a-z,;:] )The Moon\b/g, 'the Moon');
+    : inSentence(
+        text
+          .replace(
+            /\bWorlds (\d+) (&|and) (\d+)\b/g,
+            (_, a, __, b) => `${label(+a)} and ${label(+b)}`,
+          )
+          .replace(/\b[Ww]orld (\d+)\b/g, (_, id) => label(+id)),
+      );

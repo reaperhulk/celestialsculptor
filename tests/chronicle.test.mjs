@@ -61,6 +61,7 @@ test('journal sentences use names for both bodies and keep plain engine wording'
     tell({ kind: 'collision', body: 1, impact: { consumed: 2, mass: 9.009e-6, masses } });
   assert.equal(merged([5e-6, 4e-6]), `${first} and ${second} crash into one world of 3.00 Earths`);
   assert.equal(merged([8.9e-6, 1e-7]), `${first} swallows ${second} and hardly notices`);
+  assert.equal(merged([1e-7, 8.9e-6]), `${second} swallows ${first} and takes its name`);
   assert.equal(
     tell({
       kind: 'collision',
@@ -80,4 +81,23 @@ test('journal sentences use names for both bodies and keep plain engine wording'
   assert.equal(list(['a']), 'a');
   assert.equal(label(1), first);
   nameSystem(null);
+});
+
+test('a moon that becomes a ring is not also swallowed, and is written like a word', () => {
+  const state = { tick: 9, bodies: [{ id: 0 }], orbits: [], config: { seed: 1957 }, generation: 2 };
+  nameSystem(state);
+  const events = [
+    ...[3, 6].map((body) => ({ kind: 'placed', tick: 0, body, text: '' })),
+    {
+      kind: 'collision',
+      tick: 9,
+      body: 3,
+      impact: { consumed: 6, mass: 3e-6, masses: [3e-6, 4e-8] },
+    },
+    { kind: 'ring', tick: 9, body: 3, text: 'A moon falls to pieces, and World 3 wears a ring' },
+  ];
+  assert.deepEqual(
+    chronicle(state, events).lines.map((line) => line.text),
+    ['Earth and the Moon set out together', 'A moon falls to pieces, and Earth wears a ring'],
+  );
 });

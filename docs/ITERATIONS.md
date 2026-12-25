@@ -3072,3 +3072,11 @@ Implemented: the counts float on the sky, the bars are slimmer and a heading tha
 below it is gone, which gives the scene 288 pixels and brings distance and speed into view together.
 The replay offer sits between the news and the sighting.
 Validation: looked at 780, 844 and 932 pixels, a win and a collision; browser tests at that size.
+
+### 268 — Who swallowed whom
+Review needs: a gas giant thrown at Mars was told as "Mars swallows Sable and hardly notices". The world
+that was there first keeps its identity, however small it was.
+Implemented: when the newcomer is the heavier one, it swallows the other and takes its name.
+The chronicle no longer says that a world swallowed a moon and hardly noticed when that moon became its
+ring, and writes "the Moon" inside a sentence.
+Validation: node test with the masses both ways round and for the moon; read the story of a run with three throws.

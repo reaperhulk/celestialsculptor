@@ -1,7 +1,7 @@
 // The story of a system, told from its recorded events and where things stand now.
 import { IGNITION } from './geometry.js';
 import { lifeStage, lifeYears } from './life.js';
-import { label, named } from './names.js';
+import { inSentence, label, named } from './names.js';
 import { isDark, starName } from './old-star.js';
 
 const EARTH = 3.003e-6,
@@ -19,11 +19,14 @@ function merger(name, { consumed, mass, masses = [] }) {
   const other = label(consumed),
     share = masses.length ? Math.min(...masses) / mass : 0.2;
   if (share > 0.35) return `${name} and ${other} crash into one world of ${earths(mass)}`;
+  // The one that was there first keeps its name, even inside something far heavier.
+  if (masses[1] > masses[0]) return `${other} swallows ${name} and takes its name`;
   if (share < 0.02) return `${name} swallows ${other} and hardly notices`;
   return `${name} swallows ${other} and grows to ${earths(mass)}`;
 }
 // One event in a sentence. The journal and the chronicle share these words.
-export function tell(event) {
+export const tell = (event) => inSentence(sentence(event));
+function sentence(event) {
   const name = label(event.body),
     impact = event.impact;
   switch (event.kind) {
@@ -100,10 +103,13 @@ export function chronicle(state, events) {
     const previous = lines.at(-1);
     if (event.kind === 'placed' && !run && previous?.placed && previous.tick === event.tick) {
       previous.placed.push(event.body);
-      previous.text = `${list(previous.placed.map(label))} set out together`;
+      previous.text = inSentence(`${list(previous.placed.map(label))} set out together`);
       continue;
     }
     settle();
+    // A moon that falls to pieces is not also swallowed whole.
+    if (event.kind === 'ring' && previous?.event?.kind === 'collision')
+      if (previous.tick === event.tick && previous.event.body === event.body) lines.pop();
     lines.push({
       tick: event.tick,
       last: event.tick,
@@ -176,7 +182,7 @@ function present(state) {
         ? 'One fragment still drifts there.'
         : `${fragments} fragments drift between them.`,
     );
-  return sentences.join(' ');
+  return inSentence(sentences.join(' '));
 }
 const year = (tick) => (tick / 512).toFixed(tick < 5120 ? 1 : 0);
 export const when = ({ tick, last }) =>
