@@ -1,7 +1,7 @@
 // Small drawings of systems, on a 48-unit square: rings are [cx, cy, rx, ry, turn] and
 // worlds are [cx, cy, r, color]. The field guide, the atlas and the starting points share them.
 const SVG = 'http://www.w3.org/2000/svg';
-export function systemIcon({ rings, worlds, band = null, arrows = [] }) {
+export function systemIcon({ rings, worlds, band = null, arrows = [], ground = false }) {
   const svg = document.createElementNS(SVG, 'svg');
   svg.setAttribute('viewBox', '0 0 48 48');
   svg.setAttribute('aria-hidden', 'true');
@@ -32,6 +32,8 @@ export function systemIcon({ rings, worlds, band = null, arrows = [] }) {
       'arrow',
     );
   for (const [cx, cy, r, color] of worlds) add('circle', { cx, cy, r }, `body-${color}`);
+  // For sights seen while standing somewhere: the ground, in front of everything.
+  if (ground) add('path', { d: 'M0 39 Q24 32 48 39 V48 H0 Z' }, 'body-rock');
   return svg;
 }
 

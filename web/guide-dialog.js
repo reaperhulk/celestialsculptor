@@ -103,26 +103,30 @@ export function installFieldGuide(app) {
   $('guide-page-seen').onclick = () => open();
   $('guide-page-records').onclick = openRecords;
   $('close-guide').onclick = () => $('guide-dialog').close();
+  function announce(found) {
+    if (found.length) {
+      app.saveSeen(found.map((item) => item.id));
+      label();
+    }
+    waiting.push(...found);
+    if (waiting.length && timer === null) present();
+  }
   return {
     label,
+    // From the ground, where the sky can hold things worth seeing.
+    look: (state, id, sky) => announce(guide.look(state, id, sky, app.profile.seen || [])),
     observe(state) {
       const found = guide.observe(state, app.profile.seen || []);
       const { best, beaten } = book.observe(state, app.profile.records || {});
       if (Object.keys(best).length) app.saveRecords(best);
-      if (found.length) {
-        app.saveSeen(found.map((item) => item.id));
-        label();
-      }
       waiting.push(
-        ...found,
         ...RECORDS.filter(({ id }) => beaten.includes(id)).map(({ id, name, show }) => ({
           ...CUP,
           record: true,
           name: `${name}: ${show(best[id])}`,
         })),
       );
-      if (!waiting.length) return;
-      if (timer === null) present();
+      announce(found);
     },
   };
 }

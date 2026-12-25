@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { direction, project, shade, skyFrom, terrain } from '../web/surface.js';
+import { direction, project, ringOver, shade, skyFrom, terrain, violence } from '../web/surface.js';
 
 const near = (a, b, within = 1e-6) => Math.abs(a - b) < within;
 const world = (id, kind, x, y, extra = {}) => ({
@@ -65,4 +65,39 @@ test('names land on the worlds they belong to', () => {
   const [x] = project([0.3, 0.3, 0.9], [0, 0.3], 0.6, 1.6);
   assert.ok(x > 0.5, 'east is on the right when facing south');
   assert.equal(project([0, 0, -1], [0, 0], 0.6, 1.6), null);
+});
+test('a strike is felt on the world it hits, and harder from a heavier or faster body', () => {
+  const strike = (mass, relative_speed, body = 1) => ({
+    kind: 'collision',
+    body,
+    impact: { masses: [1, mass], relative_speed },
+  });
+  assert.equal(violence(strike(0.1, 2, 7), 1), 0, 'news from another world shakes nothing');
+  assert.equal(violence({ kind: 'escape', body: 1 }, 1), 0);
+  assert.ok(violence(strike(0.8, 2), 1) > violence(strike(0.1, 2), 1));
+  assert.ok(violence(strike(0.1, 20), 1) > violence(strike(0.1, 2), 1));
+  assert.equal(violence(strike(1, 500), 1), 1);
+});
+test('a comet near the star shows its tail in the sky, a settled ice world does not', () => {
+  const tail = (eccentricity) =>
+    skyFrom(
+      {
+        ...system(world(1, 'rocky', 1, 0), world(2, 'ice', 0.6, 0)),
+        orbits: [[2, { eccentricity }]],
+      },
+      1,
+      0,
+    ).bodies[0].tail;
+  assert.ok(tail(0.9) > 0.5);
+  assert.equal(tail(0.05), 0);
+});
+test('a ring arches over the world that wears it, and giants always have a faint one', () => {
+  const state = {
+    ...system(world(1, 'rocky', 1, 0), world(2, 'giant', 3, 0)),
+    tick: 5120,
+    rings: [{ id: 1, since: 512, mass: 1e-7, ice: 0.8 }],
+  };
+  assert.deepEqual(ringOver(state, 1), [1, 0.8]);
+  assert.equal(ringOver({ ...state, rings: undefined }, 1)[0], 0);
+  assert.ok(ringOver(state, 2)[0] > 0 && ringOver(state, 2)[0] < 1);
 });

@@ -9,6 +9,7 @@ const WEIGHT = {
     extinct: 5,
     intruder: 4,
     life: 4,
+    ring: 4,
     escape: 3,
     absorb: 3,
     disruption: 3,

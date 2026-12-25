@@ -23,6 +23,8 @@ const cues = {
   star: [[50, 45, 38, 33], 0.42, 3.4, { wave: 'triangle', bend: 0.94, level: 0.26, attack: 0.09 }],
   // Life takes hold: a rising pentatonic breath. Its end is the same shape, falling.
   life: [[62, 66, 69, 73, 78], 0.13, 1.9, { level: 0.2, attack: 0.04 }],
+  // A ring is born: thin glass, settling.
+  ring: [[90, 85, 83, 78, 74], 0.11, 2.4, { level: 0.15, attack: 0.02 }],
   extinct: [[57, 53, 50, 45], 0.26, 1.9, { wave: 'triangle', bend: 0.8, level: 0.24 }],
   nudge: [[62, 64], 0.085, 0.29, { bend: 1.08 }],
   migration: [[50, 57], 0.29, 1.24, { bend: 1.5 }],

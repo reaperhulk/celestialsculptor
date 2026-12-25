@@ -1,3 +1,4 @@
+import { POINT_FLOATS } from '../../web/vertices.js';
 import { test, expect } from './fixtures.js';
 
 test(
@@ -65,10 +66,10 @@ test(
     await expect
       .poll(() => page.evaluate(() => window.__celestialPerformance?.camera?.zoom || 10))
       .toBeLessThan(1.5);
-    const geometry = await page.evaluate(() => {
+    const geometry = await page.evaluate((record) => {
       const vertices = window.__planetVertices,
         giants = [];
-      for (let i = 0; i < vertices.length; i += 20)
+      for (let i = 0; i < vertices.length; i += record)
         if (vertices[i + 6] === 3)
           giants.push({ x: vertices[i], y: vertices[i + 1], radius: vertices[i + 2] * 0.31 });
       const canvas = document.querySelector('#universe').getBoundingClientRect(),
@@ -78,7 +79,7 @@ test(
         canvas: { x: canvas.x, y: canvas.y, width: canvas.width, height: canvas.height },
         camera,
       };
-    });
+    }, POINT_FLOATS);
     expect(geometry.giants).toHaveLength(2);
     const [a, b] = geometry.giants,
       c = geometry.canvas,

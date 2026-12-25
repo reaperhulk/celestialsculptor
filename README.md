@@ -157,7 +157,9 @@ send in a comet shower. The chronicle under the journal tells what happened.
 
 Select any world and choose **Stand on this world** to see its sky from the ground: the
 star, moons and planets where they really are, with phases, eclipses and sunsets, over
-craters, ice, lava, seas or city lights.
+craters, ice, lava, seas or city lights. In the sandbox you can call down a comet and
+watch it arrive. A moon that falls onto its planet leaves a ring for a century, which
+arches over anyone standing below it.
 
 Calm worlds come to life. One that keeps its whole orbit in the green band grows seas
 after 5 years, forests after 15, city lights after 40 and ships after 80. A failing
@@ -166,7 +168,7 @@ climate undoes them, and a heavy impact ends them at once.
 Share link copies an address that holds the whole experiment; nothing is uploaded.
 Cinema fills the window with your system, tours it, and saves pictures and short clips.
 
-The field guide collects 36 things gravity does, from a first merger to Trojan
+The field guide collects 43 things gravity does, from a first merger to Trojan
 pairs and resonant chains. They count wherever they happen while you watch.
 Its second page keeps your records, such as the longest peace and the fastest impact.
 

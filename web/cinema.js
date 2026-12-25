@@ -200,6 +200,7 @@ export function installCinema(app) {
     app.renderer.ground = null;
     ground?.close();
     $('cinema-stand').textContent = 'Stand on a world';
+    $('cinema-throw').hidden = true;
   };
   const tour = (on) => {
     const renderer = app.renderer;
@@ -266,6 +267,7 @@ export function installCinema(app) {
         },
       });
       $('cinema-stand').textContent = 'Back to orbit';
+      $('cinema-throw').hidden = !app.canThrowAt(id);
       wake();
     } catch (error) {
       toast(error.message);
@@ -311,7 +313,8 @@ export function installCinema(app) {
   $('cinema-exit').onclick = leave;
   $('cinema-photo').onclick = picture;
   $('cinema-stand').onclick = () => (app.renderer.ground ? rise() : stand());
-  $('stand-here').onclick = () => stand(app.selectedBody);
+  $('cinema-throw').onclick = () => app.throwAt(app.renderer.ground.id, 'comet');
+  for (const id of ['stand-here', 'scene-stand']) $(id).onclick = () => stand(app.selectedBody);
   $('cinema-tour').onclick = () => tour(!app.renderer.director);
   // Taking hold of the scene hands the camera over until the tour is resumed.
   $('universe').addEventListener('pointerdown', () => saved && tour(false));

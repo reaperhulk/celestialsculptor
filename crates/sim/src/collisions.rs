@@ -219,6 +219,7 @@ impl World {
         if outcome == Outcome::Disruption {
             self.scar(a.id, 1.);
             self.scar(b.id, 1.);
+            self.rings.retain(|r| r.id != a.id && r.id != b.id);
         }
         true
     }

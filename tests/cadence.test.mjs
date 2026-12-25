@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { FrameClock, ResolutionGovernor, resolutionFloor } from '../web/cadence.js';
+import { FrameClock, FrameQueue, ResolutionGovernor, resolutionFloor } from '../web/cadence.js';
 function frames(options) {
   const clock = new FrameClock();
   let count = 0;
@@ -52,4 +52,35 @@ test('drawing gets coarser until frames stop holding the page, and does not flic
   assert.equal(run(4000, 20), 0.5, 'and never coarser than half');
   assert.deepEqual([1, 2].map(resolutionFloor), [0.7, 0.5]);
   assert.equal(run(5, 5000), 1, 'full detail returns once there is room');
+});
+test('no frame is started while a slow graphics processor is still busy with the last', () => {
+  const done = new Set(),
+    gl = {
+      SYNC_STATUS: 1,
+      UNSIGNALED: 0,
+      made: 0,
+      fenceSync() {
+        return ++this.made;
+      },
+      flush() {},
+      getSyncParameter: (sync) => Number(done.has(sync)),
+      deleteSync: (sync) => done.delete(sync),
+    },
+    queue = new FrameQueue(gl);
+  queue.sent(0);
+  assert.equal(queue.full, false, 'a quick device may work on two');
+  queue.sent(16);
+  assert.equal(queue.full, true);
+  done.add(1);
+  assert.deepEqual(queue.finished(20), [20]);
+  assert.equal(queue.full, false);
+  done.add(2);
+  assert.deepEqual(queue.finished(400), [384]);
+  queue.sent(410);
+  assert.equal(queue.full, true, 'a slow one gets them singly');
+  queue.forget();
+  done.add(3);
+  assert.deepEqual(queue.finished(9000), [], 'time out of sight is not counted');
+  assert.equal(queue.full, false);
+  assert.equal(done.size, 0);
 });

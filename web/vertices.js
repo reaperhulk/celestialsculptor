@@ -39,7 +39,7 @@ export class VertexStream {
   }
 }
 // Floats in one point() record.
-export const POINT_FLOATS = 20;
+export const POINT_FLOATS = 21;
 const NO_STYLE = [0, 0, 0, 0],
   DEFAULT_LIGHT = [-0.6, 0.5, 1];
 export class PlanetStream extends VertexStream {
@@ -55,6 +55,7 @@ export class PlanetStream extends VertexStream {
     heat = 0,
     glow = NO_STYLE,
     life = 0,
+    ring = 0,
   ) {
     let i = this.length;
     if (i + POINT_FLOATS > this.data.length)
@@ -80,6 +81,7 @@ export class PlanetStream extends VertexStream {
     d[i++] = glow[1];
     d[i++] = glow[2];
     d[i++] = life;
+    d[i++] = ring;
     this.length = i;
   }
 }

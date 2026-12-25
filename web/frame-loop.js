@@ -17,18 +17,18 @@ export function installFrameLoop(app, device) {
     frameMeter.reset(performance.now(), app.state?.tick || 0);
   };
   let drawFailures = 0,
-    cost = 0,
-    // When the last frame was drawn, until its true cost is known.
-    drawnAt = null;
+    cost = 0;
   function frame(time) {
-    if (drawnAt !== null) {
-      const gap = performance.now() - drawnAt;
-      drawnAt = null;
-      cost = Math.max(cost, gap - 17);
-      if (app.renderer && !app.renderer.steady)
-        app.renderer.resolution = governor.record(
+    const now = performance.now(),
+      { renderer } = app,
+      gaps = renderer?.queue.finished(now) || [];
+    for (const gap of gaps) {
+      // Even a quick frame is only seen to be done a refresh or two later.
+      cost = Math.max(cost, gap - 34);
+      if (!renderer.steady)
+        renderer.resolution = governor.record(
           gap,
-          resolutionFloor(Math.min(devicePixelRatio || 1, app.renderer.maxDpr)),
+          resolutionFloor(Math.min(devicePixelRatio || 1, renderer.maxDpr)),
         );
     }
     try {
@@ -47,6 +47,7 @@ export function installFrameLoop(app, device) {
   function drawFrame(time) {
     const state = app.state,
       renderer = app.renderer;
+    if (renderer?.queue.full) return;
     if (
       !frameClock.due(time, {
         playing: state?.playing || time < (renderer?.cameraActiveUntil || 0),
@@ -60,7 +61,7 @@ export function installFrameLoop(app, device) {
     const start = performance.now(),
       drawn = renderer?.draw(time / 1000);
     cost = performance.now() - start;
-    if (drawn) drawnAt = start;
+    if (drawn) renderer.queue.sent(start);
     if (drawn) app.worldLabel?.update();
     if (drawn && $('scene-context').textContent !== renderer.sceneLabel)
       $('scene-context').textContent = renderer.sceneLabel;
@@ -86,7 +87,7 @@ export function installFrameLoop(app, device) {
   document.addEventListener('visibilitychange', () => {
     frameMeter.reset(performance.now(), app.state?.tick || 0);
     // Time spent out of sight says nothing about the graphics.
-    drawnAt = null;
+    app.renderer?.queue.forget();
     device.idle();
   });
   return { frameMeter };

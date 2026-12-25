@@ -24,6 +24,12 @@ export function bodyDiameter(body, height, zoom) {
 }
 // Fraction of the drawn quad occupied by the solid globe; the rest holds rings and haze.
 export const solidFraction = (kind) => (shines(kind) ? 0.17 : kind === 'dust' ? 0.335 : 0.31);
+// How brightly the ring of a fallen moon shows, 0 to 1: it spreads within a year, and
+// rains down over the last third of its 120.
+export const ringGlow = ({ since }, tick) => {
+  const years = (tick - since) / 512;
+  return Math.max(0, Math.min(1, years / 0.8, (120 - years) / 40));
+};
 // Physical contact radius in AU, matching the engine's radius law.
 export const contactRadius = (kind, mass) =>
   shines(kind) ? 0.055 * Math.cbrt(mass) : 0.002 * Math.cbrt(mass / 3.003e-6);

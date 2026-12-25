@@ -2619,3 +2619,55 @@ narrow screens, and a tall screen looks higher into the sky.
 Validation: an audio test for one set of nodes per visit and none left after it; output
 measured below the music in a browser; a browser test that every cinema button fits in 360
 pixels. The build check now expects the preload links of iteration 217.
+
+### 220 — Sights from the ground
+Review needs: standing on a world was a view with nothing to look for, and nothing told a
+player it was there. After a world was destroyed, the message covered the cinema buttons.
+Implemented: five field guide entries that are seen only from the ground: a giant overhead,
+an eclipse at noon, two suns at once, a red giant, and the sky of a world as it is lost.
+The sandbox ideas suggest them like any other. Messages stay above the cinema buttons.
+Validation: each entry is reached through the engine and the ground's own sky in tests; a
+browser test sees the first and the last and measures the message. The guide has 41 entries.
+
+### 221 — Call down a comet
+Review needs: a comet had no tail in the sky of a world, and a strike on the very ground the
+player stood on passed without a sign.
+Implemented: comets show a coma and a tail blown away from the star. A strike on this world
+is a flash, a shake, a dome of fire on the horizon, falling rock and dust that reddens the
+sky for a while, all scaled by mass and speed. In the sandbox "Call down a comet" aims one
+at the ground underfoot; the day turns to bring it up, and the view follows until the player
+looks elsewhere. Reduced motion keeps the fire but not the flash or the shaking.
+Validation: unit tests for force and tails; the browser test calls one down. The fire is
+placed in view on purpose: the engine does not know which side of a world was hit.
+
+### 222 — Eight thousand fragments, drawn cheaply
+Review needs: the online check for the largest swarm failed again. Measured on the hosted
+machines, one frame of 8,192 bodies took 0.8 to 1.6 seconds, because their software
+graphics runs every branch of the planet shader for every speck. Frames then piled up in
+the queue, and opening a panel had to wait for all of them.
+Implemented: loose fragments have a four-line shader of their own and are drawn together,
+behind the worlds. A new frame starts only when the graphics processor has finished the
+last two, or the last one on a slow device, and resolution now follows how long a frame
+really took.
+Validation: the same scene took 0.13 to 0.16 seconds on the hosted machines afterwards. A
+test drives the queue with a pretend graphics processor; still and moving scenes keep their
+30 and 60 frames a second in a browser.
+
+### 223 — Rings from fallen moons
+Review needs: a moon that fell onto its planet simply vanished. Giants wore rings with no
+story behind them, and rocky worlds could never have any.
+Implemented: a moon that merges with its own host leaves a ring for 120 years. The engine
+remembers what fell, when, and how much of it was ice; the matter itself joins the planet,
+so motion and old replays are unchanged. From space the ring circles the globe. From the
+ground it is a bright arch along the equator, with the planet's shadow across it at night.
+A heavy strike scatters it. Two new sightings and a sound go with it; the guide has 43.
+Validation: engine tests for giants and rocky hosts, fading, strikes and checkpoints, and
+that a ring pulls on nothing; tests for its brightness; pictures at morning, dusk and night.
+Limits: the ring's size is that of the drawing, not of a Roche limit.
+
+### 224 — A way down from the scene
+Review needs: the view from the ground was reached through a button deep in the inspector,
+which sat alone on a row of its own, or through Cinema.
+Implemented: choosing a world shows "Stand on Cinder" in the corner of the scene, where the
+general hint was. The four inspector buttons form an even grid.
+Validation: pictures at desktop and phone size; the browser test takes the new way down.
