@@ -50,15 +50,22 @@ export function nameOf(seed, id) {
 // The names of the system on screen. Until one is set, worlds keep their numbers.
 let seed = null,
   system,
-  debris = new Set();
+  debris = new Set(),
+  worlds = new Set();
 export function nameSystem(state) {
-  if (seed !== state?.config?.seed || system !== state?.generation) debris = new Set();
+  if (seed !== state?.config?.seed || system !== state?.generation) {
+    debris = new Set();
+    worlds = new Set();
+  }
   seed = state?.config?.seed ?? null;
   system = state?.generation;
   // Fragments keep their number after they are gone, unless one grew into a world.
+  // A world keeps its name even when a collision leaves only a fragment of it.
   for (const body of state?.bodies || [])
-    if (body.kind === 'dust') debris.add(body.id);
-    else debris.delete(body.id);
+    if (body.kind !== 'dust') {
+      worlds.add(body.id);
+      debris.delete(body.id);
+    } else if (!worlds.has(body.id)) debris.add(body.id);
 }
 export const label = (id) =>
   seed === null || !(id > 0) ? `World ${id}` : debris.has(id) ? `Fragment ${id}` : nameOf(seed, id);

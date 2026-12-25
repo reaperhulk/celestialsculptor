@@ -1,0 +1,28 @@
+import { test, expect } from '@playwright/test';
+
+test('a thrown comet is aimed at the selected world and arrives', async ({ page }) => {
+  await page.goto('./');
+  await expect(page.locator('body')).toHaveAttribute('data-ready', 'true');
+  await expect(page.locator('#comet-shower')).toBeHidden();
+  await page.locator('#sandbox').click();
+  await expect(page.locator('#comet-shower')).toBeVisible();
+  await page.locator('#launch').click();
+  await expect(page.locator('#planet-count')).toHaveText('1');
+  await page.locator('#inspect-body').selectOption('1');
+  await page.locator('#throw-tools summary').click();
+  await page.locator('#time-speed').selectOption('4');
+  await page.locator('[data-throw="comet"]').click();
+  await expect(page.locator('#toast')).toContainText('Incoming');
+  await expect(page.locator('#outcome-totals')).toContainText(
+    /[1-9]\d* (merger|graze|disruption)/,
+    { timeout: 20_000 },
+  );
+});
+test('a comet shower sends eight comets inward', async ({ page }) => {
+  await page.goto('./');
+  await expect(page.locator('body')).toHaveAttribute('data-ready', 'true');
+  await page.locator('#sandbox').click();
+  await page.locator('#comet-shower').click();
+  await expect(page.locator('#planet-count')).toHaveText('8');
+  await expect(page.locator('#play')).toHaveAttribute('aria-pressed', 'true');
+});

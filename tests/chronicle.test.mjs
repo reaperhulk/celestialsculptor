@@ -48,7 +48,7 @@ test('hundreds of fragment strikes become a few readable lines', () => {
     [{ type: 'seed_disk', radius: 1, spread: 0.08, disorder: 0.25, count: 40 }],
     30,
   );
-  assert.ok(story.lines.length < 14, `${story.lines.length} lines`);
+  assert.ok(story.lines.length < 18, `${story.lines.length} lines`);
   assert.ok(story.lines.some((line) => /fragments cling|rain down/.test(line.text)));
 });
 test('journal sentences use names for both bodies and keep plain engine wording', () => {

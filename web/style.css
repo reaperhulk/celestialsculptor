@@ -2361,3 +2361,16 @@ body.cinema .world-label {
   line-height: 1.5;
   border-top: 1px solid #6d5c3d;
 }
+
+.throw-actions {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+.throw-actions button {
+  padding: 10px 4px;
+  font-size: 13px;
+}
+#comet-shower {
+  margin-block: 6px;
+}

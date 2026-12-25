@@ -2339,3 +2339,16 @@ left, which could hold oceans, who keeps moons. The text can be copied. Journal
 lines use the same wording.
 Validation: Node tests play real systems and check the opening, the losses, the
 ending and the length of an accretion story.
+
+### 193 — Throw something at it
+Review needs: the most dramatic thing in the game, a collision, needed careful
+aiming or luck. Comet tails were rarely seen.
+Implemented: in open exploration, a selected world offers Throw something at it:
+a comet, a world or a giant. The aim is solved backwards around the star, then the
+engine's own forecast confirms that it connects before anything is launched. The
+whole flight is shown first and the view closes in just before the hit, unless the
+player has moved the camera. Send a comet shower drops eight comets from the outer
+dark past the star. A world reduced to a fragment keeps its name.
+Validation: Node tests hit each of four planets of the solar system with all three
+projectiles, and check that shower comets pass near the star without falling in.
+Browser tests play one hit and one shower.

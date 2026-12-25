@@ -45,6 +45,7 @@ import { installCinema } from './cinema.js';
 import { installFieldGuide } from './guide-dialog.js';
 import { installWorldLabel } from './world-label.js';
 import { installChronicle, tell } from './chronicle.js';
+import { installImpactor } from './impactor.js';
 import { installVictory, resultText } from './victory.js';
 import {
   CONTRACT_UNLOCK,
@@ -318,7 +319,7 @@ function setMissionUI() {
     m?.brief || 'No goal, no hurry. Follow an idea and see what gravity makes of it.';
   $('mission-hint').textContent =
     (m && named(m.hint)) ||
-    'Try a crowded belt, a giant on an eccentric orbit, or a system around a smaller star. Save checkpoints in the notebook and compare runs under Observe.';
+    'Select a world and throw something at it, send in a comet shower, or try a crowded belt around a smaller star. Save checkpoints in the notebook and compare runs under Observe.';
   $('reward').textContent = m?.unlock || 'Every tool is available';
   // The engine owns launch limits; the controls only mirror them.
   const cap = m?.launch_speed ?? launchSpeed;
@@ -389,7 +390,8 @@ async function reset(next = mission, overrides = {}) {
     return false;
   }
 }
-let moonHost = null;
+let moonHost = null,
+  offerThrow = null;
 let inspectorIds = '';
 const bodyInspector = new Inspector($('inspector'));
 function inspect() {
@@ -411,6 +413,7 @@ function inspect() {
   $('migration-tools').hidden =
     !isSandbox({ mission, contract }) || !body || body.id === 0 || body.parent !== null;
   $('spin-controls').hidden = !body || body.id === 0;
+  offerThrow?.(body, isSandbox({ mission, contract }));
   $('moon-tools').hidden =
     !body || body.id === 0 || body.parent !== null || !state?.moons_available;
   if (body && !$('moon-tools').hidden) {
@@ -665,8 +668,15 @@ function renderState(next, forcePresent = false) {
       : 'Make a discovery'
     : 'Open exploration';
   $('goal-progress').hidden = !m;
-  $('outcome-totals').textContent =
-    `${s.collisions} mergers · ${s.grazes || 0} grazes · ${s.disruptions || 0} disruptions · ${s.ejections} escapes · ${s.absorbed} stellar impacts`;
+  $('outcome-totals').textContent = [
+    [s.collisions, 'merger'],
+    [s.grazes || 0, 'graze'],
+    [s.disruptions || 0, 'disruption'],
+    [s.ejections, 'escape'],
+    [s.absorbed, 'stellar impact'],
+  ]
+    .map(([count, name]) => `${count} ${name}${count === 1 ? '' : 's'}`)
+    .join(' · ');
   playback.observe(next);
   $('play').disabled = !ready || (!next.busy && (restoring || s.exhausted));
   for (const id of ['step', 'rewind', 'sandbox', 'campaign', 'clear', 'generate'])
@@ -1598,4 +1608,5 @@ installCampaignDialog(app);
 const fieldGuide = installFieldGuide(app),
   cinema = installCinema(app);
 installRecipesDialog(app);
+offerThrow = installImpactor(app);
 installChronicle(app);

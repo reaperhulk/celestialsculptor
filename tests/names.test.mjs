@@ -33,3 +33,16 @@ test('engine messages gain names, and debris stays unnamed until it becomes a wo
   nameSystem(null);
   assert.equal(label(3), 'World 3');
 });
+test('a shattered world keeps its name while its system lives', () => {
+  const state = (kind, generation = 1) => ({
+    generation,
+    config: { seed: 42 },
+    bodies: [{ id: 5, kind }],
+  });
+  nameSystem(state('rocky'));
+  nameSystem(state('dust'));
+  assert.equal(label(5), nameOf(42, 5));
+  nameSystem(state('dust', 2));
+  assert.equal(label(5), 'Fragment 5');
+  nameSystem(null);
+});
