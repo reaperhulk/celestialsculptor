@@ -2141,3 +2141,20 @@ path, the whole-path fallback and an open orbit. Follow screenshots of a giant
 and of a lone world show the guide passing through the globe without kinks.
 190 Node tests, lint, format, the design audit and the dist check pass; the
 desktop and phone browser projects pass.
+
+### 178 — A star that shines, a painted sky and light trails
+Review needs: at the opening zoom the star was a four-pixel dot, worlds were
+dark specks, guide lines and trails were single aliased pixels, and every
+experiment shared one faint background.
+Implemented: a sky painted once per seed and size into a texture (warped
+nebulae, a dust lane, two star fields) that costs one lookup per frame and
+drifts slightly as the camera pans; a few live twinkling stars; a corona sized
+in CSS pixels that tightens once the stellar limb resolves, so the bright disk
+is still the impact radius; anti-aliased instanced lines whose width follows
+their opacity, blended additively; brighter small globes with a tinted haze;
+larger giant glyphs; and rings of light for placements, burns, new moons,
+escapes, stellar impacts and completed challenges. Impacts flash. Reduced
+motion removes the rings, flashes and flares.
+Validation: Node, lint, format and `check` pass, and the Chromium suite passes
+at all seven viewports. The stellar-limb test now applies its dark-gap rule
+only where the star is more than a few pixels wide.

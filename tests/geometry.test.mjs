@@ -24,3 +24,14 @@ test('preview has circular radius and finite escaping trajectory', () => {
     for (const p of launchPath(1, 0, speed)) assert.ok(p.every(Number.isFinite));
   assert.ok(Math.hypot(...launchPath(1, 0, 1.8).at(-1)) > 5);
 });
+
+test('every seed paints a stable, distinct sky', async () => {
+  const { skySeed } = await import('../web/renderer.js');
+  const skies = [0, 1, 42, 43, 4294967295].map(skySeed);
+  for (const sky of skies) {
+    assert.equal(sky.length, 4);
+    assert.ok(sky.every((value) => value >= 0 && value < 1));
+  }
+  assert.equal(new Set(skies.map(String)).size, skies.length);
+  assert.deepEqual(skySeed(42), skySeed(42));
+});

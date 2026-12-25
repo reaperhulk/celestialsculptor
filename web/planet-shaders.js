@@ -53,9 +53,11 @@ void main(){
  vec3 ringColor=mix(vec3(.62,.39,.23),vec3(.89,.79,.60),.5+.5*sin(ringRadius*80.));
  rings*=1.-.72*smoothstep(.0,.55,-dot(uv,vec2(v_light.x,-v_light.y)))*(1.-smoothstep(.32,.48,abs(dot(uv,vec2(v_light.y,v_light.x)))));
  if(r>sphere){
-  float atmosphere=exp(-(r-sphere)*33.)*.36*(.38+.62*max(0.,dot(uv,vec2(v_light.x,-v_light.y))))*(1.-smoothstep(.84,.95,r));
+  // Small globes carry a wider haze so a world reads as a lit body, not a speck.
+  float small=1.-smoothstep(26.,90.,v_pixels);
+  float atmosphere=exp(-(r-sphere)*mix(33.,9.,small))*mix(.36,.58,small)*(.38+.62*max(0.,dot(uv,vec2(v_light.x,-v_light.y))))*(1.-smoothstep(.84,.95,r));
   float selection=v_kind.y*exp(-pow(abs(r-.91)*90.,2.))*.9;
-  vec3 halo=mix(vec3(.35,.60,1.),vec3(.44,.91,.77),v_style.z);
+  vec3 halo=mix(mix(vec3(.35,.60,1.),v_color,.7*small),vec3(.44,.91,.77),v_style.z);
   float alpha=max(rings,max(atmosphere,selection));
   outColor=vec4(mix(halo,ringColor,rings/max(alpha,.001)),alpha);return;
  }
@@ -85,7 +87,7 @@ void main(){
   surface=mix(surface,vec3(.97,.98,1.),clouds);
   vec3 h=normalize(light+vec3(0.,0.,1.));surface+=vec3(.7,.84,1.)*pow(max(0.,dot(n,h)),48.)*ocean*.6;
  }
- float rim=pow(1.-n.z,3.);vec3 color=surface*(.10+diffuse*.98)+vec3(.22,.40,.67)*rim*max(.1,diffuse)*.65;
+ float rim=pow(1.-n.z,3.);float small=1.-smoothstep(26.,90.,v_pixels);surface=mix(surface,max(surface,v_color*.85),small*.55);vec3 color=surface*(mix(.10,.34,small)+diffuse*mix(.98,1.05,small))+vec3(.22,.40,.67)*rim*max(.1,diffuse)*.65;
  color=mix(color,vec3(1.,.35,.07)*(1.+terrain),v_heat*.7);
  color+=vec3(.15,.051,.018)*exp(-abs(dot(n,light))*11.)*v_style.z;
  color+=vec3(.8,.19,.04)*v_heat*(1.-smoothstep(.0,.042,abs(terrain-.52)));

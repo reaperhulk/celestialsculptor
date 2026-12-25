@@ -24,7 +24,7 @@ export const hillRadius = (mass, primaryMass, distance) =>
 // always a real close interaction, while sizes depend on nothing but the body itself.
 export const HILL_FRACTION = 0.5;
 // Unresolved bodies keep a fixed solid glyph in CSS pixels, as icons in system views do.
-export const glyphDiameter = (kind) => (kind === 'dust' ? 2 : 6);
+export const glyphDiameter = (kind) => (kind === 'dust' ? 2 : kind === 'giant' ? 8 : 6);
 // Drawn quad diameter in CSS pixels: the exaggerated size, capped by the Hill fraction,
 // never below the contact radius, and never below the glyph. A function of the body,
 // its primary and the view only, so it is smooth in time and ignores neighbours.

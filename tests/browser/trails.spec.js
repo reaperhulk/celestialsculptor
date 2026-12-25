@@ -10,6 +10,7 @@ test('16× bodies and trail segments follow a tight circular orbit between snaps
     const { Renderer } = await import('./renderer.js');
     await init();
     const renderer = new Renderer(document.body.appendChild(document.createElement('canvas')));
+    renderer.reduceMotion = true; // Only trails: no placement ring in the line stream.
     const runtime = new Runtime(Simulation, (message) => {
       if (message.type === 'error') throw new Error(message.message);
       renderer.setState(message);

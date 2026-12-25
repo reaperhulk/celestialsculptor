@@ -82,7 +82,8 @@ test('the Hill cap binds in system views, contact and glyph floors hold, close v
   assert.ok(Math.abs(scale.rings(1) - 1) < 1e-12);
   scale.update([star, jupiter], new Map(), 540, 14);
   assert.equal(scale.diameter(1) * solidFraction('giant'), glyphDiameter('giant'));
-  assert.equal(scale.rings(1), 0);
+  // The smallest giant glyph still hints at its rings, which tells it apart from a rock.
+  assert.ok(Math.abs(scale.rings(1) - 0.5) < 1e-12);
   scale.update([star, jupiter, earth, moon, dust], new Map(), 600, 0.12);
   const close = pixels(600, 0.12);
   assert.ok(scale.radius(moon) >= moon.radius * close - 1e-9);

@@ -1,0 +1,127 @@
+// Scene shaders below the worlds: the painted sky, the live backdrop and guide lines.
+// The sky is rendered once per seed and size into a texture, so its cost per frame is
+// one lookup and its detail can be as rich as a single slow draw allows.
+export const fullscreenVertex = `#version 300 es
+void main(){vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));gl_Position=vec4(p*2.-1.,0,1);}`;
+
+export const skyFragment = `#version 300 es
+precision highp float;
+uniform vec2 u_resolution;
+uniform vec4 u_seed;
+out vec4 outColor;
+float hash(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x*7.31);}
+float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
+float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<6;i++){v+=a*noise(p);p=mat2(1.6,1.2,-1.2,1.6)*p+7.3;a*=.5;}return v;}
+vec3 hue(float h){return .5+.5*cos(6.2832*(h+vec3(0.,.33,.67)));}
+void main(){
+ vec2 uv=gl_FragCoord.xy/u_resolution;
+ vec2 sky=(uv-.5)*vec2(u_resolution.x/u_resolution.y,1.);
+ float turn=(u_seed.x-.5)*1.7+.45;
+ vec2 q=mat2(cos(turn),-sin(turn),sin(turn),cos(turn))*sky+u_seed.yz*40.;
+ float across=dot(sky,vec2(-sin(turn),cos(turn)))-.16*(u_seed.y-.5);
+ vec2 warp=vec2(fbm(q*1.7),fbm(q*1.7+19.));
+ float cloud=fbm(q*2.1+warp*1.9),wisps=fbm(q*4.3-warp*2.6+5.);
+ float lane=exp(-across*across*13.);
+ vec3 first=mix(vec3(.16,.13,.36),hue(u_seed.w)*vec3(.42,.20,.50),.62);
+ vec3 second=mix(vec3(.04,.19,.28),hue(u_seed.w+.36)*vec3(.22,.28,.46),.55);
+ vec3 color=mix(vec3(.007,.011,.029),vec3(.014,.026,.052),smoothstep(.9,.1,length(sky-vec2(-.3,.2))));
+ color+=first*smoothstep(.38,.86,cloud)*(.20+1.15*lane);
+ color+=second*smoothstep(.45,.85,wisps)*(.22+.85*lane);
+ color+=mix(first,vec3(.13,.09,.08),.6)*lane*lane*(.3+cloud);
+ // Dust in front of the band.
+ color*=1.-.68*lane*smoothstep(.47,.66,fbm(q*3.1+warp*1.2+31.));
+ // Two fields of distant stars, denser along the band.
+ for(int layer=0;layer<2;layer++){
+  float size=layer==0?7.:17.;
+  vec2 grid=gl_FragCoord.xy*(900./max(u_resolution.y,900.))/size,cell=floor(grid),f=fract(grid);
+  float pick=hash(cell+float(layer)*71.+u_seed.yz*97.);
+  float chance=layer==0?.16+.34*lane:.17;
+  vec2 at=.2+.6*vec2(hash(cell+11.),hash(cell+43.));
+  float d=length(f-at)*size;
+  float bright=pow(hash(cell+83.),layer==0?3.:2.);
+  vec3 tint=mix(vec3(.62,.78,1.),vec3(1.,.83,.64),hash(cell+7.));
+  color+=tint*step(pick,chance)*(layer==0?.34:.62)*(.18+bright)*exp(-d*d*(layer==0?2.4:1.5));
+ }
+ color*=1.-.42*smoothstep(.35,1.05,length(sky));
+ color+=(fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.005838))))-.5)/255.;
+ outColor=vec4(color,1.);
+}`;
+
+export const backdropFragment = `#version 300 es
+precision highp float;
+uniform vec2 u_resolution,u_zone,u_star,u_center;
+uniform float u_zoom,u_tilt,u_time,u_grid,u_dpr,u_starRadius,u_flare;
+uniform vec3 u_starColor;
+uniform sampler2D u_sky;
+out vec4 outColor;
+float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+void main(){
+ vec2 uv=gl_FragCoord.xy/u_resolution;
+ vec2 plane=(uv*2.-1.)*u_zoom*vec2(u_resolution.x/u_resolution.y,1.);
+ vec2 pos=plane*vec2(1.,1./u_tilt)+u_center;
+ float r=length(pos-u_star);
+ // The sky sits far behind the plane: it barely moves when the camera pans.
+ vec3 color=texture(u_sky,uv+atan(u_center*.22)*.05).rgb;
+ // A few near stars stay live so they can twinkle.
+ vec2 grid=gl_FragCoord.xy/u_dpr/92.,cell=floor(grid),f=(fract(grid)-(.14+.72*vec2(hash(cell),hash(cell+32.))))*92.;
+ float pick=hash(cell+7.);
+ if(pick>.62){
+  float d2=dot(f,f),size=.35+1.2*(pick-.62);
+  float pulse=.82+.18*sin(u_time*(.4+hash(cell+3.))+hash(cell)*6.28);
+  float star=exp(-d2/size)+.16*exp(-sqrt(d2)*.55)*step(.87,pick);
+  star+=.22*step(.93,pick)*(exp(-abs(f.x)*2.6-abs(f.y)*.34)+exp(-abs(f.y)*2.6-abs(f.x)*.34));
+  color+=mix(vec3(.55,.76,1.),vec3(1.,.80,.56),hash(cell+5.))*star*pulse*.9;
+ }
+ float pixel=max(fwidth(r),.000001);
+ float band=smoothstep(u_zone.x-pixel,u_zone.x+pixel,r)*(1.-smoothstep(u_zone.y-pixel,u_zone.y+pixel,r));
+ float across=clamp((r-u_zone.x)/(u_zone.y-u_zone.x),0.,1.);
+ color+=vec3(.014,.095,.064)*band*(.62+.76*sin(across*3.1416));
+ color+=vec3(.19,.16,.07)*exp(-abs(r-u_zone.x)/pixel)+vec3(.04,.19,.21)*exp(-abs(r-u_zone.y)/pixel);
+ float ring=1.-smoothstep(0.,max(fwidth(r)*1.1,.002),abs(r-floor(r+.5)));
+ color+=vec3(.05,.075,.105)*ring*u_grid;
+ float axis=exp(-abs(pos.x)/fwidth(pos.x))+exp(-abs(pos.y)/fwidth(pos.y));
+ color+=vec3(.018,.026,.038)*axis*u_grid;
+ // Light around the star, in CSS pixels so it reads at every magnification.
+ vec2 away=(plane-(u_star-u_center)*vec2(1.,u_tilt))*u_resolution.y/(2.*u_zoom*u_dpr);
+ float d=length(away),angle=atan(away.y,away.x),reach=1.+u_flare*1.6;
+ float rays=.80+.13*sin(angle*7.+u_time*.21)+.10*sin(angle*13.-u_time*.33+1.7);
+ // A resolved star keeps a dark gap outside its limb: the bright disk is the impact radius.
+ float resolved=smoothstep(7.,15.,u_starRadius);
+ float near=exp(-max(0.,d-u_starRadius)/(mix(4.+u_starRadius*.42,3.+u_starRadius*.09,resolved))/reach);
+ float far=exp(-d/((20.+u_starRadius*1.7)*reach))*rays;
+ float wide=exp(-d/((95.+u_starRadius*2.2)*reach));
+ color+=u_starColor*(near*mix(.85,.2,resolved)+far*mix(.46,.3,resolved)+wide*.13)*(1.+u_flare*1.2)+vec3(1.,.95,.86)*near*near*mix(.55,.1,resolved);
+ // Compress highlights so the glow never clips to a flat disk.
+ color=1.-exp(-color*1.12);
+ outColor=vec4(color,1.);
+}`;
+
+// Each instance is one segment with a colour at both ends. Width follows opacity, so
+// fading trails also taper.
+export const lineVertex = `#version 300 es
+layout(location=0) in vec2 a_from;
+layout(location=1) in vec4 a_fromColor;
+layout(location=2) in vec2 a_to;
+layout(location=3) in vec4 a_toColor;
+uniform vec2 u_resolution,u_center;
+uniform float u_zoom,u_tilt,u_dpr;
+out vec4 v_color;
+out float v_side,v_half;
+vec2 pixels(vec2 p){return (p-u_center)*vec2(1.,u_tilt)*u_resolution.y/(2.*u_zoom);}
+void main(){
+ const vec2 corners[6]=vec2[6](vec2(0,-1),vec2(1,-1),vec2(0,1),vec2(0,1),vec2(1,-1),vec2(1,1));
+ vec2 corner=corners[gl_VertexID],a=pixels(a_from),b=pixels(a_to),along=b-a;
+ float len=length(along);
+ along=len>1e-4?along/len:vec2(1,0);
+ v_color=mix(a_fromColor,a_toColor,corner.x);
+ v_half=u_dpr*mix(.45,1.15,clamp(v_color.a,0.,1.));
+ v_side=corner.y*(v_half+1.);
+ vec2 at=mix(a,b,corner.x)+vec2(-along.y,along.x)*v_side;
+ gl_Position=vec4(at*2./u_resolution,0,1);
+}`;
+export const lineFragment = `#version 300 es
+precision highp float;
+in vec4 v_color;
+in float v_side,v_half;
+out vec4 outColor;
+void main(){outColor=vec4(v_color.rgb,v_color.a*clamp(v_half+.5-abs(v_side),0.,1.));}`;

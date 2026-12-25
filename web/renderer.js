@@ -1,6 +1,13 @@
 import { project, unproject } from './geometry.js';
 import { VertexStream, PlanetStream, LINE_CAPACITY } from './vertices.js';
 import { planetVertex, planetFragment } from './planet-shaders.js';
+import {
+  fullscreenVertex,
+  skyFragment,
+  backdropFragment,
+  lineVertex,
+  lineFragment,
+} from './sky-shaders.js';
 import { clampZoom, sceneContext } from './camera.js';
 import { interpolationAlpha, sampleBody, MotionSamples, orbitCoordinate } from './motion.js';
 import {
@@ -16,54 +23,9 @@ import { decodeTrailSamples } from './trail-samples.js';
 import { updateTrails } from './trails.js';
 import { PreviewCache } from './preview.js';
 
-const LINE_VERTEX = `#version 300 es
-layout(location=0) in vec2 a_pos;
-layout(location=1) in vec4 a_color;
-uniform vec2 u_resolution,u_center;
-uniform float u_zoom,u_tilt;
-out vec4 v_color;
-void main(){gl_Position=vec4((a_pos.x-u_center.x)/u_zoom*u_resolution.y/u_resolution.x,(a_pos.y-u_center.y)/u_zoom*u_tilt,0,1);v_color=a_color;}`;
-const LINE_FRAGMENT = `#version 300 es
-precision highp float;
-in vec4 v_color;out vec4 outColor;void main(){outColor=v_color;}`;
-const BG_VERTEX = `#version 300 es
-void main(){vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));gl_Position=vec4(p*2.-1.,0,1);}`;
-const BG_FRAGMENT = `#version 300 es
-precision highp float;
-uniform vec2 u_resolution,u_zone,u_star,u_center;
-uniform float u_zoom,u_tilt,u_time,u_grid;
-out vec4 outColor;
-float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
-void main(){
- vec2 uv=gl_FragCoord.xy/u_resolution;
- vec2 pos=(uv*2.-1.)*u_zoom*vec2(u_resolution.x/u_resolution.y,1./u_tilt)+u_center;
- float r=length(pos-u_star);
- vec3 color=mix(vec3(.009,.014,.039),vec3(.027,.052,.079),exp(-length((uv-vec2(.32,.73))*2.)));
- vec2 cell=floor(gl_FragCoord.xy/75.), f=fract(gl_FragCoord.xy/75.);
- vec2 center=.12+.76*vec2(hash(cell),hash(cell+32.));
- float star=exp(-dot(f-center,f-center)*7800.)*smoothstep(.12,.91,hash(cell+7.));
- color+=mix(vec3(.48,.73,1.),vec3(1.,.78,.51),hash(cell+5.))*star*(.84+.13*sin(u_time*.22+hash(cell)*6.));
- vec2 sky=(uv-.5)*vec2(u_resolution.x/u_resolution.y,1.);
- float lane=sky.y-.38*sky.x-.12; color+=vec3(.047,.024,.086)*exp(-lane*lane*19.);
- color+=vec3(.008,.053,.082)*exp(-8.*dot(sky+vec2(.36,.18),sky+vec2(.36,.18)));
- color*=1.-.32*exp(-480.*pow(abs(lane+.045*sin(sky.x*9.)),2.));
- color*=1.-.35*smoothstep(.28,.94,length(sky));
- color+=vec3(.13,.18,.28)*step(.88,hash(cell+7.))*exp(-length(f-center)*45.);
- vec2 dust=gl_FragCoord.xy/27.; float seed=hash(floor(dust)); color+=vec3(.29,.36,.48)*step(.61,seed)*exp(-length(fract(dust)-vec2(seed*.8,.12+.76*fract(seed*37.)))*44.);
- color+=(fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.005838))))-.5)/255.;
- float pixel=max(fwidth(r),.000001);
- float band=smoothstep(u_zone.x-pixel,u_zone.x+pixel,r)*(1.-smoothstep(u_zone.y-pixel,u_zone.y+pixel,r));
- color+=vec3(.016,.1,.065)*band;
- color+=vec3(.19,.16,.07)*exp(-abs(r-u_zone.x)/pixel)+vec3(.04,.19,.21)*exp(-abs(r-u_zone.y)/pixel);
- float ring=1.-smoothstep(0.,max(fwidth(r)*1.1,.002),abs(r-floor(r+.5)));
- color+=vec3(.07,.1,.13)*ring*u_grid;
- float axis=exp(-abs(pos.x)/fwidth(pos.x))+exp(-abs(pos.y)/fwidth(pos.y));
- color+=vec3(.025,.035,.05)*axis*u_grid;
- outColor=vec4(color,1.);
-}`;
-
 const COOL_STAR = [1, 0.48, 0.19],
   HOT_STAR = [0.65, 0.8, 1];
+const starColor = (mass) => (mass < 0.85 ? COOL_STAR : mass > 1.2 ? HOT_STAR : COLORS.star);
 const COLORS = {
   star: [1, 0.65, 0.22],
   rocky: [0.9, 0.49, 0.3],
@@ -71,8 +33,27 @@ const COLORS = {
   giant: [0.93, 0.73, 0.48],
   dust: [0.65, 0.69, 0.74],
 };
+// Expanding rings that acknowledge an event: colour, final radius in AU, seconds.
+// `scaled` rings grow with the view so a small placement reads at any magnification.
+const PULSES = {
+  placed: { color: [1, 0.86, 0.58], reach: 0.09, seconds: 0.9, scaled: true },
+  nudge: { color: [0.55, 0.85, 1], reach: 0.07, seconds: 0.7, scaled: true },
+  satellite: { color: [0.64, 0.85, 1], reach: 0.08, seconds: 1.4, scaled: true },
+  escape: { color: [0.7, 0.62, 1], reach: 1.1, seconds: 2.2 },
+  absorb: { color: [1, 0.72, 0.34], reach: 0.8, seconds: 1.8 },
+  complete: { color: [1, 0.83, 0.5], reach: 6.5, seconds: 3.6, rings: 3 },
+};
 const MOON_TRAIL = [0.64, 0.85, 1];
 const KINDS = { star: 0, rocky: 1, ice: 2, giant: 3, dust: 4 };
+
+// Four stable values in [0, 1) that give every experiment its own sky.
+export function skySeed(seed) {
+  return [1, 2, 3, 4].map((salt) => {
+    let h = Math.imul((seed >>> 0) ^ Math.imul(salt, 0x9e3779b1), 0x85ebca6b);
+    h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
+    return ((h ^ (h >>> 16)) >>> 0) / 2 ** 32;
+  });
+}
 
 export class Renderer {
   constructor(canvas, onError = () => {}) {
@@ -94,6 +75,8 @@ export class Renderer {
     this.cameraTween = null;
     this.panVelocity = null;
     this.impacts = [];
+    this.pulses = [];
+    this.flareTime = -Infinity;
     this.lastEvent = 0;
     this.displayPositions = new Map();
     this.moonTrails = new Map();
@@ -160,8 +143,12 @@ export class Renderer {
     const gl = this.gl;
     this.locations = new Map();
     this.points = this.program(planetVertex, planetFragment);
-    this.lines = this.program(LINE_VERTEX, LINE_FRAGMENT);
-    this.background = this.program(BG_VERTEX, BG_FRAGMENT);
+    this.lines = this.program(lineVertex, lineFragment);
+    this.background = this.program(fullscreenVertex, backdropFragment);
+    this.skyPainter = this.program(fullscreenVertex, skyFragment);
+    this.skyTexture = gl.createTexture();
+    this.skyFrame = gl.createFramebuffer();
+    this.skyKey = null;
     this.pointBuffer = gl.createBuffer();
     this.lineBuffer = gl.createBuffer();
     this.emptyVAO = gl.createVertexArray();
@@ -187,12 +174,16 @@ export class Renderer {
     gl.bindVertexArray(this.lineVAO);
     gl.bindBuffer(gl.ARRAY_BUFFER, this.lineBuffer);
     gl.bufferData(gl.ARRAY_BUFFER, this.lineStream.data.byteLength, gl.DYNAMIC_DRAW);
+    // One instance per segment: both ends of a line() record.
     for (const [loc, size, offset] of [
       [0, 2, 0],
       [1, 4, 8],
+      [2, 2, 24],
+      [3, 4, 32],
     ]) {
       gl.enableVertexAttribArray(loc);
-      gl.vertexAttribPointer(loc, size, gl.FLOAT, false, 24, offset);
+      gl.vertexAttribPointer(loc, size, gl.FLOAT, false, 48, offset);
+      gl.vertexAttribDivisor(loc, 1);
     }
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
@@ -250,16 +241,24 @@ export class Renderer {
       this.cameraTween = null;
       this.panVelocity = null;
       this.impacts = [];
+      this.pulses = [];
+      this.flareTime = -Infinity;
       this.lastEvent = state.events.at(-1)?.id || 0;
       this.follow = null;
       this.center = { x: state.bodies[0].pos.x, y: state.bodies[0].pos.y };
     } else
       for (const event of state.events) {
-        if (event.id > this.lastEvent && event.impact)
-          this.impacts.push({ ...event.impact, body: event.body, time: performance.now() / 1000 });
+        if (event.id <= this.lastEvent) continue;
+        const now = performance.now() / 1000;
+        if (event.impact) this.impacts.push({ ...event.impact, body: event.body, time: now });
+        if (event.kind === 'absorb') this.flareTime = now;
+        const pulse = PULSES[event.kind],
+          position = event.kind === 'complete' ? state.bodies[0].pos : event.position;
+        if (pulse && position) this.pulses.push({ ...pulse, position, time: now });
       }
     this.lastEvent = state.events.at(-1)?.id || this.lastEvent;
     this.impacts = this.impacts.slice(-12);
+    this.pulses = this.pulses.slice(-8);
     const liveIds = new Set(state.bodies.map((b) => b.id));
     if (this.follow !== null && !liveIds.has(this.follow)) this.follow = null;
     for (const id of this.displayPositions.keys())
@@ -372,6 +371,39 @@ export class Renderer {
     } else this.focus(event.body);
   }
 
+  // Repaint the sky only when its size or the experiment changes.
+  paintSky(width, height) {
+    const gl = this.gl,
+      seed = this.state.config?.seed ?? 42,
+      key = `${width}x${height}:${seed}`;
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, this.skyTexture);
+    if (key === this.skyKey) return;
+    this.skyKey = key;
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    for (const [name, value] of [
+      [gl.TEXTURE_MIN_FILTER, gl.LINEAR],
+      [gl.TEXTURE_MAG_FILTER, gl.LINEAR],
+      [gl.TEXTURE_WRAP_S, gl.MIRRORED_REPEAT],
+      [gl.TEXTURE_WRAP_T, gl.MIRRORED_REPEAT],
+    ])
+      gl.texParameteri(gl.TEXTURE_2D, name, value);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.skyFrame);
+    gl.framebufferTexture2D(
+      gl.FRAMEBUFFER,
+      gl.COLOR_ATTACHMENT0,
+      gl.TEXTURE_2D,
+      this.skyTexture,
+      0,
+    );
+    gl.viewport(0, 0, width, height);
+    gl.useProgram(this.skyPainter);
+    gl.uniform2f(this.location(this.skyPainter, 'u_resolution'), width, height);
+    gl.uniform4fv(this.location(this.skyPainter, 'u_seed'), skySeed(seed));
+    gl.bindVertexArray(this.emptyVAO);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  }
   uniforms(program, time) {
     const gl = this.gl;
     gl.useProgram(program);
@@ -440,11 +472,19 @@ export class Renderer {
       canvas.width = width;
       canvas.height = height;
     }
+    this.paintSky(width, height);
     gl.viewport(0, 0, width, height);
     this.uniforms(this.background, animationTime);
     gl.bindVertexArray(this.emptyVAO);
     const star = this.state.bodies[0],
       starPosition = this.displayPositions.get(star.id);
+    gl.uniform1i(this.location(this.background, 'u_sky'), 0);
+    gl.uniform3fv(this.location(this.background, 'u_starColor'), starColor(star.mass));
+    gl.uniform1f(this.location(this.background, 'u_starRadius'), this.bodyScale.radius(star) || 0);
+    gl.uniform1f(
+      this.location(this.background, 'u_flare'),
+      this.reduceMotion ? 0 : Math.max(0, 1 - (time - this.flareTime) / 1.6) ** 2,
+    );
     gl.uniform2f(this.location(this.background, 'u_star'), starPosition.x, starPosition.y);
     gl.uniform2f(
       this.location(this.background, 'u_zone'),
@@ -492,7 +532,8 @@ export class Renderer {
             last ? drawn.x : trail[i][0] + ox,
             last ? drawn.y : trail[i][1] + oy,
             c,
-            (i / trail.length) ** 1.6 * (b.id === this.selected ? 0.86 : 0.54),
+            (i / trail.length) ** 1.6 *
+              (b.id === this.selected ? 0.9 : b.kind === 'dust' ? 0.24 : 0.62),
           );
           if (last) break;
         }
@@ -619,13 +660,36 @@ export class Renderer {
           }
         }
       }
+    this.pulses = this.pulses.filter((pulse) => time - pulse.time < pulse.seconds);
+    if (!this.reduceMotion)
+      for (const { color, reach, seconds, scaled, rings = 1, position, time: began } of this.pulses)
+        for (let ring = 0; ring < rings; ring++) {
+          const t = (time - began - ring * 0.35) / (seconds - (rings - 1) * 0.35);
+          if (t <= 0 || t >= 1) continue;
+          const radius = reach * (scaled ? this.zoom : 1) * (1 - (1 - t) ** 3);
+          for (let i = 0; i < 48; i++) {
+            const a = (i * Math.PI) / 24,
+              b = ((i + 1) * Math.PI) / 24;
+            lines.line(
+              position.x + Math.cos(a) * radius,
+              position.y + Math.sin(a) * radius,
+              position.x + Math.cos(b) * radius,
+              position.y + Math.sin(b) * radius,
+              color,
+              (1 - t) ** 1.5 * 0.9,
+            );
+          }
+        }
     this.uniforms(this.lines, time);
     gl.bindVertexArray(this.lineVAO);
     gl.bindBuffer(gl.ARRAY_BUFFER, this.lineBuffer);
     gl.bufferSubData(gl.ARRAY_BUFFER, 0, lines.view());
-    gl.drawArrays(gl.LINES, 0, lines.length / 6);
+    // Light adds up where paths cross; worlds then draw over them normally.
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+    gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, lines.length / 12);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
     const points = this.pointStream.reset();
-    points.ensure((this.state.bodies.length + 1) * 16);
+    points.ensure((this.state.bodies.length + 1 + this.impacts.length) * 16);
     // At most a dozen impacts glow at once; look each body's heat up once.
     const heats = new Map();
     for (const impact of this.impacts)
@@ -638,14 +702,7 @@ export class Renderer {
       light = this.lightScratch;
     light[2] = 0.45;
     for (const b of this.sortedBodies) {
-      const c =
-        b.kind === 'star'
-          ? b.mass < 0.85
-            ? COOL_STAR
-            : b.mass > 1.2
-              ? HOT_STAR
-              : COLORS.star
-          : COLORS[b.kind];
+      const c = b.kind === 'star' ? starColor(b.mass) : COLORS[b.kind];
       const size = this.bodyScale.diameter(b.id),
         position = this.displayPositions.get(b.id);
       if (
@@ -675,6 +732,21 @@ export class Renderer {
         heats.get(b.id) || 0,
       );
     }
+    if (!this.reduceMotion)
+      for (const impact of this.impacts) {
+        const age = time - impact.time;
+        if (age > 0.7) continue;
+        const strength =
+          impact.outcome === 'graze' ? 46 : impact.outcome === 'disruption' ? 130 : 90;
+        points.point(
+          impact.position.x,
+          impact.position.y,
+          strength * (1 - age / 0.7) ** 2 * (0.6 + 0.4 * Math.min(1, age / 0.05)),
+          [1, 0.72, 0.42],
+          KINDS.star,
+          0,
+        );
+      }
     if (this.draft && this.previewVisible) {
       const mass = (this.draft.mass || 1) * 3.003e-6,
         draft = { kind: this.draft.kind, mass, radius: contactRadius(this.draft.kind, mass) };
