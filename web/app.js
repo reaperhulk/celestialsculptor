@@ -379,7 +379,7 @@ function setMissionUI() {
         ? 'Launch a probe'
         : 'Make a world';
   $('scene-brief').hidden = !m;
-  if (m) $('scene-goal').textContent = `${m.name} · ${named(m.brief)}`;
+  if (m) $('scene-goal').textContent = named(m.brief);
   $('campaign').setAttribute('aria-pressed', String(Boolean(m)));
   $('sandbox').setAttribute('aria-pressed', String(!m));
   $('campaign').classList.toggle('active', Boolean(m));

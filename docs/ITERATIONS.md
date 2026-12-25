@@ -3090,7 +3090,7 @@ Validation: measured the buttons at 768, 780, 820 and 844 pixels.
 ### 270 — The whole goal on a phone
 Review needs: over the scene on a phone the goal of most challenges was cut short, often before the
 number of years or the condition that mattered.
-Implemented: the goal takes the lines it needs, and the controls and the news below it move down by as
+Implemented: the goal takes the lines it needs, without the challenge's name in front, and the controls and the news below it move down by as
 much.
 Validation: looked at all sixteen challenges at 390 pixels; a browser test checks that nothing is cut
 and nothing overlaps.
