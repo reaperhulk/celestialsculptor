@@ -1,13 +1,34 @@
 import { primary } from './geometry.js';
+import { portrait } from './faces.js';
 import { lifeReading } from './life.js';
-import { label } from './names.js';
-import { isHole, isPulsar, starName } from './old-star.js';
-import { strongestPerturber, worldType } from './appearance.js';
+import { isProbe, label } from './names.js';
+import { heatMass, isHole, isPulsar, starName } from './old-star.js';
+import { scorch, strongestPerturber, worldType } from './appearance.js';
+import { ERUPTING, squeeze } from './tides.js';
 import { laneReading, orbitReading, spinReading, quantity } from './readings.js';
 
 const setText = (node, text) => {
   if (node.textContent !== text) node.textContent = text;
 };
+// Its looks. A world in the green band has seas, and one without a star has frozen over.
+function view(state, body) {
+  const orbit = state.orbits.find(([id]) => id === body.id)?.[1];
+  if (isProbe(body.id) || orbit?.habitable) return '';
+  if (squeeze(state, body) >= ERUPTING)
+    return body.kind === 'ice'
+      ? `\nIts giant kneads it: water breaks through the ice`
+      : `\nIts giant kneads it: volcanoes everywhere`;
+  if (isHole(state) || isPulsar(state)) return '';
+  const star = state.bodies[0],
+    words = portrait(
+      body,
+      scorch(
+        Math.hypot(body.pos.x - star.pos.x, body.pos.y - star.pos.y),
+        heatMass(state.status.zone_inner),
+      ),
+    );
+  return words && `\n${words}`;
+}
 export class Inspector {
   constructor(root) {
     const make = (tag, className) => {
@@ -43,7 +64,7 @@ export class Inspector {
       this.summary,
       body.id === 0
         ? `${starName(state)} · ${quantity(body.mass)} solar mass${quantity(body.mass) === '1' ? '' : 'es'}`
-        : `${label(body.id)} · ${worldType(body.kind, body.mass)}${body.parent !== null ? ` · Moon of ${label(body.parent)}` : ''}\nMass: ${quantity(body.mass / 3.003e-6)} Earth mass${quantity(body.mass / 3.003e-6) === '1' ? '' : 'es'}`,
+        : `${label(body.id)}${isProbe(body.id) ? '' : ` · ${worldType(body.kind, body.mass)}`}${body.parent !== null ? ` · Moon of ${label(body.parent)}` : ''}\nMass: ${quantity(body.mass / 3.003e-6)} Earth mass${quantity(body.mass / 3.003e-6) === '1' ? '' : 'es'}${view(state, body)}`,
     );
     setText(
       this.rotation,

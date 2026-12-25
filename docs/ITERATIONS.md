@@ -2955,3 +2955,31 @@ build. The network always comes first, so a new release shows at once; the copy 
 when nothing answers, and it is replaced as a whole, never file by file.
 Validation: a browser test opens the game once, cuts the network, opens it again, places a
 world and steps time. Installing on a real phone was not tried.
+
+### 254 — Contracts with names of their own
+Review needs: every contract, rescue, exodus and tour starts from seed 42, so each one was about
+the same Cinder and Nacre, under music in the same key.
+Implemented: a contract's number decides its names as well as its sky, and every challenge and
+seed plays its music a little higher or lower. The campaign keeps the names its texts know. A
+probe is no longer described as an ice world.
+Validation: node tests for names and keys; browser tests of contracts, rescues, tours and
+breakaways; looked at every contract type.
+
+### 255 — What a world looks like, in words
+Review needs: worlds now have seven kinds of ground and four colors of ice, but the panel for each
+one said only "rocky world", so the variety was easy to miss and invisible to a screen reader.
+Implemented: the body panel says what the world looks like, from the same numbers that draw it. A
+scorched world, one under a coat of ice, a world in the green band and one without a star are
+told apart.
+Validation: a node test; compared the words with the pictures of twelve worlds.
+
+### 256 — Fire and water
+Review needs: moons were the plainest things in the game: small, quiet, always rock, and too small
+to look at even with the closest zoom. From the ground, black specks ran along the horizon in
+front of a ringed neighbor.
+Implemented: a moon on a stretched path close to a gas giant is squeezed and erupts, like Io and
+Enceladus. Rock throws up glowing umbrellas and turns yellow; ice sprays fountains from its south
+pole. Both can be seen from space, from the ground and in the body panel, and make a new field
+guide entry. A moon can be made of rock or ice, and the view zooms in four times closer. Ring
+edges no longer use derivatives, which are undefined beside a horizon.
+Validation: node tests for the squeeze and the entry; looked at both moons from above and below.

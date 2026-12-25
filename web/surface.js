@@ -7,6 +7,7 @@ import { cometActivity } from './effects.js';
 import { CLOUDED, faceOf, groundOf } from './faces.js';
 import { canLive, lifeLevel, lifeYears } from './life.js';
 import { label } from './names.js';
+import { squeeze } from './tides.js';
 import { chill, heatMass, isHole, isPulsar, redness, shell } from './old-star.js';
 import { describe } from './world-label.js';
 
@@ -110,6 +111,8 @@ export function skyFrom(state, id, hour, place = (body) => body.pos) {
     ),
   };
 }
+// What volcanoes leave on the ground around them.
+const SULFUR = [0.6, 0.46, 0.2];
 // What the ground and the air are like, from the same readings the globe is drawn with.
 export function terrain(state, body, distance) {
   const salt = faceOf(body.id),
@@ -131,13 +134,19 @@ export function terrain(state, body, distance) {
   }
   const heat = scorch(distance, heatMass(state.status.zone_inner)),
     cold = distance > state.status.zone_outer,
-    ice = (body.material?.ice || 0) / body.mass;
+    ice = (body.material?.ice || 0) / body.mass,
+    // Lava runs on a moon its giant squeezes, or water breaks through the ice.
+    pressed = squeeze(state, body),
+    icy = body.kind === 'ice';
   const ground = groundOf(salt),
     // Thick yellow air that never clears.
-    clouded = ground === CLOUDED && !mild && !cold && ice < 0.3 && body.kind !== 'dust';
+    clouded = ground === CLOUDED && !mild && !chill(state) && ice < 0.3 && body.kind !== 'dust';
   return {
     deck: 0,
-    rock: ROCKS[ground],
+    rock:
+      pressed > 0 && !icy
+        ? ROCKS[ground].map((c, i) => c + (SULFUR[i] - c) * 0.6 * pressed)
+        : ROCKS[ground],
     air: mild
       ? 1
       : clouded
@@ -156,7 +165,9 @@ export function terrain(state, body, distance) {
         : heat > 0
           ? [0.85, 0.42, 0.2]
           : [0.5, 0.62, 0.85],
-    heat,
+    heat: icy ? heat : Math.max(heat, pressed * 0.6),
+    jets: pressed,
+    icy,
     frost: mild ? 0 : clamp(Math.max(chill(state), ice * 1.4 + (cold ? 0.25 : 0))),
     // Bare shores already hold water; the seas themselves come with the first stage.
     life: mild ? Math.max(0.4, level) : 0,
@@ -425,7 +436,7 @@ export class Ground {
   paint(renderer, flash, width = renderer.gl.canvas.width, height = renderer.gl.canvas.height) {
     const { gl } = renderer,
       { sun, bodies, distance, shade: hidden } = this.last,
-      { deck, rock, air, tint, heat, frost, life } = this.land,
+      { deck, rock, air, tint, heat, frost, life, jets = 0, icy } = this.land,
       { state } = renderer;
     renderer.surface ||= renderer.program(fullscreenVertex, surfaceFragment);
     const program = renderer.surface,
@@ -457,6 +468,7 @@ export class Ground {
     one('u_shade', hidden);
     one('u_turn', this.hour);
     gl.uniform2f(at('u_ring'), ...ringOver(state, this.id));
+    gl.uniform2f(at('u_jets'), jets, Number(icy));
     one('u_red', redness(state.star_age));
     one('u_flash', flash);
     // Half dark: no daylight, but a point of light that sweeps by.

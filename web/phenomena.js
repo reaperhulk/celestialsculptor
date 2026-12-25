@@ -1,3 +1,4 @@
+import { ERUPTING, squeeze } from './tides.js';
 import { ignited, primary } from './geometry.js';
 import { lifeStage, lifeYears } from './life.js';
 import { isDark, isHole, isPulsar } from './old-star.js';
@@ -338,6 +339,19 @@ export const PHENOMENA = [
     worlds: [
       [14, 32, 7, 'rock'],
       [38, 11, 3, 'dust'],
+    ],
+  },
+  {
+    id: 'squeezed',
+    name: 'Fire and water',
+    hint: 'Give a gas giant a moon at about 88% speed, so its path is stretched.',
+    note: 'Jupiter kneads Io until it erupts. Saturn does it to Enceladus, which sprays its sea into space.',
+    years: 2,
+    test: (s) => s.bodies.some((b) => squeeze(s, b, s.orbit(b)) >= ERUPTING),
+    rings: [[24, 24, 20, 8, -18]],
+    worlds: [
+      [20, 26, 9, 'giant'],
+      [41, 15, 3.4, 'amber'],
     ],
   },
   {

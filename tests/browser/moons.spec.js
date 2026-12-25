@@ -26,3 +26,21 @@ test('two presses are enough to give a giant two moons on paths of their own', a
   await page.locator('#play').click();
   await expect(page.locator('#victory')).toBeVisible({ timeout: 30_000 });
 });
+test('an ice moon on a stretched path around a giant breaks open', async ({ page }) => {
+  await page.goto('./');
+  await expect(page.locator('#play')).toBeEnabled();
+  await page.locator('#sandbox').click();
+  await expect(page.locator('#sandbox')).toHaveClass(/active/);
+  await page.locator('#kind').selectOption('giant');
+  await page.locator('#launch').click();
+  await expect(page.locator('#inspect-body option[value="1"]')).toHaveCount(1);
+  await page.locator('#inspect-body').selectOption('1');
+  await page.locator('#moon-tools > summary').click();
+  await page.locator('#moon-kind').selectOption('ice');
+  await page.locator('.moon-advanced > summary').click();
+  await page.locator('#moon-speed').fill('88');
+  await page.locator('#add-moon').click();
+  await expect(page.locator('#inspect-body option[value="2"]')).toHaveCount(1);
+  await page.locator('#inspect-body').selectOption('2');
+  await expect(page.locator('.body-summary')).toContainText('water breaks through the ice');
+});

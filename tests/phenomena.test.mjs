@@ -37,6 +37,7 @@ const setups = {
   escape: [[launch('rocky', 1, 0, 1.8)], 12],
   slingshot: [recipe('gravity-assist'), 30],
   'dust-world': [[{ type: 'seed_disk', radius: 1, spread: 0.08, disorder: 0.25, count: 40 }], 40],
+  squeezed: [[launch('giant', 3, 0, 1, 120), moon(1, 0.03, 1, 0.88)], 3],
   'ice-rain': [[launch('rocky', 1, 0, 1, 5), launch('ice', 1, 0.2, 0.95, 2)], 15],
   comet: [[launch('ice', 5, 0, 0.4)], 7],
   counterflow: [[launch('rocky', 1, 0), launch('ice', 2.5, 1, -1)], 12],

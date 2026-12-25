@@ -79,6 +79,8 @@ const MASTER = 0.95;
 // Around a black hole the music sinks by a fourth.
 export const starKey = (mass, hole = false) =>
   (mass < 0.85 ? -3 : mass > 1.2 ? 2 : 0) - (hole ? 5 : 0);
+// Challenges and seeds each sit a little higher or lower, as they each have their own sky.
+export const lookKey = (look) => [0, 2, -2, 3, -1][look % 5];
 // Sound is opt-in and entirely local. No media downloads or autoplay attempts.
 export class Soundscape {
   constructor() {

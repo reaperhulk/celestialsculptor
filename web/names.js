@@ -48,6 +48,12 @@ export function nameOf(seed, id) {
   return turn ? `${name} ${roman(turn + 1)}` : name;
 }
 
+// Challenges share a seed, so each brings its own number to what only the eye sees.
+export const lookOf = (config) =>
+  ((config?.seed ?? 42) + 7919 * (config?.mission ?? 0) + 104729 * (config?.contract ?? 0)) >>> 0;
+// Contracts bring their own names as well; the campaign keeps the ones its texts know.
+const nameSeed = (config) => lookOf({ ...config, mission: null });
+
 // The names of the system on screen. Until one is set, worlds keep their numbers.
 let seed = null,
   crew = Infinity,
@@ -57,11 +63,12 @@ let seed = null,
   debris = new Set(),
   worlds = new Set();
 export function nameSystem(state) {
-  if (seed !== state?.config?.seed || system !== state?.generation) {
+  const next = state?.config ? nameSeed(state.config) : null;
+  if (seed !== next || system !== state?.generation) {
     debris = new Set();
     worlds = new Set();
   }
-  seed = state?.config?.seed ?? null;
+  seed = next;
   // On a tour everything launched is a probe, numbered after the worlds it visits.
   crew = isTour(state?.config?.contract) ? state.status.objectives[0].target + 1 : Infinity;
   captive = isBreakaway(state?.config?.contract) ? 1 : null;

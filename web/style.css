@@ -2933,3 +2933,6 @@ dialog,
 #name-tools {
   margin-bottom: 14px;
 }
+#spin-controls > button {
+  margin-top: 8px;
+}

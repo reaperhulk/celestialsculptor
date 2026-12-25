@@ -44,8 +44,10 @@ vec3 stars(vec3 d){
 const vec3 AXIS=vec3(0.,.7385,-.6743);
 vec4 arch(vec3 d){
  float slope=dot(d,AXIS);if(slope>-1e-3)return vec4(0.);
- vec3 hit=vec3(0.,1.,0.)-d*AXIS.y/slope;float r=length(hit),wide=max(.004,fwidth(r));
+ vec3 hit=vec3(0.,1.,0.)-d*AXIS.y/slope;float r=length(hit);
  if(r<1.25||r>2.6)return vec4(0.);
+ // How much of the ring one pixel covers. Derivatives are undefined beside a horizon.
+ vec3 u=hit/r;float wide=max(.004,length(u-AXIS*dot(u,d)/slope)*abs(AXIS.y/slope)*2.*u_lens/u_resolution.y);
  float band=smoothstep(1.3,1.36,r)*(1.-smoothstep(2.35,2.42,r));
  float grain=.5*noise(vec2(r*36.,u_seed*9.))+.3*noise(vec2(r*110.,3.))+.2;
  band*=mix(grain,.55,min(1.,wide*20.))*(1.-.85*smoothstep(.03,.012,abs(r-1.98)))*(.55+.45*smoothstep(1.3,1.6,r));
@@ -57,9 +59,10 @@ vec4 arch(vec3 d){
 }
 // A neighbor's ring in units of its own radius, a little tipped toward us. The part behind
 // the globe has a negative depth.
-vec4 hoop(vec2 q,vec2 ring,out float depth){
+vec4 hoop(vec2 q,float px,vec2 ring,out float depth){
  const vec3 N=vec3(.28,.93,.24);depth=-dot(N.xy,q)/N.z;
- float r=length(vec3(q,depth)),wide=max(.01,fwidth(r));if(r<1.25||r>2.5)return vec4(0.);
+ float r=length(vec3(q,depth));if(r<1.25||r>2.5)return vec4(0.);
+ float wide=max(.01,length(q-N.xy*depth/N.z)/r*px);
  float band=smoothstep(1.3,1.3+wide,r)*(1.-smoothstep(2.4-wide,2.4,r));
  band*=mix(.45+.75*noise(vec2(r*22.,5.)),.8,min(1.,wide*8.))*(1.-.8*smoothstep(.05+wide,.02,abs(r-1.98)));
  return vec4(mix(vec3(.92,.76,.56),vec3(.86,.92,1.),ring.y),band*min(1.,ring.x*1.2));
@@ -104,6 +107,28 @@ vec3 meteor(vec3 d){
   col+=vec3(.85,.95,1.)*exp(-off*off*9e5)*smoothstep(-.17,0.,along)*step(along,0.)*smoothstep(1.1,.5,t)*1.5;
  }
  return col;
+}
+// Beyond the horizon a squeezed moon breaks open: white fountains of water, or umbrellas of
+// glowing sulfur. They stand in the thinnest air, so nothing bends them.
+uniform vec2 u_jets;
+vec4 fountains(vec3 d){
+ float az=atan(d.x,d.z),e=asin(clamp(d.y,-1.,1.)),sum=0.,fire=0.;if(e>.75)return vec4(0.);
+ for(int k=0;k<4;k++){
+  float id=float(k),at=.55+id*1.571+.7*hash(vec2(id,u_seed*50.)),tall=(.22+.2*hash(vec2(id,3.)))*(.6+.4*u_jets.x),a=atan(sin(az-at),cos(az-at))*cos(e),up=e/tall;
+  if(abs(a)>.5)continue;
+  float rise=noise(vec2(a*50.,e*24.-u_time*.55))*.6+noise(vec2(a*130.,e*60.-u_time*1.1))*.4;
+  if(u_jets.y>.5)for(int j=0;j<3;j++){
+   float lean=(float(j)-1.)*(.13+.05*id),wide=.006+.11*max(0.,e),off=a-lean*max(0.,e)-(float(j)-1.)*.02;
+   sum+=exp(-off*off/(wide*wide))*exp(-max(0.,up)*2.2)*(.5+rise)*.85;
+  }else{
+   float r=length(vec2(a,max(0.,e)*.9))/tall,stream=exp(-a*a/(6e-5+.0012*max(0.,e)))*smoothstep(1.,.1,up);
+   sum+=(.55*exp(-pow((r-.86)/.13,2.))+.34*(1.-smoothstep(.5,.95,r)))*(.35+rise)*.8+stream*.8;
+   fire+=stream*exp(-max(0.,up)*2.4)*1.6+exp(-r*5.)*.5;
+  }
+ }
+ float lit=.22+1.15*day()*(1.-u_shade)+.35*smoothstep(-.4,.0,u_sun.y)*(1.-u_shade);
+ vec3 tone=u_jets.y>.5?vec3(.80,.91,1.)*mix(u_sunColor,vec3(1.),.7)*lit:vec3(.74,.66,.52)*u_sunColor*lit*.8+vec3(1.9,.62,.14)*fire;
+ return vec4(tone,min(.92,sum)*u_jets.x);
 }
 // What is left where the star was: a dark disk inside a thread of bent light, and the ring
 // of falling matter, seen from its own plane.
@@ -165,7 +190,7 @@ vec3 sky(vec3 d){
   vec4 band=vec4(0.);float front=-1.;
   if(u_hoop[i].x>0.&&a<b.w*2.6&&a<1.5){
    vec3 s1=normalize(cross(b.xyz,vec3(0,1,0)));
-   band=hoop(vec2(dot(d,s1),dot(d,cross(s1,b.xyz)))/sin(b.w),u_hoop[i],front);
+   band=hoop(vec2(dot(d,s1),dot(d,cross(s1,b.xyz)))/sin(b.w),2.*u_lens/u_resolution.y/sin(b.w),u_hoop[i],front);
    band.a*=1.-.5*u_air*day();band.rgb*=.25+.75*smoothstep(-.6,.6,dot(b.xyz,-u_toSun[i]));
   }
   if(a>b.w+px||front<0.)col=mix(col,band.rgb,band.a);
@@ -197,6 +222,7 @@ vec3 sky(vec3 d){
   col=mix(col,shown*(1.-.35*veil)+air(d)*mix(.9,.8,lit),cover);
   if(front>=0.)col=mix(col,band.rgb,band.a*cover);
  }
+ if(u_jets.x>0.){vec4 jet=fountains(d);col=mix(col,jet.rgb,jet.a);}
  if(u_life>.9||u_deck>.5){
   float up=max(d.y,.0);vec2 p=d.xz/(up+.16);
   float c=fbm(p*1.1+vec2(u_time*.012,u_seed*20.)),body=smoothstep(.52,.78,c)*smoothstep(.0,.12,up)*.72;

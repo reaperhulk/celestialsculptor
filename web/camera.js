@@ -1,6 +1,6 @@
 import { isDark } from './old-star.js';
 import { label } from './names.js';
-export const MIN_ZOOM = 0.012,
+export const MIN_ZOOM = 0.003,
   MAX_ZOOM = 20;
 export const clampZoom = (value) => Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, value));
 export function worldAt(pixel, width, height, center, zoom, tilt) {

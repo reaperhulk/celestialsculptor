@@ -37,7 +37,7 @@ import {
   parseArchive,
 } from './storage.js';
 import { shareLink, sharedReplay } from './share.js';
-import { Soundscape, starKey } from './audio.js';
+import { Soundscape, lookKey, starKey } from './audio.js';
 import { shouldPresent } from './presentation.js';
 import { parseSeed, parseLaunchFields, placementIssue } from './conditions.js';
 import { RequestChannel } from './channel.js';
@@ -73,7 +73,16 @@ import {
   isSandbox,
   mergeContracts,
 } from './contracts.js';
-import { cleanName, giveNames, isNamed, isProbe, label, named, nameSystem } from './names.js';
+import {
+  cleanName,
+  giveNames,
+  isNamed,
+  isProbe,
+  label,
+  lookOf,
+  named,
+  nameSystem,
+} from './names.js';
 import { faceSystem } from './faces.js';
 import { goalMessage } from './guidance.js';
 import { diagnosticReport } from './report.js';
@@ -659,7 +668,7 @@ function renderState(next, forcePresent = false) {
     selectedBody = next.bodies[0]?.id ?? null;
   state = next;
   sound.playing = next.playing;
-  sound.key = starKey(next.config.star_mass, isDark(next));
+  sound.key = starKey(next.config.star_mass, isDark(next)) + lookKey(lookOf(next.config));
   sound.pulsar = isPulsar(next);
   sound.rich = next.bodies.length >= 5;
   sound.life = Math.max(0, ...(next.life || []).map(({ id }) => lifeStage(lifeYears(next, id))));
@@ -1491,7 +1500,7 @@ $('moon-form').onsubmit = (event) => {
     command: {
       type: 'launch_moon',
       parent: selectedBody,
-      kind: 'rocky',
+      kind: $('moon-kind').value,
       mass: Number($('moon-mass').value),
       distance: Number($('moon-distance').value),
       angle: (Number($('moon-angle').value) * Math.PI) / 180,

@@ -1,4 +1,4 @@
-import { faceOf, lookOf } from './faces.js';
+import { faceOf } from './faces.js';
 import {
   agedColor,
   chill,
@@ -23,6 +23,7 @@ import {
   lineVertex,
   lineFragment,
 } from './sky-shaders.js';
+import { squeeze } from './tides.js';
 import { clampZoom, sceneContext } from './camera.js';
 import { FrameQueue } from './cadence.js';
 import { interpolationAlpha, sampleBody, MotionSamples, orbitCoordinate } from './motion.js';
@@ -43,7 +44,7 @@ import { BodyScale } from './body-scale.js';
 import { decodeTrailSamples } from './trail-samples.js';
 import { forecastTone } from './forecast.js';
 import { REACH } from './tour.js';
-import { isProbe } from './names.js';
+import { isProbe, lookOf } from './names.js';
 import { updateTrails } from './trails.js';
 import { Ghost } from './ghost.js';
 import { PreviewCache, aimPoint } from './preview.js';
@@ -1212,7 +1213,7 @@ export class Renderer {
         Number(this.selected === b.id && !this.clean),
         style,
         light,
-        heats.get(b.id) || 0,
+        heats.get(b.id) || -squeeze(this.state, b, this.moonOrbitById.get(b.id)),
         this.secondLight(b, position, companions),
         this.living(b.id, time),
         (this.ringById.get(b.id) || 0) * this.bodyScale.rings(b.id),

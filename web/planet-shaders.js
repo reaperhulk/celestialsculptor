@@ -71,6 +71,36 @@ float noise(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mi
 // Sparse round pits: shaded rims where a cell's crater edge passes.
 float craters(vec3 p){vec3 i=floor(p),f=fract(p);float d=1.;for(int k=0;k<8;k++){vec3 g=vec3(k&1,(k>>1)&1,(k>>2)&1);float h=hash(i+g);d=min(d,length(g+(vec3(h,fract(h*57.),fract(h*113.))-.5)*.6-f)/(.22+.3*fract(h*31.)));}return smoothstep(1.,.86,d)*(d<.86?-smoothstep(.2,.86,1.-d*.6)*.7:.55);}
 float fbm(vec3 p){return .55*noise(p)+.27*noise(p*2.03)+.13*noise(p*4.11)+.05*noise(p*8.3);}
+// A squeezed moon breaks open: volcanoes at three places that turn with it, or fountains of
+// water around the south pole of an icy one. The heat of such a moon is given below zero.
+vec3 vent(int k,mat2 turn){
+ float id=float(k),high=.55*sin(id*2.3+v_style.x*9.),a=id*2.2+v_style.x*20.;
+ vec3 at=vec3(cos(high)*cos(a),sin(high),cos(high)*sin(a));at.xz=at.xz*turn;return at;
+}
+vec4 plumes(vec2 uv,float r,mat2 turn){
+ float power=max(0.,-v_heat)*smoothstep(40.,80.,v_pixels),h=max(0.,r-.6);if(power<.01)return vec4(0.);
+ if(v_kind.x>1.5){
+  float way=atan(uv.x,uv.y),jets=0.;if(abs(way)>1.2)return vec4(0.);
+  for(int k=0;k<6;k++){
+   float at=(float(k)-2.5)*.15+.05*sin(float(k)*7.+v_style.x*30.),wide=.011+.16*h,off=(way-at*(1.+h*1.6))*r;
+   jets+=exp(-off*off/(wide*wide))*(.45+.8*noise(vec3(h*24.-u_time*1.7,float(k)*9.,u_time*.2)));
+  }
+  return vec4(vec3(.76,.9,1.),min(1.,jets*power*exp(-h*4.5)*1.1)*(1.-smoothstep(.88,.99,r)));
+ }
+ vec4 sum=vec4(0.);
+ for(int k=0;k<3;k++){
+  vec3 at=vent(k,turn);vec2 foot=vec2(at.x,-at.y)*.61,away=normalize(foot+1e-4);
+  float near=smoothstep(.85,.4,abs(at.z));if(near<=0.)continue;
+  vec2 q=uv-foot;float up=dot(q,away),side=dot(q,vec2(-away.y,away.x));
+  // Thrown up in a narrow stream, it opens and falls back all around like an umbrella.
+  float R=.13+.05*power+.02*sin(float(k)*5.),d=length(vec2(side,up*.92));
+  float dome=(.8*exp(-pow((d-R)/.03,2.))+.55*(1.-smoothstep(R*.6,R,d)))*step(-.01,up)*(.6+.7*noise(vec3(q*42.,u_time*.7)));
+  float stream=exp(-side*side*7e3)*smoothstep(R,0.,up)*step(-.01,up)*1.6;
+  float body=min(1.,(dome+stream)*near*power);
+  sum=mix(sum,vec4(mix(vec3(1.,.42,.14),vec3(.95,.90,1.),clamp(up/R*1.3,0.,1.)),1.),body);
+ }
+ return sum;
+}
 void main(){
  vec2 uv=v_uv;float r=length(uv);if(r>1.)discard;
  if(v_kind.x<.5){
@@ -114,6 +144,7 @@ void main(){
  vec3 ringColor=mix(vec3(.62,.39,.23),vec3(.89,.79,.60),.5+.5*sin(ringRadius*80.));
  if(fract(v_style.x*3.7)>.56)ringColor=mix(ringColor,vec3(.55,.66,.80),.6);
  rings*=1.-.72*smoothstep(.0,.55,-dot(uv,vec2(v_light.x,-v_light.y)))*(1.-smoothstep(.32,.48,abs(dot(uv,vec2(v_light.y,v_light.x)))));
+ float rot=v_style.w+v_style.x*6.28;mat2 turn=mat2(cos(rot),-sin(rot),sin(rot),cos(rot));
  if(r>sphere){
   // Small globes carry a wider haze so a world reads as a lit body, not a speck.
   float small=1.-smoothstep(26.,90.,v_pixels);
@@ -125,10 +156,10 @@ void main(){
   float ships=0.;
   if(v_life>3.99&&v_pixels>60.)for(int k=0;k<4;k++){float a=u_time*(.35+.07*float(k))+float(k)*2.4,t=float(k)*.9+v_style.x*6.;vec2 q=vec2(cos(a)*.74,sin(a)*.52);q=mat2(cos(t),-sin(t),sin(t),cos(t))*q;ships+=1.-smoothstep(.8,2.2,length(uv-q)*v_pixels*.5);}
   if(ships>.01){outColor=vec4(mix(mix(halo,ringColor,rings/max(alpha,.001)),vec3(1.,.95,.82),min(1.,ships)),max(alpha,min(1.,ships)));return;}
-  outColor=vec4(mix(halo,ringColor,rings/max(alpha,.001)),alpha);return;
+  vec4 spray=plumes(uv,r,turn);
+  outColor=mix(vec4(mix(halo,ringColor,rings/max(alpha,.001)),alpha),vec4(spray.rgb*(1.-.5*u_dark),max(alpha,spray.a)),spray.a);return;
  }
  vec2 xy=uv/sphere;vec3 n=vec3(xy.x,-xy.y,sqrt(max(0.,1.-dot(xy,xy))));
- float rot=v_style.w+v_style.x*6.28;mat2 turn=mat2(cos(rot),-sin(rot),sin(rot),cos(rot));
  vec3 p=n;p.xz=turn*p.xz;p+=vec3(v_style.x*13.,v_style.x*7.,v_style.x*19.);
  vec3 light=normalize(v_light);float facing=dot(n,light),diffuse=.5*(facing+sqrt(facing*facing+.014));
  // Broad continents on some worlds, broken ground on others.
@@ -191,6 +222,9 @@ void main(){
   }
   vec3 h=normalize(light+vec3(0.,0.,1.));surface+=vec3(.7,.84,1.)*pow(max(0.,dot(n,h)),48.)*ocean*.6;
  }
+ float heat=max(0.,v_heat),pressed=max(0.,-v_heat);
+ // Sulfur settles on a moon of volcanoes; fresh snow whitens one of fountains.
+ if(pressed>0.)surface=mix(surface,v_kind.x>1.5?vec3(.90,.95,1.):mix(vec3(.62,.40,.16),vec3(.96,.86,.52),smoothstep(.3,.62,terrain)),pressed*(v_kind.x>1.5?.4*smoothstep(.3,-.8,n.y):.62));
  float rim=pow(1.-n.z,3.);float small=1.-smoothstep(26.,90.,v_pixels);surface=mix(surface,max(surface,v_color*.85),small*.55);vec3 color=surface*(mix(.10,.34,small)+diffuse*mix(.98,1.05,small))+vec3(.22,.40,.67)*rim*max(.1,diffuse)*.65;
  // A moon crossing in front of the star drops a dark spot here, and a planet hides it
  // altogether, but for the red of every sunset around its edge.
@@ -204,7 +238,7 @@ void main(){
  color+=(surface*.8+.08)*vec3(1.,.36,.16)*v_glow.z*max(0.,dot(n,normalize(vec3(v_glow.xy,.25))));
  // Beside a black hole there is only starlight, and the glow of what falls in.
  color*=1.-.72*u_dark;ringColor*=1.-.6*u_dark;
- color=mix(color,vec3(1.,.35,.07)*(1.+terrain),v_heat*.7);
+ color=mix(color,vec3(1.,.35,.07)*(1.+terrain),heat*.7);
  // Worlds too near their star glow through the cracks, brightest at night.
  if(v_kind.x<2.5&&v_style.y<0.){float seam=1.-smoothstep(.0,.05,abs(terrain-.47));color+=vec3(1.,.27,.05)*-v_style.y*(seam*(1.15-.6*diffuse)+.12*smoothstep(.5,.3,terrain));}
  // City lights gather along the lowlands once night falls on them.
@@ -215,7 +249,12 @@ void main(){
   color+=vec3(1.,.66,.28)*night*land*region*(.22+2.*street)*(.55+.45*busy);
  }
  color+=vec3(.15,.051,.018)*exp(-abs(dot(n,light))*11.)*v_style.z;
- color+=vec3(.8,.19,.04)*v_heat*(1.-smoothstep(.0,.042,abs(terrain-.52)));
+ color+=vec3(.8,.19,.04)*heat*(1.-smoothstep(.0,.042,abs(terrain-.52)));
+ if(pressed>0.){
+  if(v_kind.x>1.5)color+=vec3(.24,.55,.78)*pressed*smoothstep(-.45,-.8,n.y)*(1.-smoothstep(.0,.07,abs(fract(p.x*1.7+.8*terrain)-.5)));
+  else for(int k=0;k<3;k++){vec3 at=vent(k,turn);float d=length(n-at);color+=pressed*(vec3(1.,.36,.07)*exp(-d*d*130.)*1.5+vec3(1.,.8,.5)*exp(-d*d*900.));}
+  vec4 spray=plumes(uv,r,turn);color=mix(color,spray.rgb,spray.a*smoothstep(.5,.62,r));
+ }
  if(uv.y>0.)color=mix(color,ringColor,rings);
  outColor=vec4(color,1.-smoothstep(sphere-.015,sphere,r));
 }`;

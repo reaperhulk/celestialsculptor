@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { SCORE_BEATS, Soundscape, score, starKey } from '../web/audio.js';
+import { SCORE_BEATS, Soundscape, lookKey, score, starKey } from '../web/audio.js';
 class Node {
   constructor() {
     this.gain = {
@@ -228,4 +228,9 @@ test('a pulsar adds an even tick, five to a second, and nothing else', () => {
     ticks.push(...added.map(([, start]) => beat * 0.8 + start));
   }
   ticks.forEach((at, i) => assert.ok(Math.abs(at - i * 0.2) < 1e-9));
+});
+test('keys stay within a small step of home and differ between neighbors', () => {
+  const keys = Array.from({ length: 16 }, (_, mission) => lookKey(42 + 7919 * mission));
+  assert.ok(keys.every((key) => Math.abs(key) <= 3));
+  keys.forEach((key, i) => i && assert.notEqual(key, keys[i - 1]));
 });
