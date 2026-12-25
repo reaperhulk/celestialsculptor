@@ -3043,3 +3043,10 @@ tumbling rock of bright ice and dark dust, inside a glow of gas that grows as it
 From the ground the gas roars out in
 fountains, and riding one past the star is the 52nd field guide entry. Pressing Run clears the last note, and nobody is told that a rock has no moons.
 Validation: node tests; looked at a comet far out and beside the star.
+
+### 264 — The clock on a small phone
+Review needs: on a 320 pixel phone the line of time ran through the words "System age", and the pace
+menu hung off the edge of the screen.
+Implemented: the narrowest phones show the age and its unit without the heading, and everything beside
+it fits.
+Validation: measured and looked at 320, 360 and 390 pixels with a four digit age.

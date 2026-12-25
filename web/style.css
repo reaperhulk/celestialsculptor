@@ -2940,3 +2940,20 @@ dialog,
   border-color: var(--amber);
   color: var(--amber);
 }
+
+/* On the narrowest phones the clock speaks for itself, and the pace menu stays on screen. */
+@media (max-width: 380px) {
+  .clock {
+    min-width: 0;
+    white-space: nowrap;
+  }
+  .clock .eyebrow {
+    display: none;
+  }
+  .clock strong {
+    font-size: 16px;
+  }
+  .clock small {
+    display: block;
+  }
+}
