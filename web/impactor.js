@@ -1,9 +1,9 @@
 // Throwing something at a world: aim with two-body arithmetic, then let the engine confirm.
 import { launchCommandFor } from './forecast.js';
+import { G, coast } from './geometry.js';
 import { label } from './names.js';
 
-const G = 39.47841760435743,
-  EARTH = 3.003e-6;
+const EARTH = 3.003e-6;
 export const PROJECTILES = {
   comet: { kind: 'ice', mass: 0.1 },
   world: { kind: 'rocky', mass: 1 },
@@ -20,29 +20,6 @@ const ARRIVALS = [
 ];
 const FLIGHTS = [0.45, 0.7, 0.28];
 
-// Coast around the star for `years`. Flipping the velocity first runs it backwards.
-export function coast([x, y, vx, vy], years, mu) {
-  let left = years;
-  for (let i = 0; i < 20000 && left > 1e-9; i++) {
-    const r = Math.hypot(x, y);
-    if (r < 0.08) return null;
-    const h = Math.min(left, 0.004 * Math.sqrt((r * r * r) / mu) * 6.283, 0.02),
-      pull = (px, py) => {
-        const d = Math.hypot(px, py);
-        return -mu / (d * d * d);
-      };
-    let k = pull(x, y);
-    vx += (k * x * h) / 2;
-    vy += (k * y * h) / 2;
-    x += vx * h;
-    y += vy * h;
-    k = pull(x, y);
-    vx += (k * x * h) / 2;
-    vy += (k * y * h) / 2;
-    left -= h;
-  }
-  return left > 1e-9 ? null : [x, y, vx, vy];
-}
 // Launches that would reach the target if only the star pulled, best-looking first.
 export function aims(state, target, { kind, mass }) {
   const star = state.bodies[0],

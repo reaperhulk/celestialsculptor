@@ -31,3 +31,28 @@ export function launchPath(radius, angle, speed, radial = 0) {
   }
   return points;
 }
+
+export const G = 39.47841760435743; // AU, solar masses, years
+// Coast around the star for `years`. Flipping the velocity first runs it backwards.
+export function coast([x, y, vx, vy], years, mu) {
+  let left = years;
+  for (let i = 0; i < 20000 && left > 1e-9; i++) {
+    const r = Math.hypot(x, y);
+    if (r < 0.08) return null;
+    const h = Math.min(left, 0.004 * Math.sqrt((r * r * r) / mu) * 6.283, 0.02),
+      pull = (px, py) => {
+        const d = Math.hypot(px, py);
+        return -mu / (d * d * d);
+      };
+    let k = pull(x, y);
+    vx += (k * x * h) / 2;
+    vy += (k * y * h) / 2;
+    x += vx * h;
+    y += vy * h;
+    k = pull(x, y);
+    vx += (k * x * h) / 2;
+    vy += (k * y * h) / 2;
+    left -= h;
+  }
+  return left > 1e-9 ? null : [x, y, vx, vy];
+}

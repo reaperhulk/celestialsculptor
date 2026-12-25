@@ -1,4 +1,6 @@
 // Cinema view: the system fills the screen while the camera drifts between worlds.
+import { G, coast } from './geometry.js';
+
 export const SHOT_SECONDS = 12;
 const TRAVEL_SECONDS = 3.5;
 const smooth = (t) => t * t * (3 - 2 * t);
@@ -27,12 +29,67 @@ export function shotAt(shot, seconds) {
   };
 }
 
+// Two worlds about to pass close by each other, soonest first. Each coasts around the
+// star alone, which is plenty to know where a camera should be a few seconds from now.
+const STEPS = 24,
+  CLOSE = 0.06;
+export function upcoming(state, years) {
+  const star = state.bodies[0],
+    worlds = state.bodies
+      .filter((b) => b.id !== 0 && b.parent === null && b.kind !== 'dust')
+      .slice(0, 40),
+    tracks = worlds.map((b) => {
+      const track = [];
+      let at = [
+        b.pos.x - star.pos.x,
+        b.pos.y - star.pos.y,
+        b.vel.x - star.vel.x,
+        b.vel.y - star.vel.y,
+      ];
+      for (let i = 0; i < STEPS && at; i++) {
+        track.push(at);
+        at = coast(at, years / STEPS, G * star.mass);
+      }
+      return track;
+    });
+  let first = null;
+  for (let a = 0; a < worlds.length; a++)
+    for (let b = a + 1; b < worlds.length; b++)
+      for (let i = 0; i < (first?.step ?? STEPS) - 1; i++) {
+        const [p, q, nextP, nextQ] = [
+          tracks[a][i],
+          tracks[b][i],
+          tracks[a][i + 1],
+          tracks[b][i + 1],
+        ];
+        if (!nextP || !nextQ) break;
+        // Fast worlds cross between samples, so measure to the whole step, not its ends.
+        const x = p[0] - q[0],
+          y = p[1] - q[1],
+          dx = nextP[0] - nextQ[0] - x,
+          dy = nextP[1] - nextQ[1] - y,
+          t = Math.min(1, Math.max(0, -(x * dx + y * dy) / (dx * dx + dy * dy || 1)));
+        if (Math.hypot(x + dx * t, y + dy * t) < CLOSE)
+          first = {
+            pair: [worlds[a], worlds[b]].sort((m, n) => n.mass - m.mass).map((w) => w.id),
+            step: i,
+          };
+      }
+  return first && first.pair;
+}
+const YEARS_PER_SECOND = 0.19,
+  LOOK_AHEAD_SECONDS = 6,
+  MEETING_SECONDS = 7;
+
 // Moves the camera along a tour. Travel eases in the subject's own moving frame, so
 // arriving at a planet never overshoots or lags behind it.
 export class Director {
   constructor(renderer, now) {
     this.renderer = renderer;
     this.shot = -1;
+    this.meeting = null;
+    this.seen = new Map();
+    this.looked = now;
     this.cut(now);
   }
   cut(now) {
@@ -45,8 +102,69 @@ export class Director {
     r.follow = this.subject;
     this.from = { center: { ...r.center }, zoom: r.zoom, tilt: r.tilt };
   }
+  // Leave the tour for a close pass or an impact, then pick it up again.
+  attend(now) {
+    const { state } = this.renderer;
+    if (this.meeting || !state.playing || now - this.looked < 500) return;
+    this.looked = now;
+    const pair = upcoming(state, YEARS_PER_SECOND * LOOK_AHEAD_SECONDS * Math.min(4, state.speed)),
+      key = pair?.join();
+    // Neighbors that meet every orbit are worth one visit a minute.
+    if (!pair || now - (this.seen.get(key) ?? -Infinity) < 60_000) return;
+    this.seen.set(key, now);
+    this.cut(now);
+    this.meeting = { pair, last: null, nearest: Infinity, ended: 0 };
+    this.subject = null;
+    this.renderer.follow = null;
+  }
+  meetingView(now) {
+    const r = this.renderer,
+      [a, b] = this.meeting.pair.map((id) => r.displayPositions.get(id)),
+      seconds = (now - this.started) / 1000,
+      apart = a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0,
+      one = a || b;
+    const { meeting } = this;
+    meeting.nearest = Math.min(meeting.nearest, a && b ? apart : 0);
+    let target = one || r.displayPositions.get(0) || r.state.bodies[0].pos;
+    const parting =
+      meeting.nearest < CLOSE * 1.5 && (!a || !b || apart > meeting.nearest * 2 + 0.02);
+    if (!meeting.ended && !parting)
+      target = meeting.last = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+    else if (meeting.last) {
+      // Hold on the flash for a moment, then catch up with the larger survivor. If that
+      // is lost too, stay where it was last seen.
+      meeting.ended ||= now;
+      if (one) meeting.survivor = { x: one.x, y: one.y };
+      target = meeting.survivor || meeting.last;
+      const { last, ended } = meeting,
+        chase = smooth(Math.min(1, Math.max(0, (now - ended) / 1000 - 0.7) / 1.5));
+      target = {
+        x: last.x + (target.x - last.x) * chase,
+        y: last.y + (target.y - last.y) * chase,
+      };
+    }
+    return {
+      target,
+      zoom: Math.min(2.5, Math.max(0.2, meeting.ended ? 0 : apart * 0.9)),
+      tilt: this.from.tilt,
+      ease: smooth(Math.min(1, seconds / 2)),
+    };
+  }
   view(now) {
-    if (now - this.started > SHOT_SECONDS * 1000) this.cut(now);
+    if (now - this.started > (this.meeting ? MEETING_SECONDS : SHOT_SECONDS) * 1000) {
+      this.meeting = null;
+      this.cut(now);
+    }
+    this.attend(now);
+    if (this.meeting) {
+      const { target, zoom, tilt, ease } = this.meetingView(now),
+        mix = (a, b) => a + (b - a) * ease;
+      return {
+        center: { x: mix(this.from.center.x, target.x), y: mix(this.from.center.y, target.y) },
+        zoom: Math.exp(mix(Math.log(this.from.zoom), Math.log(zoom))),
+        tilt,
+      };
+    }
     const r = this.renderer,
       body = r.state.bodies.find((b) => b.id === this.subject) || null,
       target = r.displayPositions.get(body?.id ?? 0) || r.state.bodies[0].pos,

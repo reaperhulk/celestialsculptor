@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import init, { Simulation } from '../dist/pkg/celestial_wasm.js';
-import { PROJECTILES, coast, comets, findImpact } from '../web/impactor.js';
+import { coast } from '../web/geometry.js';
+import { PROJECTILES, comets, findImpact } from '../web/impactor.js';
 
 await init({
   module_or_path: await readFile(new URL('../dist/pkg/celestial_wasm_bg.wasm', import.meta.url)),

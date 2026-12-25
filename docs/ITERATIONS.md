@@ -2391,3 +2391,12 @@ victory card says that contracts and rescues are open. Help and README describe
 burns, rescues, thrown worlds and the chronicle.
 Validation: the rescue browser test plays through both cues; the contract browser
 test now waits for the autosave before it reloads the page.
+
+### 197 — The camera goes where the action is
+Review needs: the cinema tour visited worlds in a fixed order and often looked away
+from the one collision of the evening.
+Implemented: while the system runs, the tour looks a few seconds ahead for worlds
+about to pass close by each other. It leaves the tour, frames both, holds on the
+flash, catches up with the survivor, and then picks the tour up again. Each pair gets at most one visit a minute.
+Validation: Node tests cover the look-ahead, the framing, the hold and chase after a
+merger and the return, beside the existing check that the camera never jumps.
