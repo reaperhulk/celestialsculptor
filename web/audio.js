@@ -12,6 +12,9 @@ const cues = {
   absorb: [[45, 40], 0.17, 1.32, { bend: 0.51, attack: 0.09 }],
   escape: [[81, 76, 69, 57], 0.21, 1.23, { bend: 0.94 }],
   seed: [[52, 59, 64, 71], 0.14, 0.88, { level: 0.22 }],
+  // A rescue's warning, two low bells, and the major lift once the sky is clear.
+  alarm: [[57, 56, 57, 56], 0.24, 0.9, { wave: 'triangle', level: 0.24 }],
+  clear: [[62, 66, 69, 74], 0.1, 1.5, { level: 0.22 }],
   nudge: [[62, 64], 0.085, 0.29, { bend: 1.08 }],
   migration: [[50, 57], 0.29, 1.24, { bend: 1.5 }],
   spin: [[69, 76, 69, 76], 0.065, 0.31, { level: 0.16 }],

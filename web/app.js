@@ -586,7 +586,8 @@ function renderState(next, forcePresent = false) {
     awardedThisRun = true;
     const earned =
       next.assessment?.mastery.filter((goal) => goal.earned).map((goal) => goal.code) || [];
-    const last = mission === missions.length - 1;
+    const last = mission === missions.length - 1,
+      completedBefore = profile.completed.length;
     const before =
       contract !== null
         ? contractMedals(profile, contract)
@@ -599,6 +600,10 @@ function renderState(next, forcePresent = false) {
           ? awardContract(profile, contract, earned)
           : profile
         : award(profile, mission, earned);
+    const opened =
+      contract === null &&
+      completedBefore < CONTRACT_UNLOCK &&
+      profile.completed.length >= CONTRACT_UNLOCK;
     if (!writeProfile(storage, profile))
       toast(
         'Discovery earned. Device storage is unavailable, so progress will last for this session.',
@@ -617,7 +622,7 @@ function renderState(next, forcePresent = false) {
             : `${m.unlock} is ready`
           : last
             ? 'Every discovery is yours. Keeper of the cosmos.'
-            : `Discovered: ${m.unlock}`,
+            : `Discovered: ${m.unlock}${opened ? '. Contracts and rescues are open under Challenges' : ''}`,
       nextLabel:
         contract !== null
           ? !hasNext(contract)
@@ -1579,6 +1584,7 @@ const app = {
   reset,
   setPlacement,
   selectBody,
+  sound,
   bumpSaveEpoch: () => saveEpoch++,
   saveSeen(ids) {
     profile = normalizeProfile({ ...profile, seen: [...(profile.seen || []), ...ids] });

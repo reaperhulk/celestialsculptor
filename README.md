@@ -135,6 +135,13 @@ their own star, budget and medals, plus one for each calendar day that is the
 same for everyone. Every contract is planned around a known stable layout, so
 each has at least one solution. Completed contracts travel with profile exports.
 
+Forty rescues open at the same time. A living world is already in orbit and one to
+four intruders are falling toward it. Select one, point at a burn to see where it
+would lead, and push it off course before it lands. Tests win all forty.
+
+In open exploration, select a world to throw a comet, a world or a giant at it, or
+send in a comet shower. The chronicle under the journal tells what happened.
+
 Share link copies an address that holds the whole experiment; nothing is uploaded.
 Cinema fills the window with your system, tours it, and saves pictures.
 

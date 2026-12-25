@@ -42,6 +42,10 @@ test('a contract is accepted, fulfilled, recorded and followed by the next', asy
   });
   await page.locator('#victory-next').click();
   await expect(page.locator('#mission-index')).toHaveText('CONTRACT 2', { timeout: 15000 });
+  // The new run is autosaved a moment after it starts; only then does a reload keep it.
+  await page.waitForFunction(() =>
+    Object.values({ ...localStorage }).some((text) => /\\?"contract\\?":2\b/.test(text)),
+  );
   await page.reload();
   await expect(page.locator('#play')).toBeEnabled();
   await expect(page.locator('#mission-index')).toHaveText('CONTRACT 2');

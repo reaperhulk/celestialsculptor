@@ -70,6 +70,22 @@ test('Observe opens on the largest swarm without stalling the page', async ({ pa
     new PerformanceObserver((list) => {
       for (const entry of list.getEntries()) window.__longTasks.push(Math.round(entry.duration));
     }).observe({ type: 'longtask' });
+    // Which code held the page, for a failure report from a machine we cannot profile.
+    window.__longFrames = [];
+    new PerformanceObserver((list) => {
+      for (const entry of list.getEntries())
+        if (entry.duration > 250)
+          window.__longFrames.push({
+            at: Math.round(entry.startTime),
+            duration: Math.round(entry.duration),
+            render: Math.round(entry.renderStart - entry.startTime),
+            style: Math.round(entry.styleAndLayoutStart - entry.startTime),
+            scripts: entry.scripts.map(
+              (script) =>
+                `${script.invoker} ${script.sourceURL.split('/').at(-1)}:${script.sourceFunctionName} ${Math.round(script.duration)} ms, layout ${Math.round(script.forcedStyleAndLayoutDuration)} ms`,
+            ),
+          });
+    }).observe({ type: 'long-animation-frame' });
   });
   await page.locator('.mobile-tabs [data-panel="observe"]').click();
   await expect(page.locator('#history-caption')).toContainText('latest', { timeout: 15000 });
@@ -77,7 +93,8 @@ test('Observe opens on the largest swarm without stalling the page', async ({ pa
   // Two refresh cycles with the panel open must not stall either.
   await page.waitForTimeout(2500);
   const longTasks = await page.evaluate(() => window.__longTasks);
-  expect(Math.max(0, ...longTasks)).toBeLessThan(300);
+  const longFrames = await page.evaluate(() => window.__longFrames);
+  expect(Math.max(0, ...longTasks), JSON.stringify({ longTasks, longFrames })).toBeLessThan(300);
   const options = await page.locator('#history-body').evaluate((el) => el.options.length);
   expect(options).toBeLessThanOrEqual(40);
   expect(options).toBeGreaterThan(0);

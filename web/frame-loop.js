@@ -15,7 +15,8 @@ export function installFrameLoop(app, device) {
     writeViewSettings(storage, viewSettings);
     frameMeter.reset(performance.now(), app.state?.tick || 0);
   };
-  let drawFailures = 0;
+  let drawFailures = 0,
+    cost = 0;
   function frame(time) {
     try {
       drawFrame(time);
@@ -39,11 +40,13 @@ export function installFrameLoop(app, device) {
         batterySaver: viewSettings.maxDpr === 1,
         reduceMotion: viewSettings.reduceMotion,
         hidden: document.hidden,
+        cost,
       })
     )
       return;
     const start = performance.now(),
       drawn = renderer?.draw(time / 1000);
+    cost = performance.now() - start;
     if (drawn) app.worldLabel?.update();
     if (drawn && $('scene-context').textContent !== renderer.sceneLabel)
       $('scene-context').textContent = renderer.sceneLabel;

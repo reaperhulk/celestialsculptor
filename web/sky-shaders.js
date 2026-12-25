@@ -4,38 +4,51 @@
 export const fullscreenVertex = `#version 300 es
 void main(){vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));gl_Position=vec4(p*2.-1.,0,1);}`;
 
-export const skyFragment = `#version 300 es
+// Shared by both sky passes: where the Milky Way band runs for this seed.
+const skyBand = `
 precision highp float;
 uniform vec2 u_resolution;
 uniform vec4 u_seed;
 out vec4 outColor;
 float hash(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x*7.31);}
+float turn(){return (u_seed.x-.5)*1.7+.45;}
+float lane(vec2 sky){float across=dot(sky,vec2(-sin(turn()),cos(turn())))-.16*(u_seed.y-.5);return exp(-across*across*13.);}`;
+
+// Clouds are soft, so they are painted small and stretched. Square roots keep the
+// darkest tones apart in eight bits.
+export const nebulaFragment = `#version 300 es${skyBand}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
 float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<6;i++){v+=a*noise(p);p=mat2(1.6,1.2,-1.2,1.6)*p+7.3;a*=.5;}return v;}
 vec3 hue(float h){return .5+.5*cos(6.2832*(h+vec3(0.,.33,.67)));}
 void main(){
- vec2 uv=gl_FragCoord.xy/u_resolution;
- vec2 sky=(uv-.5)*vec2(u_resolution.x/u_resolution.y,1.);
- float turn=(u_seed.x-.5)*1.7+.45;
- vec2 q=mat2(cos(turn),-sin(turn),sin(turn),cos(turn))*sky+u_seed.yz*40.;
- float across=dot(sky,vec2(-sin(turn),cos(turn)))-.16*(u_seed.y-.5);
+ vec2 sky=(gl_FragCoord.xy/u_resolution-.5)*vec2(u_resolution.x/u_resolution.y,1.);
+ float t=turn(),band=lane(sky);
+ vec2 q=mat2(cos(t),-sin(t),sin(t),cos(t))*sky+u_seed.yz*40.;
  vec2 warp=vec2(fbm(q*1.7),fbm(q*1.7+19.));
  float cloud=fbm(q*2.1+warp*1.9),wisps=fbm(q*4.3-warp*2.6+5.);
- float lane=exp(-across*across*13.);
  vec3 first=mix(vec3(.16,.13,.36),hue(u_seed.w)*vec3(.42,.20,.50),.62);
  vec3 second=mix(vec3(.04,.19,.28),hue(u_seed.w+.36)*vec3(.22,.28,.46),.55);
  vec3 color=mix(vec3(.007,.011,.029),vec3(.014,.026,.052),smoothstep(.9,.1,length(sky-vec2(-.3,.2))));
- color+=first*smoothstep(.38,.86,cloud)*(.20+1.15*lane);
- color+=second*smoothstep(.45,.85,wisps)*(.22+.85*lane);
- color+=mix(first,vec3(.13,.09,.08),.6)*lane*lane*(.3+cloud);
+ color+=first*smoothstep(.38,.86,cloud)*(.20+1.15*band);
+ color+=second*smoothstep(.45,.85,wisps)*(.22+.85*band);
+ color+=mix(first,vec3(.13,.09,.08),.6)*band*band*(.3+cloud);
  // Dust in front of the band.
- color*=1.-.68*lane*smoothstep(.47,.66,fbm(q*3.1+warp*1.2+31.));
+ color*=1.-.68*band*smoothstep(.47,.66,fbm(q*3.1+warp*1.2+31.));
+ outColor=vec4(sqrt(color),1.);
+}`;
+export const skyFragment = `#version 300 es${skyBand}
+uniform sampler2D u_nebula;
+void main(){
+ vec2 uv=gl_FragCoord.xy/u_resolution;
+ vec2 sky=(uv-.5)*vec2(u_resolution.x/u_resolution.y,1.);
+ float band=lane(sky);
+ vec3 color=texture(u_nebula,uv).rgb;color*=color;
  // Two fields of distant stars, denser along the band.
  for(int layer=0;layer<2;layer++){
   float size=layer==0?7.:17.;
   vec2 grid=gl_FragCoord.xy*(900./max(u_resolution.y,900.))/size,cell=floor(grid),f=fract(grid);
   float pick=hash(cell+float(layer)*71.+u_seed.yz*97.);
-  float chance=layer==0?.16+.34*lane:.17;
+  float chance=layer==0?.16+.34*band:.17;
   vec2 at=.2+.6*vec2(hash(cell+11.),hash(cell+43.));
   float d=length(f-at)*size;
   float bright=pow(hash(cell+83.),layer==0?3.:2.);

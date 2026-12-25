@@ -2369,3 +2369,25 @@ Validation: engine tests check that all forty are lost by waiting, that every
 intruder is a real danger on its own, and that one early burn per intruder wins all
 three medals. The outlook matches from both sides of a meeting. Node tests cover
 unlocking and wording, and a browser test plays the first rescue.
+
+### 195 — A lighter sky and calmer pauses
+Review needs: the sky is repainted whenever the canvas changes size, which on a
+phone is every time a panel opens. On a slow machine that was a visible stall, and
+the largest-swarm browser check caught it on GitHub's runners. A paused scene of
+8,192 bodies also redrew 30 times a second for twinkling stars alone.
+Implemented: clouds are painted at a third of the resolution and stretched, and only
+the stars are painted at full detail. A still scene now spends at most about a
+quarter of the page's time drawing. Motion and camera moves keep the full rate.
+Validation: with software rendering a repaint fell from about 200 to 55 ms at
+1520 × 1100, with no visible difference in side-by-side captures. A Node test covers
+the frame clock, and the swarm check keeps its original limit.
+
+### 196 — Alarms, and an open door
+Review needs: a rescue was silent about its most important moments, and nothing told
+a player that contracts and rescues had opened.
+Implemented: two low bells and rings around the garden warn of each new intruder on
+course, and a rising chord answers when the sky is clear. The third discovery's
+victory card says that contracts and rescues are open. Help and README describe
+burns, rescues, thrown worlds and the chronicle.
+Validation: the rescue browser test plays through both cues; the contract browser
+test now waits for the autosave before it reloads the page.

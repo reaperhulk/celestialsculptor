@@ -4,6 +4,7 @@ import { VertexStream, PlanetStream, LINE_CAPACITY } from './vertices.js';
 import { planetVertex, planetFragment } from './planet-shaders.js';
 import {
   fullscreenVertex,
+  nebulaFragment,
   skyFragment,
   backdropFragment,
   lineVertex,
@@ -162,7 +163,9 @@ export class Renderer {
     this.lines = this.program(lineVertex, lineFragment);
     this.background = this.program(fullscreenVertex, backdropFragment);
     this.skyPainter = this.program(fullscreenVertex, skyFragment);
+    this.nebulaPainter = this.program(fullscreenVertex, nebulaFragment);
     this.skyTexture = gl.createTexture();
+    this.nebulaTexture = gl.createTexture();
     this.skyFrame = gl.createFramebuffer();
     this.skyKey = null;
     this.pointBuffer = gl.createBuffer();
@@ -486,6 +489,11 @@ export class Renderer {
           FORECAST_COLORS.danger,
         );
   }
+  // Rings spreading from one place, as when an impact is on its way.
+  pulse(position, { color, reach, scaled = false, seconds = 2.4, rings = 3 }) {
+    const time = performance.now() / 1000;
+    this.pulses.push({ position: { ...position }, color, reach, scaled, seconds, rings, time });
+  }
   // Repaint the sky only when its size or the experiment changes.
   paintSky(width, height) {
     const gl = this.gl,
@@ -495,27 +503,32 @@ export class Renderer {
     gl.bindTexture(gl.TEXTURE_2D, this.skyTexture);
     if (key === this.skyKey) return;
     this.skyKey = key;
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
-    for (const [name, value] of [
-      [gl.TEXTURE_MIN_FILTER, gl.LINEAR],
-      [gl.TEXTURE_MAG_FILTER, gl.LINEAR],
-      [gl.TEXTURE_WRAP_S, gl.MIRRORED_REPEAT],
-      [gl.TEXTURE_WRAP_T, gl.MIRRORED_REPEAT],
-    ])
-      gl.texParameteri(gl.TEXTURE_2D, name, value);
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.skyFrame);
-    gl.framebufferTexture2D(
-      gl.FRAMEBUFFER,
-      gl.COLOR_ATTACHMENT0,
-      gl.TEXTURE_2D,
-      this.skyTexture,
-      0,
-    );
-    gl.viewport(0, 0, width, height);
-    gl.useProgram(this.skyPainter);
-    gl.uniform2f(this.location(this.skyPainter, 'u_resolution'), width, height);
-    gl.uniform4fv(this.location(this.skyPainter, 'u_seed'), skySeed(seed));
     gl.bindVertexArray(this.emptyVAO);
+    const paint = (program, texture, w, h) => {
+      gl.bindTexture(gl.TEXTURE_2D, texture);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+      for (const [name, value] of [
+        [gl.TEXTURE_MIN_FILTER, gl.LINEAR],
+        [gl.TEXTURE_MAG_FILTER, gl.LINEAR],
+        [gl.TEXTURE_WRAP_S, gl.MIRRORED_REPEAT],
+        [gl.TEXTURE_WRAP_T, gl.MIRRORED_REPEAT],
+      ])
+        gl.texParameteri(gl.TEXTURE_2D, name, value);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0);
+      gl.viewport(0, 0, w, h);
+      gl.useProgram(program);
+      gl.uniform2f(this.location(program, 'u_resolution'), w, h);
+      gl.uniform4fv(this.location(program, 'u_seed'), skySeed(seed));
+    };
+    // The clouds cost by far the most, and a phone changes the canvas size every time a
+    // panel opens, so they are painted at a third of the resolution.
+    gl.activeTexture(gl.TEXTURE1);
+    paint(this.nebulaPainter, this.nebulaTexture, Math.ceil(width / 3), Math.ceil(height / 3));
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.activeTexture(gl.TEXTURE0);
+    paint(this.skyPainter, this.skyTexture, width, height);
+    gl.uniform1i(this.location(this.skyPainter, 'u_nebula'), 1);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   }

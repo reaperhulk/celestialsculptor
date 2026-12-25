@@ -30,3 +30,9 @@ test('small browser frame jitter does not halve high-quality playback cadence', 
     if (highRefresh.due((i * 1000) / 120 + (i % 2 ? 0.1 : -0.1), { playing: true })) rendered++;
   assert.equal(rendered, 600);
 });
+test('a still scene rests between expensive frames, but motion never waits', () => {
+  assert.equal(frames({ cost: 3 }), 30);
+  assert.equal(frames({ cost: 40 }), 7);
+  assert.equal(frames({ cost: 4000 }), 4);
+  assert.equal(frames({ cost: 40, playing: true }), 60);
+});

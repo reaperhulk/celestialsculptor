@@ -4,13 +4,18 @@ export class FrameClock {
     this.next = -Infinity;
     this.fps = 0;
   }
-  due(now, { playing = false, batterySaver = false, reduceMotion = false, hidden = false } = {}) {
+  // `cost` is what the last frame took. A still scene never spends more than a quarter of
+  // the page's time on twinkling stars, however slow the device or large the swarm.
+  due(
+    now,
+    { playing = false, batterySaver = false, reduceMotion = false, hidden = false, cost = 0 } = {},
+  ) {
     if (hidden) {
       this.next = -Infinity;
       return false;
     }
     const fps = playing ? (batterySaver ? 30 : 60) : reduceMotion ? 15 : 30,
-      interval = 1000 / fps;
+      interval = playing ? 1000 / fps : Math.max(1000 / fps, Math.min(250, cost * 4));
     if (fps !== this.fps) {
       this.fps = fps;
       this.next = now;

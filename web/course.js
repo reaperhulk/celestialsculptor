@@ -27,7 +27,7 @@ export function alarmText(forecast, elapsed) {
   return `${forecast.other == null ? 'An intruder' : label(forecast.other)} strikes ${label(1)} in ${time(Math.max(0, forecast.years - elapsed))}.`;
 }
 export function installCourse(app) {
-  const { $, send } = app,
+  const { $, send, sound } = app,
     ask = async (question) => {
       const tick = app.state.tick,
         { forecast } = await send(
@@ -39,7 +39,9 @@ export function installCourse(app) {
   let burn = null,
     seen = null,
     alarm = null,
-    greeted = null;
+    greeted = null,
+    // The intruder last warned about, so each one is announced once.
+    warned = null;
   const elapsed = (forecast) => (app.state.tick - forecast.tick) / 512,
     show = () => {
       const danger = seen && ['contact', 'star'].includes(seen.fate);
@@ -58,6 +60,15 @@ export function installCourse(app) {
       const { state } = app,
         text = message(state);
       if (text) for (const id of ['goal-state', 'scene-coach']) $(id).textContent = text;
+      const threat = alarm?.fate === 'contact' ? alarm.other : null,
+        garden = state.bodies.find((b) => b.id === 1);
+      if (alarm && threat !== warned) {
+        if (threat !== null) sound.event('alarm');
+        else if (warned !== null && garden?.mergers === 0) sound.event('clear');
+        if (threat !== null && garden)
+          app.renderer?.pulse(garden.pos, { color: [1, 0.36, 0.24], reach: 0.22, scaled: true });
+        warned = threat;
+      }
       // A rescue opens on the first intruder, so its controls are already in hand.
       if (alarm?.other && greeted !== state.generation && !state.tick) {
         greeted = state.generation;
@@ -72,6 +83,7 @@ export function installCourse(app) {
       calm = able && !(state.playing && state.speed > 4),
       epoch = `${state?.generation}:${state?.observation_stamp?.[1]}:${state?.playing ? Math.floor(state.tick / 128) : state?.tick}`;
     course.update(calm && body && body.id !== 0 ? burn || { body: body.id } : null, epoch);
+    if (state?.generation !== greeted && !state?.tick) warned = null;
     watch.update(
       able && isRescue(state.config.contract) && state.bodies.some((b) => b.id === 1)
         ? { body: 1 }
