@@ -35,5 +35,15 @@ test('a contract shows what it asks for', () => {
     'giant',
     'ice',
   ]);
+  assert.deepEqual(colors('Around two suns, keep a potential garden for 9 years.'), [
+    'star',
+    'green',
+    'red',
+  ]);
+  assert.deepEqual(colors("Keep a calm world on the giant's own orbit."), [
+    'star',
+    'giant',
+    'amber',
+  ]);
   assert.ok(colors('', true).includes('red'));
 });

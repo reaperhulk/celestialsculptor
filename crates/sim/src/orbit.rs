@@ -35,15 +35,24 @@ impl World {
     }
     /// `orbit` with the companions and the zone already known, for loops.
     pub fn orbit_among(&self, body: &Body, companions: &[&Body], zone: (f64, f64)) -> Orbit {
-        let star = &self.bodies[0];
-        if companions.is_empty() {
-            return Self::orbit_in_zone(body, star, zone);
-        }
-        let reach = body.pos.minus(star.pos).norm();
-        match self.pair_among(companions, reach, body.id) {
+        match self.pair_around(body, companions) {
             Some(pair) => Self::orbit_in_zone(body, &pair, zone),
-            None => Self::orbit_in_zone(body, star, zone),
+            None => Self::orbit_in_zone(body, &self.bodies[0], zone),
         }
+    }
+    /// Which way a body turns: positive when counterclockwise about the star, or
+    /// about the pair it circles.
+    pub(crate) fn turn(&self, body: &Body, companions: &[&Body]) -> f64 {
+        let about = |p: &Body| body.pos.minus(p.pos).cross(body.vel.minus(p.vel));
+        self.pair_around(body, companions)
+            .map_or_else(|| about(&self.bodies[0]), |pair| about(&pair))
+    }
+    fn pair_around(&self, body: &Body, companions: &[&Body]) -> Option<Body> {
+        if companions.is_empty() {
+            return None;
+        }
+        let reach = body.pos.minus(self.bodies[0].pos).norm();
+        self.pair_among(companions, reach, body.id)
     }
     /// Companion stars still in the system.
     pub fn companions(&self) -> Vec<&Body> {

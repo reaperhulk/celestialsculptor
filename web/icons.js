@@ -202,14 +202,19 @@ export function contractIcon({ brief }, rescue = false) {
       [/clockwise/, 15, 2.4, 'amber'],
       [/giant/, 17.5, 4, 'giant'],
       [/ice world/, 21, 2.6, 'ice'],
+      [/around two suns/i, 5.5, 2.6, 'red'],
+      [/beside a second sun/i, 21, 3.6, 'red'],
     ].filter(([pattern]) => pattern.test(brief)),
-    comet = /comet/.test(brief);
+    comet = /comet/.test(brief),
+    giant = asks.findIndex(([pattern]) => pattern.test('giant')),
+    trojan = /own orbit/.test(brief);
   return {
     rings: [...asks.map(([, r]) => circle(r)), ...(comet ? [[17, 24, 14, 5, 0]] : [])],
     worlds: [
       sun(4),
       ...asks.map(([, r, size, color], i) => at(r, 35 + i * 128, size, color)),
       ...(comet ? [[4, 24, 1.8, 'ice']] : []),
+      ...(trojan ? [at(17.5, 95 + giant * 128, 2.2, 'amber')] : []),
     ],
   };
 }

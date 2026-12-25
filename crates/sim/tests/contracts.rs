@@ -67,6 +67,29 @@ fn a_year_of_daily_contracts_is_winnable_with_every_medal() {
 }
 
 #[test]
+fn a_year_of_dailies_with_second_suns_and_trojans_is_winnable() {
+    assert_winnable((1..=12).flat_map(|m| (1..=31).map(move |d| 20_270_000 + m * 100 + d)));
+}
+
+#[test]
+fn later_contracts_bring_second_suns_and_trojans_and_early_ones_never_change() {
+    let briefs = |range: std::ops::Range<u32>| -> String {
+        range.map(|n| plan(n).definition().brief).collect()
+    };
+    let later = briefs(12..200);
+    for words in [
+        "Beside a second sun",
+        "Around two suns",
+        "giant's own orbit",
+        "circling the second sun",
+    ] {
+        assert!(later.contains(words), "{words}");
+    }
+    let early = briefs(1..12) + &briefs(20_261_201..20_261_232);
+    assert!(!early.contains("sun") && !early.contains("own orbit"));
+}
+
+#[test]
 fn contracts_are_fixed_by_their_number_and_start_unfinished() {
     let mut briefs = std::collections::BTreeSet::new();
     for number in 1..=60 {

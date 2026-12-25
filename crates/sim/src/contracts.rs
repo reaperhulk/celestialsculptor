@@ -20,7 +20,12 @@ pub enum Goal {
     Comet,
     /// The garden that was already here, still habitable and never struck.
     Heirloom,
+    /// A calm world a sixth of a turn from the resident giant, on its orbit.
+    Trojan,
+    /// A world bound to the companion star.
+    Court,
 }
+const GOALS: usize = 9;
 impl Goal {
     fn label(self) -> &'static str {
         match self {
@@ -31,6 +36,8 @@ impl Goal {
             Self::Reverse => "Calm clockwise worlds",
             Self::Comet => "Comets (eccentricity over 0.5)",
             Self::Heirloom => "Original garden unharmed",
+            Self::Trojan => "Trojans of World 1 (50–70° apart)",
+            Self::Court => "Worlds around the second sun",
         }
     }
     fn phrase(self, count: usize) -> String {
@@ -44,6 +51,10 @@ impl Goal {
             (Self::Reverse, _) => "a calm world orbiting clockwise".into(),
             (Self::Comet, _) => "a comet on a bound orbit with eccentricity over 0.5".into(),
             (Self::Heirloom, _) => "the original garden unharmed".into(),
+            (Self::Trojan, _) => {
+                "a calm world on the giant's own orbit, 50–70° ahead or behind".into()
+            }
+            (Self::Court, _) => "a world circling the second sun".into(),
         }
     }
 }
@@ -54,6 +65,10 @@ pub enum Resident {
     Garden,
     /// World 1 is a distant giant.
     Giant,
+    /// A companion star far out: everything else lives close in.
+    SecondSun,
+    /// A companion star close in: everything else circles the pair.
+    TwoSuns,
 }
 /// Everything a tick needs to know, with nothing allocated.
 #[derive(Clone, Copy, Debug)]
@@ -119,6 +134,10 @@ fn lanes(star_mass: f64) -> Lanes {
         cold,
     }
 }
+/// Companion stars and Trojans joined later. Earlier numbers keep the contract they
+/// always were, so saved runs still mean the same thing.
+const WIDER_LADDER: u32 = 12;
+const WIDER_DAILY: u32 = 20_270_101;
 pub fn plan(number: u32) -> Plan {
     if rescues::is_rescue(number) {
         return rescues::plan(number);
@@ -135,8 +154,21 @@ pub fn plan(number: u32) -> Plan {
     } else {
         [1., 0.7, 1.4][dice.below(3)]
     };
+    let wider = if daily {
+        number >= WIDER_DAILY
+    } else {
+        number >= WIDER_LADDER
+    };
     let resident = if level < 4 {
         Resident::None
+    } else if wider {
+        [
+            Resident::None,
+            Resident::Garden,
+            Resident::Giant,
+            Resident::SecondSun,
+            Resident::TwoSuns,
+        ][dice.below(5)]
     } else {
         [Resident::None, Resident::Garden, Resident::Giant][dice.below(3)]
     };
@@ -161,15 +193,25 @@ pub fn plan(number: u32) -> Plan {
             Goal::Family,
             Goal::Reverse,
             Goal::Comet,
-        ][dice.below(6)];
+            Goal::Trojan,
+            Goal::Court,
+        ][dice.below(if wider { 8 } else { 6 })];
+        let (far, close) = (
+            resident == Resident::SecondSun,
+            resident == Resident::TwoSuns,
+        );
         let giants = resident == Resident::Giant || has(&goals, Goal::Family);
         let fits = !has(&goals, goal)
             && match goal {
                 // The heirloom already fills the band; a distant giant fills the ice lanes.
                 Goal::Garden => resident != Resident::Garden,
-                Goal::Cold => resident != Resident::Giant,
-                Goal::Comet => level >= 4 && !giants,
-                Goal::Family => !has(&goals, Goal::Comet),
+                Goal::Cold => resident != Resident::Giant && !far,
+                // Two suns fling comets away, and a far one leaves no room for giants.
+                Goal::Comet => level >= 4 && !giants && !far && !close,
+                Goal::Family => !has(&goals, Goal::Comet) && !far,
+                Goal::Hot => !close,
+                Goal::Trojan => resident == Resident::Giant,
+                Goal::Court => far,
                 // Reversal is a twist on a world the contract already needs.
                 Goal::Reverse => {
                     level >= 3
@@ -177,7 +219,7 @@ pub fn plan(number: u32) -> Plan {
                             || has(&goals, Goal::Cold)
                             || has(&goals, Goal::Garden))
                 }
-                _ => true,
+                Goal::Heirloom => false,
             };
         if !fits {
             continue;
@@ -186,7 +228,8 @@ pub fn plan(number: u32) -> Plan {
         // Beside a massive star a giant takes the inner ice lane.
         let crowded = star_mass > 1.2;
         let count = match goal {
-            Goal::Garden if pair => 2,
+            // Two suns stir the band too much to share it.
+            Goal::Garden if pair && !close => 2,
             Goal::Cold if pair && !crowded => 2,
             _ => 1,
         };
@@ -220,7 +263,11 @@ struct Launch {
     speed: f64,
     /// Set for moons: the host's body id, with `radius` as a fraction of its Hill radius.
     host: Option<u32>,
+    /// Where on its orbit, when that matters.
+    angle: Option<f64>,
 }
+/// Where the resident giant starts, in AU and radians.
+const GIANT: (f64, f64) = (5.4, 2.5);
 impl Plan {
     fn wants(&self, goal: Goal) -> usize {
         self.goals
@@ -242,6 +289,7 @@ impl Plan {
                 radius,
                 speed,
                 host,
+                angle: None,
             });
             n += 1;
             next_id += 1;
@@ -287,6 +335,13 @@ impl Plan {
                 add(Kind::Giant, 60., lanes.giant, 1., None)
             };
             add(Kind::Rocky, 0.01, 0.3, 1., Some(host));
+        }
+        if self.wants(Goal::Court) > 0 {
+            add(Kind::Rocky, 0.5, 0.2, 1., Some(1));
+        }
+        if self.wants(Goal::Trojan) > 0 {
+            add(Kind::Rocky, 0.5, GIANT.0, 1., None);
+            out[n - 1].as_mut().expect("just added").angle = Some(GIANT.1 + TAU / 6.);
         }
         out
     }
@@ -354,8 +409,18 @@ impl Plan {
             Resident::None => "",
             Resident::Garden => "World 1 is already a garden: disturb it as little as you can. ",
             Resident::Giant => "World 1, a distant giant, is already here and can host moons. ",
+            Resident::SecondSun => {
+                "World 1 is a red dwarf far out. Its pull stirs anything beyond about 2 AU. "
+            }
+            Resident::TwoSuns => {
+                "World 1 is a red dwarf that hugs the star. Launches are timed for both together. "
+            }
         };
-        let advice = if self.wants(Goal::Comet) > 0 {
+        let advice = if self.wants(Goal::Trojan) > 0 {
+            "Match the giant's 5.4 AU. It starts at 143°, so begin at 83° or 203°."
+        } else if self.wants(Goal::Court) > 0 {
+            "Select the second sun, then open Create a moon."
+        } else if self.wants(Goal::Comet) > 0 {
             "Launch a comet from its far point, well below circular speed."
         } else if self.wants(Goal::Reverse) > 0 {
             "One world can answer two requests. Set its direction under Mass & launch angle."
@@ -367,7 +432,12 @@ impl Plan {
         Definition {
             name,
             brief: format!(
-                "Keep {list}{} for {} years.",
+                "{} {list}{} for {} years.",
+                match self.resident {
+                    Resident::SecondSun => "Beside a second sun, keep",
+                    Resident::TwoSuns => "Around two suns, keep",
+                    _ => "Keep",
+                },
                 if self.goals.iter().flatten().map(|(_, n)| n).sum::<usize>() > 1 {
                     " together"
                 } else {
@@ -396,7 +466,15 @@ impl Plan {
                 1.,
                 1.,
             ),
-            Resident::Giant => world.launch_mass(Kind::Giant, 200. * EARTH, 5.4, 2.5, 1.),
+            Resident::Giant => world.launch_mass(Kind::Giant, 200. * EARTH, GIANT.0, GIANT.1, 1.),
+            Resident::SecondSun => world.launch_mass(Kind::Dwarf, 30_000. * EARTH, 6., 2.5, 1.),
+            Resident::TwoSuns => world.launch_mass(
+                Kind::Dwarf,
+                60_000. * EARTH,
+                0.25 * lanes(self.star_mass).gardens[0],
+                2.5,
+                1.,
+            ),
         }
         if self.threats[0].is_some() {
             self.unleash(world);
@@ -405,13 +483,16 @@ impl Plan {
     pub(crate) fn objectives(&self, world: &World) -> [Option<Objective>; 3] {
         let star = &world.bodies[0];
         let zone = world.zone();
-        let mut counts = [0; 7];
+        let companions = world.companions();
+        let mut counts = [0; GOALS];
         for body in world.bodies.iter().skip(1) {
             if world.moon_orbit(body).is_some() {
+                let sun = companions.iter().any(|c| Some(c.id) == body.parent);
+                counts[Goal::Court as usize] += usize::from(sun && body.kind != Kind::Dust);
                 continue;
             }
-            let orbit = World::orbit_in_zone(body, star, zone);
-            let spin = body.pos.minus(star.pos).cross(body.vel.minus(star.vel));
+            let orbit = world.orbit_among(body, &companions, zone);
+            let spin = world.turn(body, &companions);
             let solid = matches!(body.kind, Kind::Rocky | Kind::Ice);
             let mut tally = |goal: Goal, met: bool| counts[goal as usize] += usize::from(met);
             tally(
@@ -439,6 +520,16 @@ impl Plan {
             tally(
                 Goal::Comet,
                 solid && orbit.bound && orbit.eccentricity > 0.5 && orbit.apoapsis < 7.9,
+            );
+            tally(
+                Goal::Trojan,
+                self.resident == Resident::Giant
+                    && orbit.calm
+                    && solid
+                    && world
+                        .bodies
+                        .iter()
+                        .any(|g| g.id == 1 && beside(g, body, star)),
             );
             tally(
                 Goal::Heirloom,
@@ -475,7 +566,7 @@ impl Plan {
             .flatten()
             .enumerate()
             .map(|(i, l)| {
-                let angle = (0.4 + i as f64 * 2.399_963) % TAU;
+                let angle = l.angle.unwrap_or((0.4 + i as f64 * 2.399_963) % TAU);
                 let mass = l.mass * scale;
                 if let Some(host) = l.host {
                     let (_, host_mass, orbit) = hosts[host as usize - 1];
@@ -500,6 +591,13 @@ impl Plan {
             })
             .collect()
     }
+}
+/// Whether `body` keeps the giant's distance within 5%, 50–70° away from it.
+fn beside(giant: &Body, body: &Body, star: &Body) -> bool {
+    let (a, b) = (giant.pos.minus(star.pos), body.pos.minus(star.pos));
+    let cosine = (a.x * b.x + a.y * b.y) / (a.norm() * b.norm());
+    (0.95..=1.05).contains(&(b.norm() / a.norm()))
+        && (libm::cos(70_f64.to_radians())..=libm::cos(50_f64.to_radians())).contains(&cosine)
 }
 impl Config {
     /// Free exploration: neither a campaign challenge nor a contract.

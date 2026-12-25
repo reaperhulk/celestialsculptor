@@ -2462,3 +2462,14 @@ is hidden where a browser cannot record. A note about a first sighting no longer
 the view controls on narrow desktop windows.
 Validation: a browser test records and saves a clip on desktop and phone. A saved clip was
 checked for 354 frames in twelve seconds and an audible track.
+
+### 204 — Wider contracts
+Review needs: the ladder is endless, but after a dozen rungs it repeated the same six
+requests around one sun.
+Implemented: from contract 12, and in dailies from 2027, a red dwarf may already be there,
+far out or hugging the star. Two new requests ask for a world on the giant's own orbit
+and for a world of the second sun. Earlier numbers keep the contract they always were.
+Which way a world turns is now judged about whatever it circles, so a slow outer world
+around two suns is not misread as the star swings by.
+Validation: Rust tests win the first two hundred contracts and two years of dailies with
+every medal, and check that earlier contracts are unchanged.
