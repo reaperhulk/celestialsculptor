@@ -289,6 +289,11 @@ pub enum Command {
     },
     /// Let the star live out its last days.
     AgeStar,
+    /// Bring life with `years` of history to a world that can keep it.
+    Settle {
+        id: u32,
+        years: u32,
+    },
     SeedDisk {
         radius: f64,
         spread: f64,

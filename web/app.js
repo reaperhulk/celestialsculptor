@@ -491,6 +491,13 @@ function inspect() {
   $('watch-orbit').disabled = !body || body.id === 0;
   const ground = body && !['star', 'dwarf'].includes(body.kind) && !isProbe(body.id);
   $('stand-here').disabled = !ground;
+  // Forests can be brought to a mild world that has none.
+  $('settle').hidden =
+    !isSandbox({ mission, contract }) ||
+    !['rocky', 'ice'].includes(body?.kind) ||
+    lifeYears(state, body.id) >= 18 ||
+    !(state.moon_orbits?.find(([id]) => id === body.id) ||
+      state.orbits.find(([id]) => id === body.id))?.[1].habitable;
   // The way down to a chosen world takes the place of the general hint.
   $('scene-stand').hidden = !ground;
   $('scene-hint').hidden = Boolean(ground) && renderer?.inputMode !== 'place';
@@ -1175,6 +1182,8 @@ $('star-mass').onchange = () => {
     },
   );
 };
+$('settle').onclick = () =>
+  action('command', { command: { type: 'settle', id: selectedBody, years: 18 } });
 $('age-star').onclick = () => action('command', { command: { type: 'age_star' } });
 function showStarAge({ star_age, mission_definition, config }) {
   const open = !mission_definition && config.mission === null && !config.contract;

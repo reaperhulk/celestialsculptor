@@ -9,6 +9,7 @@ const LABELS = {
   spin: 'Axial spin',
   migration: 'Disk torque',
   age_star: 'Star grows old',
+  settle: 'Bring life',
   generate_system: 'Generate system',
   generate: 'Generate system',
 };

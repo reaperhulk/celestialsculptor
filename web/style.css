@@ -1379,6 +1379,9 @@ summary:focus-visible {
   font-size: 13px;
   padding: 8px;
 }
+.inspector-actions #settle {
+  grid-column: 1 / -1;
+}
 .inspector-actions + details {
   margin-top: 12px;
 }

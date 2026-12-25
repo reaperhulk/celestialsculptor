@@ -157,7 +157,8 @@ a giant. Each world passed sends back a postcard. Tests fly every tour.
 In open exploration the star can grow old too: it becomes a red giant, sheds a glowing
 nebula and leaves a white dwarf with a small warm band of its own.
 
-There, select a world to throw a comet, a world or a giant at it, or
+There, bring life to a world in the green band, or select one to throw a comet, a world or a
+giant at it, or
 send in a comet shower or a passing star. The chronicle under the journal tells what happened.
 
 Select any world and choose **Stand on this world** to see its sky from the ground: the

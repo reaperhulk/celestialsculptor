@@ -70,8 +70,12 @@ impl World {
             } => self.apply_launch(kind, radius, angle, speed)?,
             Command::SeedBelt { radius } => self.apply_seed_belt(radius)?,
             Command::AgeStar => self.apply_age_star()?,
+            Command::Settle { id, years } => self.apply_settle(id, years)?,
         }
-        if !matches!(command, Command::Spin { .. } | Command::TrackHistory { .. }) {
+        if !matches!(
+            command,
+            Command::Spin { .. } | Command::TrackHistory { .. } | Command::Settle { .. }
+        ) {
             if !self.watching() && !self.leaving() {
                 self.held_ticks = 0;
             }

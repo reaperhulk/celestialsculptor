@@ -2708,3 +2708,13 @@ Implemented: under each of those cards, a list of the ones already won, newest f
 the medals held. Choosing one starts it.
 Validation: a node test covers the order and the series; both sizes were checked by eye and
 an earlier tour started from the list.
+
+### 228 — Bring life
+Review needs: "The neighborhood" opened on an Earth of bare brown rock, because life always
+began from nothing. A player who wanted to see what happens to a living world had to wait
+for one.
+Implemented: "Bring life here" appears in the sandbox for any rocky or icy world whose whole
+orbit is in the green band, and gives it forests. It is a recorded command, so undo, replays
+and shared links hold it. The neighborhood's Earth now starts with seas and city lights.
+Validation: engine tests refuse cold worlds, stars, inhabited worlds and challenges, and
+replay the rest exactly; a browser test brings forests to a new world and undoes it.

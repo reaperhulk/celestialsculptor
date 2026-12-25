@@ -134,3 +134,39 @@ fn a_rescue_defends_a_world_with_cities() {
     .unwrap();
     assert_eq!(w.life[0].stage(), 3);
 }
+#[test]
+fn life_can_be_carried_to_a_world_that_can_keep_it() {
+    let mut w = World::new(Config {
+        mission: None,
+        ..Config::default()
+    })
+    .unwrap();
+    for radius in [1., 2.4] {
+        w.apply(Command::Launch {
+            kind: Kind::Rocky,
+            radius,
+            angle: 0.,
+            speed: 1.,
+        })
+        .unwrap();
+    }
+    let bring = |id, years| Command::Settle { id, years };
+    assert!(w.apply(bring(2, 18)).is_err(), "too cold");
+    assert!(w.apply(bring(0, 18)).is_err() && w.apply(bring(1, 0)).is_err());
+    w.apply(bring(1, 18)).unwrap();
+    assert_eq!(w.life[0].stage(), 2);
+    assert!(w.apply(bring(1, 18)).is_err(), "already there");
+    w.advance(512 * 23);
+    assert_eq!(w.life[0].stage(), 3, "and goes on from there");
+    assert_eq!(World::from_replay(w.replay()).unwrap(), w);
+    let mut mission = World::new(Config::default()).unwrap();
+    mission
+        .apply(Command::Launch {
+            kind: Kind::Rocky,
+            radius: 1.,
+            angle: 0.,
+            speed: 1.,
+        })
+        .unwrap();
+    assert!(mission.apply(bring(1, 18)).is_err());
+}
