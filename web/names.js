@@ -1,0 +1,62 @@
+// Every world has a name. The experiment's seed and the world's number decide it, so
+// replays, shared systems and reloads agree without storing anything.
+const POOL =
+  `Abren Acanth Adira Aelis Alder Alune Amarel Amoret Andovar Anwen Arda Aruna Asher Aster
+Avela Azmar Balen Bellis Beryl Bexley Birch Brisa Calder Callow Calyx Caraway Cassia Cedra
+Ceres-Lo Cinder Clove Corin Corva Cyra Dahl Damson Delphi Dione-Ka Doran Drift Dunmere Eboli
+Edda Eider Elowen Ember Endor-Vey Esker Estrel Evanth Fable Fallow Fennel Fenwick Fern Firth
+Galen Garnet Gorse Halcyon Harrow Hazel Heron Hollin Hyacin Idris Illyr Imber Indigo Inkeri
+Iona Isolde Ivar Jaro Jessamy Junia Juniper Kael Kestrel Kiri Koru Larch Lark Laurel Leda-Ru
+Lichen Linnet Lorne Lumen Lyric Maren Marlow Meander Merrin Mica Mirel Mistral Moss Myrrh
+Nacre Nerida Nettle Niamh Nimbus Nocturne Norrin Oberyn Ochre Odile Olwen Onyx Opaline Orrin
+Osier Otava Pavo Peregrin Petrel Pomelo Quill Quince Rainer Reed Rhea-Mi Rill Rowan Rune Sable
+Saffron Sedge Selka Senna Sequin Sable-Ty Sorrel Sylvan Talus Tamsin Tarn Teasel Teal Tern
+Thistle Thrush Tindra Torrin Umber Una Valerian Vesper Vireo Wend Willow Wisp Wren Yarrow Ysolde
+Zephyr Zinnia`.split(/\s+/);
+// The seed of our own system, whose worlds already have names.
+export const HOME_SEED = 1957;
+const HOME = ['Mercury', 'Venus', 'Earth', 'Mars', 'Jupiter', 'The Moon'];
+export const NAME_COUNT = POOL.length;
+const roman = (n) =>
+  [
+    [100, 'C'],
+    [90, 'XC'],
+    [50, 'L'],
+    [40, 'XL'],
+    [10, 'X'],
+    [9, 'IX'],
+    [5, 'V'],
+    [4, 'IV'],
+    [1, 'I'],
+  ].reduce((text, [value, digit]) => {
+    while (n >= value) {
+      text += digit;
+      n -= value;
+    }
+    return text;
+  }, '');
+// A step coprime with the pool visits every name once before any repeats.
+export function nameOf(seed, id) {
+  if (seed === HOME_SEED && HOME[id - 1]) return HOME[id - 1];
+  const start = (Math.imul(seed ^ 0x5bd1e995, 0x9e3779b1) >>> 0) % NAME_COUNT,
+    turn = Math.floor((id - 1) / NAME_COUNT);
+  let step = 1 + ((Math.imul(seed + 77, 0x85ebca6b) >>> 0) % (NAME_COUNT - 1));
+  const gcd = (a, b) => (b ? gcd(b, a % b) : a);
+  while (gcd(step, NAME_COUNT) !== 1) step++;
+  const name = POOL[(start + (id - 1) * step) % NAME_COUNT];
+  return turn ? `${name} ${roman(turn + 1)}` : name;
+}
+
+// The names of the system on screen. Until one is set, worlds keep their numbers.
+let seed = null,
+  debris = new Set();
+export function nameSystem(state) {
+  seed = state?.config?.seed ?? null;
+  debris = new Set();
+  for (const body of state?.bodies || []) if (body.kind === 'dust') debris.add(body.id);
+}
+export const label = (id) =>
+  seed === null || !(id > 0) ? `World ${id}` : debris.has(id) ? `Fragment ${id}` : nameOf(seed, id);
+// Engine messages speak of numbered worlds.
+export const named = (text) =>
+  text.replace(/\bWorld (\d+)\b/g, (whole, id) => (seed === null ? whole : label(Number(id))));

@@ -28,7 +28,7 @@ export function installRecipesDialog(app) {
               app.bumpSaveEpoch();
               const replay = JSON.stringify({
                 version: recipe.version || SAVE_VERSION,
-                config: { ...recipe.config, seed: parseSeed($('seed').value) },
+                config: { ...recipe.config, seed: recipe.seed ?? parseSeed($('seed').value) },
                 commands: recipe.commands.map((command) => ({ tick: 0, command })),
                 end_tick: 0,
               });

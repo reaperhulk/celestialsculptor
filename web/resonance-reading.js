@@ -1,3 +1,4 @@
+import { label } from './names.js';
 import { quantity } from './readings.js';
 export function resonanceText(state) {
   const orbits = new Map([...state.orbits, ...state.moon_orbits]),
@@ -15,7 +16,7 @@ export function resonanceText(state) {
     if (r.turns < 2) needs.push('two angle reversals');
     if (r.span <= 0.1) needs.push('a measurable angle swing');
     if (r.span >= Math.PI * 1.7) needs.push('a bounded angle instead of circulation');
-    return `Worlds ${r.inner} & ${r.outer} · ${r.p}:${r.q} · ratio ${quantity(r.ratio)}\n${r.librating ? 'Libration evidence detected' : needs.join('; ') || 'Observing'}\n${quantity(duration)} outer-periods observed · ${r.turns} reversals · ${quantity((r.span * 180) / Math.PI)}° angle range${bodies.get(r.inner)?.parent ? ` · around World ${bodies.get(r.inner).parent}` : ''}`;
+    return `${label(r.inner)} & ${label(r.outer)} · ${r.p}:${r.q} · ratio ${quantity(r.ratio)}\n${r.librating ? 'Libration evidence detected' : needs.join('; ') || 'Observing'}\n${quantity(duration)} outer-periods observed · ${r.turns} reversals · ${quantity((r.span * 180) / Math.PI)}° angle range${bodies.get(r.inner)?.parent ? ` · around ${label(bodies.get(r.inner).parent)}` : ''}`;
   });
   return (
     (rows.length

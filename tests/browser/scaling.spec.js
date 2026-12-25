@@ -27,7 +27,7 @@ test(
     // Selecting a world outside the sampled orbit set must read cleanly now and
     // fill in once the engine reports its orbit.
     await page.locator('#inspect-body').selectOption({ index: 200 });
-    await expect(page.locator('.body-summary')).toContainText('World');
+    await expect(page.locator('.body-summary')).toContainText('Fragment');
     await expect(page.locator('.body-orbit')).toContainText(/orbit|habitable|Escaping/i, {
       timeout: 15000,
     });

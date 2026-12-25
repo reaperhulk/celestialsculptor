@@ -1,3 +1,4 @@
+import { label } from './names.js';
 const AU_KM = 149597870.7;
 export function quantity(value) {
   return Number.isFinite(value)
@@ -22,7 +23,7 @@ export function orbitReading(body, orbit, host = null) {
       ? 'Clockwise'
       : 'Counterclockwise'
     : '';
-  return `World ${body.id} · ${body.kind}${host?.id ? ` · Moon of ${host.id}` : ''}\n${quantity(body.mass / 3.003e-6)} Earth masses · ${distance(orbit.distance)}\n${orbit.habitable ? 'Potentially habitable' : orbit.calm ? 'Calm orbit' : orbit.bound ? 'Eccentric orbit' : 'Escaping'} · e = ${quantity(orbit.eccentricity)}\nClosest: ${distance(orbit.periapsis)}\nFarthest: ${orbit.bound ? distance(orbit.apoapsis) : 'unbounded'}\nPeriod: ${period(orbit.period_years)}${host ? `\n${direction} around ${host.id ? `World ${host.id}` : 'the star'}` : ''}`;
+  return `${label(body.id)} · ${body.kind}${host?.id ? ` · Moon of ${label(host.id)}` : ''}\n${quantity(body.mass / 3.003e-6)} Earth masses · ${distance(orbit.distance)}\n${orbit.habitable ? 'Potentially habitable' : orbit.calm ? 'Calm orbit' : orbit.bound ? 'Eccentric orbit' : 'Escaping'} · e = ${quantity(orbit.eccentricity)}\nClosest: ${distance(orbit.periapsis)}\nFarthest: ${orbit.bound ? distance(orbit.apoapsis) : 'unbounded'}\nPeriod: ${period(orbit.period_years)}${host ? `\n${direction} around ${host.id ? label(host.id) : 'the star'}` : ''}`;
 }
 export function spinReading(body, host) {
   const rate = body.spin / (0.4 * body.mass * body.radius * body.radius);

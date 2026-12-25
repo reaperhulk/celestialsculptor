@@ -1,3 +1,4 @@
+import { label } from './names.js';
 import { strongestPerturber } from './appearance.js';
 import { orbitReading, spinReading, quantity } from './readings.js';
 
@@ -38,7 +39,7 @@ export class Inspector {
       this.summary,
       body.id === 0
         ? `The star · ${quantity(body.mass)} solar masses`
-        : `World ${body.id} · ${body.kind}${body.parent !== null ? ` · Moon of ${body.parent}` : ''}\nMass: ${quantity(body.mass / 3.003e-6)} Earth masses`,
+        : `${label(body.id)} · ${body.kind}${body.parent !== null ? ` · Moon of ${label(body.parent)}` : ''}\nMass: ${quantity(body.mass / 3.003e-6)} Earth masses`,
     );
     setText(
       this.rotation,
@@ -77,7 +78,7 @@ export class Inspector {
       setText(this.orbitStatus, 'Orbit reading pending');
       setText(
         this.orbit,
-        `World ${body.id} · ${body.kind}\n${quantity(body.mass / 3.003e-6)} Earth masses\nOrbit details arrive with the next update.`,
+        `${label(body.id)} · ${body.kind}\n${quantity(body.mass / 3.003e-6)} Earth masses\nOrbit details arrive with the next update.`,
       );
     }
     setText(
@@ -89,7 +90,7 @@ export class Inspector {
       this.pull.hidden = false;
       setText(
         this.pull,
-        `Strongest neighbor: World ${source.body.id} · ${(source.ratio * 100).toFixed(source.ratio < 0.01 ? 2 : 1)}% of the star's pull. The blue outline is this world's current orbit; neighbors can bend it.`,
+        `Strongest neighbor: ${label(source.body.id)} · ${(source.ratio * 100).toFixed(source.ratio < 0.01 ? 2 : 1)}% of the star's pull. The blue outline is this world's current orbit; neighbors can bend it.`,
       );
     }
   }

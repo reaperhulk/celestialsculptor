@@ -1,4 +1,5 @@
-export const LINE_CAPACITY = 64 * 192 * 12 + 2400 * 12;
+// Trails of 64 worlds, guides and rings, a dozen impacts, and two dozen comet tails.
+export const LINE_CAPACITY = 64 * 192 * 12 + 2400 * 12 + 12 * 90 * 12 + 24 * 77 * 12;
 export class VertexStream {
   constructor(capacity) {
     this.data = new Float32Array(capacity);

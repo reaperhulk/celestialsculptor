@@ -1,3 +1,4 @@
+import { named } from './names.js';
 import { series, chartGeometry, drawChart } from './observatory.js';
 import { quantity } from './readings.js';
 export const HINTS = {
@@ -112,7 +113,7 @@ export class ChallengeGuide {
     this.$('study-example').hidden = ![4, 6, 8].includes(mission);
     this.hint();
     const assessment = state.assessment;
-    this.$('challenge-evidence').textContent = assessment?.evidence.join('\n') || '';
+    this.$('challenge-evidence').textContent = named(assessment?.evidence.join('\n') || '');
     const signature = JSON.stringify(assessment?.mastery);
     if (signature !== this.signature) {
       this.signature = signature;
@@ -128,7 +129,7 @@ export class ChallengeGuide {
     const hints = HINTS[this.mission];
     if (!hints) return;
     const index = Math.min(this.step, hints.length - 1);
-    this.$('mission-hint').textContent = hints[index];
+    this.$('mission-hint').textContent = named(hints[index]);
     this.$('next-hint').textContent =
       `Hint ${index + 1} / ${hints.length} · ${index === hints.length - 1 ? 'All hints shown' : 'more guidance'}`;
     this.$('next-hint').disabled = index === hints.length - 1;

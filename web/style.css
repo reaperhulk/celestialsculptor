@@ -2223,7 +2223,7 @@ body.cinema .observatory {
   z-index: 8;
   padding: 0;
 }
-body.cinema .observatory > :not(#universe, .cinema-bar, .phenomenon, #loading) {
+body.cinema .observatory > :not(#universe, .cinema-bar, .phenomenon, .world-label, #loading) {
   display: none;
 }
 .cinema-bar {
@@ -2252,4 +2252,70 @@ body.cinema .observatory > :not(#universe, .cinema-bar, .phenomenon, #loading) {
 body.cinema .phenomenon {
   top: 22px;
   bottom: auto;
+}
+
+.world-label {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  width: max-content;
+  padding: 2px 9px 3px;
+  text-align: center;
+  text-shadow: 0 1px 4px #000;
+  background: #08111d70;
+  border-radius: 7px;
+  pointer-events: none;
+}
+.world-label[hidden] {
+  display: none;
+}
+.world-label strong,
+.world-label small {
+  display: block;
+  line-height: 1.35;
+}
+.world-label strong {
+  color: #f3e6cb;
+  font-size: 13px;
+  font-weight: 500;
+}
+.world-label small {
+  color: #a9bace;
+  font-size: 12px;
+}
+#universe.over-world {
+  cursor: pointer;
+}
+body.cinema .world-label {
+  background: none;
+}
+
+.scene-brief small {
+  display: block;
+  overflow: hidden;
+  color: #b7c6d6;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (max-width: 760px) {
+  .scene-heading {
+    right: 12px;
+  }
+}
+
+@keyframes beckon {
+  50% {
+    border-color: var(--amber);
+    box-shadow: 0 0 0 5px #edc88726;
+  }
+}
+#sound.untried {
+  animation: beckon 2.6s ease-in-out 6;
+}
+@media (prefers-reduced-motion: reduce) {
+  #sound.untried {
+    animation: none;
+  }
 }

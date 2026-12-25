@@ -1,4 +1,5 @@
 import { project, unproject } from './geometry.js';
+import { COMET_LIMIT, cometActivity, cometTail, impactSparks } from './effects.js';
 import { VertexStream, PlanetStream, LINE_CAPACITY } from './vertices.js';
 import { planetVertex, planetFragment } from './planet-shaders.js';
 import {
@@ -79,6 +80,8 @@ export class Renderer {
     this.follow = null;
     // Cinema view: a director moves the camera and guides stay out of the picture.
     this.director = null;
+    // Once the player moves the camera, it stops widening to keep worlds in view.
+    this.steered = false;
     this.clean = false;
     this.inputMode = 'navigate';
     this.launchAvailable = true;
@@ -277,6 +280,7 @@ export class Renderer {
       this.flareTime = -Infinity;
       this.lastEvent = state.events.at(-1)?.id || 0;
       this.follow = null;
+      this.steered = false;
       this.center = { x: state.bodies[0].pos.x, y: state.bodies[0].pos.y };
     } else
       for (const event of state.events) {
@@ -310,6 +314,17 @@ export class Renderer {
       : [];
     this.perturber = strongestPerturber(selected, state.bodies, 0.0001);
     this.familyPaths = null;
+    this.keepInView();
+  }
+  // Widen the untouched view when a bound world is about to leave it.
+  keepInView() {
+    if (this.steered || this.director || this.cameraTween || this.follow !== null) return;
+    if (this.inputMode === 'place') return;
+    const bound = this.state.bodies.filter(
+        (b) => b.id === 0 || (b.kind !== 'dust' && this.orbitById.get(b.id)?.bound),
+      ),
+      needed = this.wholeZoom(bound);
+    if (needed > this.zoom * 1.02) this.cameraTo(this.state.bodies[0].pos, needed * 1.12, 1400);
   }
   toWorld(x, y) {
     const r = this.canvas.getBoundingClientRect();
@@ -323,17 +338,19 @@ export class Renderer {
   fit() {
     if (!this.state) return;
     this.follow = null;
+    this.steered = false;
     this.cameraTo(this.state.bodies[0].pos, this.wholeZoom());
   }
-  wholeZoom() {
+  wholeZoom(bodies = this.state.bodies) {
     const center = this.state.bodies[0].pos,
       r = this.canvas.getBoundingClientRect();
-    return fitZoom(this.state.bodies, r.width, r.height, this.tilt, center);
+    return fitZoom(bodies, r.width, r.height, this.tilt, center);
   }
-  cameraTo(center, zoom) {
+  cameraTo(center, zoom, duration = 350) {
     this.panVelocity = null;
-    this.cameraActiveUntil = performance.now() + 400;
+    this.cameraActiveUntil = performance.now() + duration + 50;
     this.cameraTween = {
+      duration,
       start: performance.now(),
       from: { ...this.center },
       center: { ...center },
@@ -350,7 +367,7 @@ export class Renderer {
       this.cameraTween = this.panVelocity = null;
       this.cameraActiveUntil = now + 500;
     } else if (this.cameraTween) {
-      const t = Math.min(1, (now - this.cameraTween.start) / 350),
+      const t = Math.min(1, (now - this.cameraTween.start) / this.cameraTween.duration),
         ease = 1 - (1 - t) ** 3,
         a = this.cameraTween;
       const target = this.displayPositions.get(this.follow) || a.center;
@@ -722,44 +739,43 @@ export class Renderer {
     this.impacts = this.impacts.filter((impact) => time - impact.time < 3);
     if (!this.reduceMotion)
       for (const impact of this.impacts) {
-        const color =
-          impact.outcome === 'graze'
-            ? [0.5, 0.85, 1]
-            : impact.outcome === 'disruption'
-              ? [1, 0.35, 0.25]
-              : [1, 0.55, 0.18];
         const age = time - impact.time,
-          alpha = Math.max(0, 1 - age / 3),
+          alpha = Math.max(0, 1 - age / 1.6),
+          // One thin shock ring under the sparks.
           radius =
-            0.025 +
-            Math.log1p(Math.max(0, age) * 2) *
-              (impact.outcome === 'graze' ? 0.09 : impact.outcome === 'disruption' ? 0.26 : 0.18);
-        for (let i = 0; i < 32; i++) {
-          const a = (i * Math.PI) / 16,
-            b = ((i + 1) * Math.PI) / 16;
+            0.02 +
+            Math.log1p(Math.max(0, age) * 3) *
+              (impact.outcome === 'graze' ? 0.07 : impact.outcome === 'disruption' ? 0.24 : 0.15),
+          color = impact.outcome === 'graze' ? [0.5, 0.85, 1] : [1, 0.55, 0.25];
+        impactSparks(lines, impact, age, this.tilt);
+        const sides = alpha > 0 ? 40 : 0;
+        for (let i = 0; i < sides; i++) {
+          const a = (i * Math.PI) / 20,
+            b = ((i + 1) * Math.PI) / 20;
           lines.line(
             impact.position.x + Math.cos(a) * radius,
             impact.position.y + Math.sin(a) * radius,
             impact.position.x + Math.cos(b) * radius,
             impact.position.y + Math.sin(b) * radius,
             color,
-            alpha * alpha * 0.87,
+            alpha * alpha * 0.5,
           );
-          if (i % 2 === 0) {
-            const tail = 0.72 + 0.24 * (1 - alpha),
-              d = radius * (1.25 + (i % 5) * 0.1),
-              theta = a + 0.19 * Math.sin(i * 17 + impact.position.x * 53);
-            lines.line(
-              impact.position.x + Math.cos(theta) * d * tail,
-              impact.position.y + Math.sin(theta) * d * tail,
-              impact.position.x + Math.cos(theta) * d,
-              impact.position.y + Math.sin(theta) * d,
-              age < 0.23 ? [1, 0.94, 0.78] : color,
-              alpha * 0.8,
-            );
-          }
         }
       }
+    let comets = 0;
+    for (const body of this.state.bodies) {
+      if (body.kind !== 'ice') continue;
+      const position = this.displayPositions.get(body.id),
+        activity = cometActivity(
+          body,
+          this.orbitById.get(body.id),
+          Math.hypot(position.x - starPosition.x, position.y - starPosition.y),
+          star.mass ** 3.5,
+        );
+      if (activity < 0.01) continue;
+      cometTail(lines, position, body.vel, starPosition, activity, body.id, animationTime);
+      if (++comets === COMET_LIMIT) break;
+    }
     this.pulses = this.pulses.filter((pulse) => time - pulse.time < pulse.seconds);
     if (!this.reduceMotion)
       for (const { color, reach, seconds, scaled, rings = 1, position, time: began } of this.pulses)

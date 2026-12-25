@@ -37,3 +37,9 @@ test('volume preferences reject malformed gains without enabling audio', () => {
     0,
   );
 });
+test('sound is undecided until chosen, and only a real choice is believed', () => {
+  const read = (sound) =>
+    readViewSettings({ getItem: () => JSON.stringify({ version: 1, sound }) }).sound;
+  assert.equal(readViewSettings(null).sound, null);
+  assert.deepEqual([true, false, 'yes', 1].map(read), [true, false, null, null]);
+});

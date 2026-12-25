@@ -9,6 +9,8 @@ const defaults = {
   volume: 0.7,
   musicVolume: 0.6,
   chimes: true,
+  // null until the player first decides; browsers still wait for a gesture.
+  sound: null,
 };
 export function readViewSettings(storage, reducedMotion = false) {
   const settings = { ...defaults, reduceMotion: reducedMotion, reduceMotionPinned: false };
@@ -24,6 +26,7 @@ export function readViewSettings(storage, reducedMotion = false) {
       'reduceMotion',
       'showFps',
       'chimes',
+      'sound',
     ])
       if (typeof value[key] === 'boolean') settings[key] = value[key];
     // A stored choice outranks the system setting until the player changes it.

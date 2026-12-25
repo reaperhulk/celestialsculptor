@@ -1,3 +1,21 @@
+import { label } from './names.js';
+// Why the least settled world does not count as calm yet, and what to change.
+export function calmAdvice(state) {
+  const planets = new Set(
+    state.bodies.filter((b) => b.id && b.kind !== 'dust' && b.parent == null).map((b) => b.id),
+  );
+  const [id, orbit] =
+    state.orbits
+      .filter(([id, orbit]) => planets.has(id) && !orbit.calm)
+      .sort((a, b) => b[1].eccentricity - a[1].eccentricity)[0] || [];
+  if (!orbit) return null;
+  const name = label(id);
+  if (!orbit.bound) return `${name} is leaving. Undo, then launch it slower.`;
+  if (orbit.eccentricity >= 0.25)
+    return `${name}'s path is too stretched. Undo, then try 100% speed.`;
+  if (orbit.periapsis <= 0.18) return `${name} skims the star. Undo, then start farther out.`;
+  return `${name} strays past 7 AU. Undo, then start closer in.`;
+}
 export function goalMessage(status, mission, bodyCount, state = null) {
   if (status.exhausted)
     return 'Experiment limit reached. Export it to keep it, or start a fresh system.';
@@ -25,7 +43,7 @@ export function goalMessage(status, mission, bodyCount, state = null) {
       const angle = (b) => Math.atan2(b.pos.y - star.pos.y, b.pos.x - star.pos.x);
       const distance = (b) => Math.hypot(b.pos.x - star.pos.x, b.pos.y - star.pos.y);
       const gap = (Math.acos(Math.cos(angle(giant) - angle(world))) * 180) / Math.PI;
-      return `World ${world.id} · ${gap.toFixed(1)}° apart · ${(100 * Math.abs(distance(world) / distance(giant) - 1)).toFixed(1)}% distance difference`;
+      return `${label(world.id)} · ${gap.toFixed(1)}° apart · ${(100 * Math.abs(distance(world) / distance(giant) - 1)).toFixed(1)}% distance difference`;
     }
     if (mission === 13 && !status.condition)
       return status.moons
@@ -59,10 +77,14 @@ export function goalMessage(status, mission, bodyCount, state = null) {
     if (entry) {
       const [id, orbit] = entry;
       if (orbit.apoapsis > status.zone_outer)
-        return `World ${id} leaves the band at its farthest point (${orbit.apoapsis.toFixed(2)} AU). Reduce orbital eccentricity or move the orbit inward.`;
+        return `${label(id)} leaves the band at its farthest point (${orbit.apoapsis.toFixed(2)} AU). Reduce orbital eccentricity or move the orbit inward.`;
       if (orbit.periapsis < status.zone_inner)
-        return `World ${id} comes too close (${orbit.periapsis.toFixed(2)} AU). Raise its closest approach while keeping the far side in the band.`;
+        return `${label(id)} comes too close (${orbit.periapsis.toFixed(2)} AU). Raise its closest approach while keeping the far side in the band.`;
     }
+  }
+  if (state && status.years > 0 && status.calm === 0) {
+    const advice = calmAdvice(state);
+    if (advice) return advice;
   }
   return bodyCount === 1 || status.actions_remaining === 2048
     ? 'Place your first world to begin.'

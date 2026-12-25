@@ -7,7 +7,15 @@ export const MEDALS = {
 export const MEDAL_TOTAL = 48;
 export const medalName = (code) => MEDALS[code.split(':').at(-1)]?.name || code;
 
-export function installVictory(app, { next, retry }) {
+// One line to paste beside a link: what was won, how, and how fast.
+export function resultText(name, assessment, status) {
+  const medals = (assessment?.mastery || [])
+    .filter((medal) => medal.earned)
+    .map((medal) => MEDALS[medal.code]?.symbol || '')
+    .join('');
+  return `Celestial Sculptor · ${name}${medals ? ` · ${medals}` : ''} · ${status.years.toFixed(1)} years. Can you do better?`;
+}
+export function installVictory(app, { next, retry, share }) {
   const { $ } = app;
   const hide = () => {
     $('victory').hidden = true;
@@ -20,6 +28,7 @@ export function installVictory(app, { next, retry }) {
     hide();
     retry();
   };
+  $('victory-share').onclick = share;
   $('victory-close').onclick = hide;
   return {
     hide,

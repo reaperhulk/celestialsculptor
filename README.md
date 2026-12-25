@@ -135,6 +135,7 @@ their own star, budget and medals, plus one for each calendar day that is the
 same for everyone. Every contract is planned around a known stable layout, so
 each has at least one solution. Completed contracts travel with profile exports.
 
+Share link copies an address that holds the whole experiment; nothing is uploaded.
 Cinema fills the window with your system, tours it, and saves pictures.
 
 The field guide collects 24 things gravity does, from a first merger to Trojan

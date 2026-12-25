@@ -1,3 +1,4 @@
+import { label, named } from './names.js';
 import { quantity } from './readings.js';
 const NS = 'http://www.w3.org/2000/svg';
 export function series(history, id, metric, pair = '') {
@@ -40,10 +41,11 @@ export function chartGeometry(samples, metric, domain = null) {
   if (last === first) return null;
   let min = domain?.min ?? Math.min(...values.map((p) => p.value)),
     max = domain?.max ?? Math.max(...values.map((p) => p.value));
-  if (max - min < 1e-8) {
-    const padding = Math.max(0.01, Math.abs(max) * 0.01);
-    min -= padding;
-    max += padding;
+  // Tiny jitter fills the chart unless the scale has a floor: 2% of the reading.
+  const slack = Math.max(0.01, Math.abs(max) * 0.02) - (max - min);
+  if (slack > 0 && (!domain || max - min < 1e-8)) {
+    min -= slack / 2;
+    max += slack / 2;
   }
   const paths = [];
   let current = [],
@@ -199,15 +201,15 @@ export class Observatory {
       this.pickerCapped = listed.length < ids.length;
       const pairs = history.pairs;
       this.optionKeys ??= {};
-      for (const [id, values, label] of [
-        ['history-body', listed, (v) => `World ${v}`],
-        ['history-pair', pairs, (v) => `Worlds ${v.replace(':', ' & ')}`],
+      for (const [id, values, text] of [
+        ['history-body', listed, (v) => label(v)],
+        ['history-pair', pairs, (v) => v.split(':').map(label).join(' & ')],
       ]) {
         const element = this.$(id),
           value = element.value,
-          key = values.join(',');
+          key = values.map(text).join(',');
         if (this.optionKeys[id] !== key) {
-          element.replaceChildren(...values.map((v) => new Option(label(v), String(v))));
+          element.replaceChildren(...values.map((v) => new Option(text(v), String(v))));
           this.optionKeys[id] = key;
           if (values.map(String).includes(value)) element.value = value;
         }
@@ -217,7 +219,9 @@ export class Observatory {
         this.previousBody = selected;
       }
       this.previousBody = selected;
-      this.stamp = stamp;
+      // The picker may have settled on a world this reply holds no detail for, as on
+      // the first look at a paused system. Ask again instead of leaving it blank.
+      this.stamp = Number(this.$('history-body').value) === body ? stamp : null;
       this.draw();
       this.events();
     } catch (error) {
@@ -289,7 +293,7 @@ export class Observatory {
     for (const event of events) {
       const li = document.createElement('li'),
         text = document.createElement('p');
-      text.textContent = `${quantity(event.tick / 512)} yr · ${event.text}`;
+      text.textContent = `${quantity(event.tick / 512)} yr · ${named(event.text)}`;
       li.append(text);
       if (event.flyby) {
         const detail = document.createElement('p');
@@ -297,7 +301,7 @@ export class Observatory {
         detail.textContent = event.flyby.before
           .map(
             (before, i) =>
-              `World ${event.flyby.bodies[i]}: a ${quantity(before[0])} → ${quantity(event.flyby.after[i][0])} AU; e ${quantity(before[1])} → ${quantity(event.flyby.after[i][1])}`,
+              `${label(event.flyby.bodies[i])}: a ${quantity(before[0])} → ${quantity(event.flyby.after[i][0])} AU; e ${quantity(before[1])} → ${quantity(event.flyby.after[i][1])}`,
           )
           .join(' · ');
         li.append(detail);

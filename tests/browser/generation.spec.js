@@ -14,7 +14,7 @@ test('seeded generator creates a paused moon family with real satellite orbits',
   await expect(page.locator('#play')).toHaveText('▶ Run');
   await expect(page.locator('#seed')).toHaveValue('719');
   await page.locator('#inspect-body').selectOption('2');
-  await expect(page.locator('#inspector')).toContainText('Moon of 1');
+  await expect(page.locator('#inspector')).toContainText('Moon of ');
   await page.locator('#follow-body').click();
   await expect(page.locator('#fit-view')).toBeInViewport();
 });

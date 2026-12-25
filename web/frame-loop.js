@@ -44,6 +44,7 @@ export function installFrameLoop(app, device) {
       return;
     const start = performance.now(),
       drawn = renderer?.draw(time / 1000);
+    if (drawn) app.worldLabel?.update();
     if (drawn && $('scene-context').textContent !== renderer.sceneLabel)
       $('scene-context').textContent = renderer.sceneLabel;
     device.frame(time, performance.now() - start, drawn);

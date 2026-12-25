@@ -32,6 +32,7 @@ import {
   archiveExperiment,
   parseArchive,
 } from './storage.js';
+import { shareLink, sharedReplay } from './share.js';
 import { Soundscape, starKey } from './audio.js';
 import { shouldPresent } from './presentation.js';
 import { parseSeed, parseLaunchFields, placementIssue } from './conditions.js';
@@ -42,7 +43,8 @@ import { CoalescedTask } from './coalesce.js';
 import { Forecaster, forecastText, forecastTone, launchCommandFor } from './forecast.js';
 import { installCinema } from './cinema.js';
 import { installFieldGuide } from './guide-dialog.js';
-import { installVictory } from './victory.js';
+import { installWorldLabel } from './world-label.js';
+import { installVictory, resultText } from './victory.js';
 import {
   CONTRACT_UNLOCK,
   awardContract,
@@ -53,6 +55,7 @@ import {
   isSandbox,
   mergeContracts,
 } from './contracts.js';
+import { label, named, nameSystem } from './names.js';
 import { goalMessage } from './guidance.js';
 import { diagnosticReport } from './report.js';
 import { diskCommand, diskIssue } from './disk.js';
@@ -299,7 +302,7 @@ function setMissionUI() {
       ? 'Seed a debris disk'
       : 'Make a world';
   $('scene-brief').hidden = !m;
-  if (m) $('scene-brief').textContent = `${m.name} · ${m.brief}`;
+  if (m) $('scene-goal').textContent = `${m.name} · ${m.brief}`;
   $('campaign').setAttribute('aria-pressed', String(Boolean(m)));
   $('sandbox').setAttribute('aria-pressed', String(!m));
   $('campaign').classList.toggle('active', Boolean(m));
@@ -313,7 +316,7 @@ function setMissionUI() {
   $('mission-brief').textContent =
     m?.brief || 'No goal, no hurry. Follow an idea and see what gravity makes of it.';
   $('mission-hint').textContent =
-    m?.hint ||
+    (m && named(m.hint)) ||
     'Try a crowded belt, a giant on an eccentric orbit, or a system around a smaller star. Save checkpoints in the notebook and compare runs under Observe.';
   $('reward').textContent = m?.unlock || 'Every tool is available';
   // The engine owns launch limits; the controls only mirror them.
@@ -392,14 +395,14 @@ function inspect() {
   const listed = (state?.bodies || []).slice(0, 256),
     chosen = state?.bodies.find((b) => b.id === selectedBody);
   if (chosen && !listed.some((b) => b.id === chosen.id)) listed.push(chosen);
-  const ids = listed.map((b) => b.id).join(',');
+  const ids = `${state?.config.seed}:${listed.map((b) => b.id + b.kind[0]).join(',')}`;
   if (ids !== inspectorIds) {
     inspectorIds = ids;
     $('inspect-body').replaceChildren();
     for (const b of listed) {
       const option = document.createElement('option');
       option.value = String(b.id);
-      option.textContent = b.id === 0 ? 'The star' : `World ${b.id} · ${b.kind}`;
+      option.textContent = b.id === 0 ? 'The star' : `${label(b.id)} · ${b.kind}`;
       $('inspect-body').append(option);
     }
   }
@@ -431,7 +434,7 @@ function inspect() {
   $('nudge-controls').hidden = !body || body.id === 0 || !state?.burns_available;
   if (body && body.id !== 0)
     $('nudge-controls').querySelector('p').textContent =
-      `Adjust orbit around ${state.moon_orbits?.some(([id]) => id === body.id) ? `World ${body.parent}` : 'the star'} · 1 matter per burn. Boost follows the orbital direction; strength is a fraction of circular speed around this host.`;
+      `Adjust orbit around ${state.moon_orbits?.some(([id]) => id === body.id) ? label(body.parent) : 'the star'} · 1 matter per burn. Boost follows the orbital direction; strength is a fraction of circular speed around this host.`;
   bodyInspector.update(state, body);
   if (body) $('inspect-body').value = String(body.id);
 }
@@ -452,7 +455,7 @@ function updateMoonRegion(body = state?.bodies.find((b) => b.id === selectedBody
     distance > region.max ||
     mass > state.status.remaining;
   $('moon-guidance').textContent = region.available
-    ? `World ${body.id}. For this mass, start between ${region.min.toFixed(4)} and ${region.max.toFixed(4)} AU. Space moons apart; all bodies can perturb them.`
+    ? `${label(body.id)}. For this mass, start between ${region.min.toFixed(4)} and ${region.max.toFixed(4)} AU. Space moons apart; all bodies can perturb them.`
     : 'This mass or host orbit has no supported starting region. Try a lighter moon or a calmer, more distant host.';
 }
 $('moon-mass').oninput = () => updateMoonRegion();
@@ -495,6 +498,8 @@ function renderState(next, forcePresent = false) {
     next.tick < state.tick
   )
     frameLoop.frameMeter.reset(performance.now(), next.tick);
+  if (next.generation !== state?.generation || next.bodies.length !== state.bodies.length)
+    nameSystem(next);
   const present = forcePresent || shouldPresent(state, next, lastUI, performance.now());
   if (state && next.speed !== state.speed) devicePanel.stop('playback speed changed');
   if (next.generation !== state?.generation) {
@@ -578,7 +583,9 @@ function renderState(next, forcePresent = false) {
             .map((code) => code.split(':')[1]);
     profile =
       contract !== null
-        ? awardContract(profile, contract, earned)
+        ? canContract(profile, contract)
+          ? awardContract(profile, contract, earned)
+          : profile
         : award(profile, mission, earned);
     if (!writeProfile(storage, profile))
       toast(
@@ -645,7 +652,10 @@ function renderState(next, forcePresent = false) {
     : 'Free play';
   $('goal-state').textContent = goalMessage(s, mission, next.bodies.length, next);
   if ([4, 6, 8].includes(mission) && !s.exhausted && next.assessment)
-    $('goal-state').textContent = next.assessment.message;
+    $('goal-state').textContent = named(next.assessment.message);
+  if (m)
+    $('scene-coach').textContent =
+      `${s.held_years > 0 && !s.completed ? `${s.held_years.toFixed(1)} / ${m.hold_years} yr · ` : ''}${$('goal-state').textContent}`;
   challengeGuide.update(next);
   generatorControls.update();
   $('goal-label').textContent = m
@@ -685,7 +695,7 @@ function renderState(next, forcePresent = false) {
       const li = document.createElement('li');
       const button = document.createElement('button');
       button.className = 'journal-event';
-      button.textContent = `${(event.tick / 512).toFixed(2)} yr · ${event.text}`;
+      button.textContent = `${(event.tick / 512).toFixed(2)} yr · ${named(event.text)}`;
       button.onclick = () => {
         renderer?.focusEvent(event);
         selectedBody = event.body;
@@ -757,6 +767,7 @@ async function handleWorkerMessage(data) {
     restoring = false;
     if (state) renderState(state, true);
     await autosave();
+    await openShared();
   } else if (data.type === 'state') {
     renderState(data);
   } else if (data.type === 'fatal') {
@@ -878,6 +889,55 @@ function download(content, name) {
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+async function share(text = null) {
+  try {
+    const { replay } = await send('export'),
+      link = await shareLink(replay, location.href);
+    // Phones offer their own share sheet; elsewhere the link goes to the clipboard.
+    if (matchMedia('(pointer: coarse)').matches && navigator.share) {
+      await navigator.share({ title: 'Celestial Sculptor', ...(text && { text }), url: link });
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(text ? `${text}\n${link}` : link);
+      toast(
+        `${text ? 'Result and link' : 'Link'} copied. It reopens this system at year ${state.status.years.toFixed(1)}.`,
+      );
+    } catch {
+      history.replaceState(null, '', link);
+      toast('The link is in the address bar, ready to copy.');
+    }
+  } catch (error) {
+    if (error.name !== 'AbortError') toast(error.message);
+  }
+}
+$('share').onclick = () => share();
+// A shared system opens paused. Whatever was here first goes to the notebook.
+async function openShared() {
+  if (!location.hash.startsWith('#system=')) return;
+  const hash = location.hash;
+  history.replaceState(null, '', location.pathname + location.search);
+  try {
+    const replay = await sharedReplay(hash),
+      original = await send('original');
+    if (state.observation_stamp?.[1])
+      notebookEntries = preserveOriginal(
+        storage,
+        notebookEntries,
+        original.replay,
+        original.snapshot,
+      );
+    saveEpoch++;
+    await send('import', { replay });
+    renderer?.trails.clear();
+    renderer?.fit();
+    await autosave();
+    toast('A shared system, paused. Press Run to continue it, or Rewind to watch from the start.');
+  } catch (error) {
+    toast(error.message);
+  }
+}
+addEventListener('hashchange', () => ready && void openShared());
 $('export').onclick = async () => {
   try {
     const { replay } = await send('export');
@@ -947,7 +1007,19 @@ const advance = () => {
   return reset(null, { contract: contract + 1 });
 };
 $('next-mission').onclick = advance;
-const victory = installVictory({ $ }, { next: advance, retry: () => reset() });
+const victory = installVictory(
+  { $ },
+  {
+    next: advance,
+    retry: () => reset(),
+    share: () => {
+      const title = contract === null ? '' : `${contractTitle(contract)} · `;
+      return share(
+        resultText(title + state.mission_definition.name, state.assessment, state.status),
+      );
+    },
+  },
+);
 $('clear').onclick = () => confirmReset(() => reset());
 $('star-mass').onchange = () => {
   const star_mass = Number($('star-mass').value);
@@ -1172,19 +1244,27 @@ $('show-orbit').onclick = () => {
   if (renderer) renderer.selected = selectedBody;
   toast('Blue: current orbit. Amber: the strongest neighboring gravitational pull.');
 };
+const zoomBy = (factor) => {
+  if (!renderer) return;
+  renderer.steered = true;
+  renderer.cameraTo(renderer.center, clampZoom(renderer.zoom * factor));
+};
 $('zoom-in').onclick = () => {
-  if (renderer) renderer.cameraTo(renderer.center, clampZoom(renderer.zoom * 0.8));
+  zoomBy(0.8);
 };
 $('zoom-out').onclick = () => {
-  if (renderer) renderer.cameraTo(renderer.center, clampZoom(renderer.zoom / 0.8));
+  zoomBy(1 / 0.8);
 };
 for (const button of document.querySelectorAll('[data-panel]'))
   if (button.tagName === 'BUTTON')
     button.onclick = () => {
+      const panel = document.querySelector('.sculpt-panel'),
+        before = document.body.dataset.panel;
       document.body.dataset.panel = button.dataset.panel;
+      // Observing scrolls this shared panel down; sculpting starts at its top.
+      if (button.dataset.panel === 'sculpt' && before === 'observe') panel.scrollTop = 0;
       if (button.dataset.panel === 'observe') {
         $('analysis-tools').open = true;
-        const panel = document.querySelector('.sculpt-panel');
         panel.scrollTop +=
           $('analysis-tools').getBoundingClientRect().top - panel.getBoundingClientRect().top - 8;
       }
@@ -1204,10 +1284,14 @@ document.addEventListener('visibilitychange', () => {
     autosave();
   }
 });
+$('sound').classList.toggle('untried', viewSettings.sound === null);
 $('sound').onclick = async () => {
   $('sound').disabled = true;
   try {
     const enabled = await sound.toggle();
+    viewSettings.sound = enabled;
+    writeViewSettings(storage, viewSettings);
+    $('sound').classList.remove('untried');
     $('sound').setAttribute('aria-pressed', String(enabled));
     $('sound').setAttribute('aria-label', enabled ? 'Mute sound' : 'Enable sound');
     $('sound').classList.toggle('active', enabled);
@@ -1217,6 +1301,14 @@ $('sound').onclick = async () => {
     $('sound').disabled = false;
   }
 };
+// Sound left on comes back with the first press or key, which browsers require.
+if (viewSettings.sound) {
+  const resume = (event) => {
+    for (const type of ['pointerup', 'keydown']) document.removeEventListener(type, resume, true);
+    if (!sound.enabled && !event.target.closest?.('#sound')) $('sound').click();
+  };
+  for (const type of ['pointerup', 'keydown']) document.addEventListener(type, resume, true);
+}
 document.addEventListener('visibilitychange', () =>
   sound.visibility(document.hidden).catch(() => {}),
 );
@@ -1258,6 +1350,7 @@ document.addEventListener('keydown', (event) => {
   else if (['w', 'a', 's', 'd'].includes(event.key.toLowerCase()) && renderer) {
     event.preventDefault();
     renderer.follow = null;
+    renderer.steered = true;
     renderer.cameraTween = null;
     renderer.panVelocity = null;
     renderer.center = {
@@ -1267,7 +1360,14 @@ document.addEventListener('keydown', (event) => {
     renderer.cameraActiveUntil = performance.now() + 300;
   } else if (event.key.toLowerCase() === 'r') $('rewind').click();
   else if (event.key.toLowerCase() === 'l') $('launch-form').requestSubmit();
-  else if (event.key === '+' || event.key === '=') $('zoom-in').click();
+  else if (event.key === '[' || event.key === ']') {
+    const speeds = $('time-speed'),
+      index = speeds.selectedIndex + (event.key === ']' ? 1 : -1);
+    if (speeds.options[index]) {
+      speeds.selectedIndex = index;
+      speeds.dispatchEvent(new Event('change'));
+    }
+  } else if (event.key === '+' || event.key === '=') $('zoom-in').click();
   else if (event.key === '-') $('zoom-out').click();
   else if (event.target === $('universe') && event.key.startsWith('Arrow')) {
     event.preventDefault();
@@ -1487,6 +1587,7 @@ const app = {
     },
   },
 };
+app.worldLabel = installWorldLabel(app);
 const devicePanel = installDevicePanel(app);
 const frameLoop = installFrameLoop(app, devicePanel);
 const sweepPanel = installSweepPanel(app, () => notebookPanel.show());

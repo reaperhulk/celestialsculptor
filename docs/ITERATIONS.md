@@ -2267,3 +2267,64 @@ cues and orbit chimes, so an amber dwarf sounds lower and warmer.
 Validation: the same measurement now reads -32 dB average for music and a -6 dB
 peak with an impact, a victory and six chimes at once. Node tests cover the key,
 the score's range and voice limits.
+
+### 187 — Worlds have names
+Review needs: "World 7 fell into the star" is a log line, not a loss. Nothing in
+the scene said which dot was which.
+Implemented: a list of 159 names, dealt out by the seed and the world's number,
+so replays, links and reloads agree and nothing new is saved. The inspector,
+journal, hints, charts and forecasts use them. Debris stays numbered until it
+becomes a world. The scene labels the world under the pointer, the selected one,
+and each subject of a camera tour, with what it is: garden, giant, moon of whom.
+Validation: Node tests cover uniqueness over 1,200 worlds per seed and message
+rewriting; browser tests check inspection still follows the right world.
+
+### 188 — A system in a link
+Review needs: sharing meant exporting a file, sending it and explaining Import.
+Implemented: Share link packs the whole experiment, compressed, into the address
+fragment, which browsers never send to a server. Phones open their share sheet;
+elsewhere it is copied. Opening one shows the system paused at the same moment
+and first keeps the previous run in the notebook. A challenge or contract that is
+still locked can be watched this way without earning anything.
+Validation: Node tests cover exact round trips and refuse truncated, foreign,
+oversized and over-expanding links. A browser test shares, starts over and
+returns through the link on a fresh page.
+
+### 189 — The first five minutes on a phone
+Review needs: the first launch is wrong on purpose, but on a phone nothing said
+so. The planet left the screen, the count of calm worlds stayed at zero, and the
+explanation sat in another tab. After Observe, the Sculpt tab opened halfway
+down. A steady orbit's chart filled with rounding noise.
+Implemented: the goal over the scene carries live advice, such as whose path is
+too stretched and what to change. The camera widens on its own to keep bound
+worlds in view until the player moves it, and Fit hands control back. Sculpt
+opens at its top. Charts keep a minimum scale of 2% of the reading.
+Validation: Node tests cover each piece of advice and chart geometry; browser
+tests cover panels and navigation on seven screen sizes.
+
+### 190 — Home, and habits
+Review needs: eleven starting points and none was the one everybody knows. Sound
+had to be found and switched on again every visit. Changing pace needed the
+mouse. Help predated aiming, contracts and the field guide.
+Implemented: The neighborhood places Mercury to Jupiter with their real sizes of
+orbit, masses, eccentricities and directions of perihelion, plus the Moon, under
+their own names. The sound choice is remembered and resumes with the first press
+or key; the button glows softly until it has been tried once. Brackets step the
+pace of time. Help and view settings describe what the game does now.
+Validation: a Node test runs the system for 60 years and checks each orbit's size
+and shape, that only Earth is a garden and that the Moon stays. A browser test
+covers sound across reloads and the pace keys.
+
+Also fixed here: opening Observe on a paused system could leave the chart blank
+until time moved, because the first reply was for no world in particular.
+
+### 191 — Comet tails, sparks and results to pass on
+Review needs: a comet looked like a small ice planet. Impacts were a dashed ring.
+A win had nothing to show anyone.
+Implemented: icy bodies on stretched paths grow tails as they near the star, a
+straight blue one pointing directly away and a broader pale one that lags behind.
+Impacts throw sparks that cool from white to red, more of them when a world
+breaks. Both are drawn from the current state only. The victory card gained
+Share: one line with the name, medals and year, plus a link to that very run.
+Validation: Node tests check who grows a tail, that every strand points outward,
+that sparks spread and expire, and the shared line.

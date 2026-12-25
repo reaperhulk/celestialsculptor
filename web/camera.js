@@ -1,3 +1,4 @@
+import { label } from './names.js';
 export const MIN_ZOOM = 0.012,
   MAX_ZOOM = 20;
 export const clampZoom = (value) => Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, value));
@@ -39,7 +40,7 @@ export function sceneContext(state, center, zoom, width, height, tilt, follow) {
     host = zoom < 0.5 ? (tracked?.parent ?? tracked?.id) : null;
   if (host) {
     const count = state.bodies.filter((b) => b.parent === host).length;
-    return `World ${host} · ${count} bound moon${count === 1 ? '' : 's'}`;
+    return `${label(host)} · ${count} bound moon${count === 1 ? '' : 's'}`;
   }
   const star = state.bodies[0],
     hx = (zoom * width) / Math.max(1, height),

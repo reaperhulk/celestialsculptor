@@ -42,11 +42,13 @@ test('browser WebAssembly executes every sandbox recipe and round-trips its comm
     expect(result.finite).toBe(true);
     expect(result.tick).toBe(2048);
   }
-  expect(outcomes[0].calm).toBe(3);
-  expect(outcomes[0].habitable).toBe(1);
-  expect(outcomes[1].events).toContain('collision');
-  expect(outcomes[2].calm).toBe(5);
-  expect(outcomes[3].events).toContain('escape');
-  expect(outcomes.find((r) => r.id === 'resonant-moons').resonant).toBe(true);
-  expect(outcomes.find((r) => r.id === 'resonant-moons').moons).toBe(2);
+  const outcome = (id) => outcomes.find((result) => result.id === id);
+  expect(outcome('home').calm).toBe(5);
+  expect(outcome('quiet-garden').calm).toBe(3);
+  expect(outcome('quiet-garden').habitable).toBe(1);
+  expect(outcome('crowded-nursery').events).toContain('collision');
+  expect(outcome('giant-shepherd').calm).toBe(5);
+  expect(outcome('wanderer').events).toContain('escape');
+  expect(outcome('resonant-moons').resonant).toBe(true);
+  expect(outcome('resonant-moons').moons).toBe(2);
 });

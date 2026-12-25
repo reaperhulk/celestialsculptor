@@ -52,6 +52,7 @@ export function installInput(canvas, renderer, { onDraft, onAim = () => {}, onSe
     renderer.cameraTween = null;
     renderer.panVelocity = null;
     renderer.follow = null;
+    renderer.steered = true;
   };
   // The draft world and its arrow tip can be dragged whenever they are visible.
   const grabbed = (event) => {

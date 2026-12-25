@@ -1,4 +1,5 @@
 // Live launch forecasts: the engine runs the draft ahead on a scratch copy.
+import { label } from './names.js';
 // One request flies at a time and only the newest draft is answered.
 const years = (value) =>
   value < 1 ? `${Math.max(1, Math.round(value * 12))} months` : `${value.toFixed(1)} years`;
@@ -10,14 +11,12 @@ export function launchCommandFor(draft) {
 }
 export function forecastText({ fate, other, years: time, habitable, lost }) {
   const losses = (lost || []).filter((id) => id !== other);
-  const warning = losses.length
-    ? ` World${losses.length === 1 ? '' : 's'} ${losses.join(', ')} would be lost.`
-    : '';
+  const warning = losses.length ? ` ${losses.map(label).join(', ')} would be lost.` : '';
   const outcome =
     fate === 'star'
       ? `falls into the star in ${years(time)}.`
       : fate === 'contact'
-        ? `meets ${other == null ? 'another body' : `World ${other}`} in ${years(time)}.`
+        ? `meets ${other == null ? 'another body' : label(other)} in ${years(time)}.`
         : fate === 'escape'
           ? 'leaves the system.'
           : fate === 'calm'
