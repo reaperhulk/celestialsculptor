@@ -7,6 +7,7 @@ import {
   pinchCamera,
   MIN_ZOOM,
   closest,
+  sceneContext,
   MAX_ZOOM,
 } from '../web/camera.js';
 import { FrameMeter, fpsFlag, simulationPace } from '../web/performance.js';
@@ -66,7 +67,6 @@ test('resetting device timing at a restored tick excludes the old timeline', () 
   assert.ok(Math.abs(report.fps - 60) < 1e-8);
 });
 test('local scene context counts the current moon family and hides absent stellar bands', async () => {
-  const { sceneContext } = await import('../web/camera.js');
   const state = {
     bodies: [
       { id: 0, pos: { x: 0, y: 0 } },
@@ -106,4 +106,19 @@ test('no globe swallows the whole view', () => {
   assert.ok(closest([star, moon], { x: 0.04, y: 0 }) < 0.02, 'looking past the edge is allowed');
   assert.equal(closest([star, moon], { x: 0.05, y: 0 }), MIN_ZOOM);
   assert.equal(closest([star, moon], { x: 1, y: 0 }), MIN_ZOOM);
+});
+
+test('what circles a second sun is counted as a planet', () => {
+  const pos = { x: 3, y: 0 },
+    state = {
+      status: { zone_inner: 1, zone_outer: 2 },
+      bodies: [
+        { id: 0, kind: 'star', parent: null, pos: { x: 0, y: 0 } },
+        { id: 1, kind: 'dwarf', parent: null, pos },
+        { id: 2, kind: 'rocky', parent: 1, pos },
+      ],
+    };
+  assert.match(sceneContext(state, pos, 0.1, 390, 400, 1, 1), / · 1 planet$/);
+  state.bodies.pop();
+  assert.match(sceneContext(state, pos, 0.1, 390, 400, 1, 1), / · no planets$/);
 });

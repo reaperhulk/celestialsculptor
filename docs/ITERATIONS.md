@@ -3002,3 +3002,28 @@ Implemented: a starting point that opens beside a volcanic moon as it swings aro
 with an icy one farther out. Clockwork moons says that its inner moon erupts, which it now does.
 Validation: a Rust test holds both moons on their stretched paths for forty years; played from
 orbit and from the ground.
+
+### 259 — Rocks, not clouds
+Review needs: with the closer zoom a fragment of a belt was a soft white oval. Seas carried
+square patches of cloud, a red dwarf's planets were counted as moons, and a starting point took
+whatever number the last experiment had left behind, so its worlds changed names between visits.
+Implemented: a fragment near enough to show a shape is a tumbling, cratered rock, each with its
+own outline. Swarms still draw their far fragments as plain points. The clouds are clouds, the
+planets are planets, and a starting point is the same every time.
+Validation: node tests; looked at a disk, a red dwarf and seas up close.
+
+### 260 — The way back is lit
+Review needs: a first world launched on a stretched path could circle for ten years while small
+print on the other side of the screen said to undo it. Before running, the same launch only said
+to adjust the conditions.
+Implemented: the reason a path does not count is given as soon as the world is placed, and the
+Undo button lights up whenever the advice is to use it.
+Validation: node tests; a browser test launches, reads, undoes and launches well.
+
+### 261 — Under yellow cloud
+Review needs: from the ground of a world wrapped in cloud the sun was a sharp disk and the names
+of planets hung in an empty sky. Names could land on top of one another, sit on the hills in
+front of their world, or belong to a moon hidden behind its giant.
+Implemented: such a sky shows only a bright patch where the sun is, and no stars at night. A name
+that would touch a larger world's is left out, as is the name of anything out of sight.
+Validation: a node test; looked at six kinds of ground.

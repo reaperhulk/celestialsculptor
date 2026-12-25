@@ -94,6 +94,8 @@ const FORECAST_COLORS = {
 };
 const MOON_TRAIL = [0.64, 0.85, 1];
 // Dust on its own path, rather than a fragment circling a world.
+// From this many pixels across a fragment is drawn as the rock it is.
+const SHAPED = 14;
 const isLoose = (body) => body.kind === 'dust' && body.parent === null;
 const KINDS = { star: 0, rocky: 1, ice: 2, giant: 3, dust: 4, dwarf: -1 };
 
@@ -1182,9 +1184,9 @@ export class Renderer {
     for (const b of this.state.bodies)
       if (b.parent != null) families.set(b.parent, [...(families.get(b.parent) || []), b]);
     let loose = 0;
-    for (const b of this.sortedBodies) {
+    const draw = (b) => {
       // The backdrop draws a black hole, along with the light it bends.
-      if (isProbe(b.id) || (hole && b.id === 0)) continue;
+      if (isProbe(b.id) || (hole && b.id === 0)) return;
       const c = b.id === 0 ? this.sunColor() : bodyColor(b);
       const size = this.bodyScale.diameter(b.id),
         position = this.displayPositions.get(b.id);
@@ -1193,7 +1195,7 @@ export class Renderer {
         (Math.abs(position.y - this.center.y) * this.tilt * r.height) / (2 * this.zoom) >
           r.height / 2 + size
       )
-        continue;
+        return;
       const dx = starPosition.x - position.x,
         dy = (starPosition.y - position.y) * this.tilt,
         dist = Math.hypot(dx, dy) || 1;
@@ -1225,8 +1227,17 @@ export class Renderer {
         (this.ringById.get(b.id) || 0) * this.bodyScale.rings(b.id),
         size > 40 && b.id !== 0 ? this.shadowOn(b, families, star) : undefined,
       );
-      if (isLoose(b)) loose++;
-    }
+      return true;
+    };
+    // Fragments come first, as plain points. Those near enough to show a shape follow.
+    const shaped = [];
+    for (const b of this.sortedBodies)
+      if (!isLoose(b)) {
+        while (shaped.length) draw(shaped.pop());
+        draw(b);
+      } else if (this.bodyScale.diameter(b.id) > SHAPED) shaped.push(b);
+      else if (draw(b)) loose++;
+    while (shaped.length) draw(shaped.pop());
     if (!this.reduceMotion)
       for (const impact of this.impacts) {
         const age = time - impact.time;

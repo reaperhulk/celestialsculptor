@@ -2936,3 +2936,7 @@ dialog,
 #spin-controls > button {
   margin-top: 8px;
 }
+#undo.advised:enabled {
+  border-color: var(--amber);
+  color: var(--amber);
+}

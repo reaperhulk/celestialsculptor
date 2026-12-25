@@ -871,6 +871,8 @@ function renderState(next, forcePresent = false) {
   if (rescue) $('goal-state').textContent = rescue;
   if ([4, 6, 8].includes(mission) && !s.exhausted && next.assessment)
     $('goal-state').textContent = named(next.assessment.message);
+  // When the advice is to undo, the button for it stands out.
+  $('undo').classList.toggle('advised', $('goal-state').textContent.includes(' Undo, then'));
   if (m)
     $('scene-coach').textContent =
       `${s.held_years > 0 && !s.completed ? `${s.held_years.toFixed(1)} / ${m.hold_years} yr · ` : ''}${$('goal-state').textContent}`;

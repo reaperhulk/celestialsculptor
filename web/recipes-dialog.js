@@ -1,5 +1,4 @@
 // Sandbox starting points: authored setups imported as year-zero replays.
-import { parseSeed } from './conditions.js';
 import { setupIcon, systemIcon } from './icons.js';
 import { SAVE_VERSION } from './version.js';
 
@@ -31,7 +30,7 @@ export function installRecipesDialog(app) {
               app.bumpSaveEpoch();
               const replay = JSON.stringify({
                 version: recipe.version || SAVE_VERSION,
-                config: { ...recipe.config, seed: recipe.seed ?? parseSeed($('seed').value) },
+                config: { ...recipe.config, seed: recipe.seed ?? recipe.config.seed },
                 commands: recipe.commands.map((command) => ({ tick: 0, command })),
                 end_tick: 0,
               });

@@ -111,6 +111,8 @@ vec3 meteor(vec3 d){
 // Beyond the horizon a squeezed moon breaks open: white fountains of water, or umbrellas of
 // glowing sulfur. They stand in the thinnest air, so nothing bends them.
 uniform vec2 u_jets;
+// Cloud that never clears: the sun is a bright patch, and there are no stars.
+uniform float u_veil;
 vec4 fountains(vec3 d){
  float az=atan(d.x,d.z),e=asin(clamp(d.y,-1.,1.)),sum=0.,fire=0.;if(e>.75)return vec4(0.);
  for(int k=0;k<4;k++){
@@ -145,7 +147,7 @@ vec3 hole(vec3 d,vec3 col,float ang){
 }
 vec3 sky(vec3 d){
  float dark=1.-min(1.,day()*u_air*1.25);
- vec3 col=stars(d)*dark*dark*(u_air<.05?mix(1.,.55,day()):1.);
+ vec3 col=stars(d)*dark*dark*(u_air<.05?mix(1.,.55,day()):1.)*(1.-u_veil);
  // Inside the shell of a dead star, the whole sky glows.
  if(u_shell.y>0.){float w=fbm(d.xy*3.+d.z*2.);col+=u_shell.y*(vec3(.04,.23,.24)*w*w*2.2+vec3(.34,.07,.11)*pow(fbm(d.zx*4.+3.),3.)*3.);}
  if(u_air>.9&&u_deck<.5&&dark>.1)col+=aurora(d)*dark*dark*.8*u_wind;
@@ -158,6 +160,7 @@ vec3 sky(vec3 d){
   float sweep=pow(.5+.5*cos(u_time*3.4),10.);
   col+=vec3(.55,.72,1.)*(exp(-ang*ang/(9.*px*px+1e-6))*2.4+exp(-ang/.035)*(.25+1.3*sweep)+exp(-ang/.3)*.12*sweep);disk=0.;
  }
+ else if(u_veil>.5){col+=u_sunColor*(exp(-ang/max(.10,R*2.6))*.75+exp(-ang/.7)*.16)*(1.-u_shade);disk=0.;}
  // A light too small to resolve still dazzles.
  else col+=u_sunColor*(exp(-max(0.,ang-R)/max(.012,R*.4))*1.1+exp(-ang/max(.06,R*2.4))*.34)*(1.-u_shade)*(1.-disk);
  if(disk>0.){

@@ -167,6 +167,7 @@ export function terrain(state, body, distance) {
           : [0.5, 0.62, 0.85],
     heat: icy ? heat : Math.max(heat, pressed * 0.6),
     jets: pressed,
+    veil: Number(clouded),
     icy,
     frost: mild ? 0 : clamp(Math.max(chill(state), ice * 1.4 + (cold ? 0.25 : 0))),
     // Bare shores already hold water; the seas themselves come with the first stage.
@@ -191,6 +192,14 @@ export function skyTint(state, body, habitable) {
           : TINTS[body.kind];
   return [...color, kind(body.kind)];
 }
+// Whether something nearer hides a world altogether.
+export const behind = (world, bodies) =>
+  bodies.some(
+    (b) =>
+      b.far < world.far &&
+      b.view[0] * world.view[0] + b.view[1] * world.view[1] + b.view[2] * world.view[2] >
+        Math.cos(Math.max(0, b.view[3] - world.view[3])),
+  );
 // Where a direction lands on the screen, 0 to 1 from the top left; null when behind.
 export function project([x, y, z], [yaw, pitch], lens, aspect) {
   const u = Math.cos(yaw) * x - Math.sin(yaw) * z,
@@ -436,7 +445,7 @@ export class Ground {
   paint(renderer, flash, width = renderer.gl.canvas.width, height = renderer.gl.canvas.height) {
     const { gl } = renderer,
       { sun, bodies, distance, shade: hidden } = this.last,
-      { deck, rock, air, tint, heat, frost, life, jets = 0, icy } = this.land,
+      { deck, rock, air, tint, heat, frost, life, jets = 0, icy, veil = 0 } = this.land,
       { state } = renderer;
     renderer.surface ||= renderer.program(fullscreenVertex, surfaceFragment);
     const program = renderer.surface,
@@ -469,6 +478,7 @@ export class Ground {
     one('u_turn', this.hour);
     gl.uniform2f(at('u_ring'), ...ringOver(state, this.id));
     gl.uniform2f(at('u_jets'), jets, Number(icy));
+    one('u_veil', veil);
     one('u_red', redness(state.star_age));
     one('u_flash', flash);
     // Half dark: no daylight, but a point of light that sweeps by.
@@ -478,7 +488,8 @@ export class Ground {
     gl.uniform3f(at('u_airTint'), ...tint);
     gl.uniform3f(at('u_rock'), ...rock);
     gl.uniform2f(at('u_shell'), 1, nebula?.strength || 0);
-    gl.uniform1i(at('u_count'), bodies.length);
+    // Nothing but the sun gets through cloud that never clears.
+    gl.uniform1i(at('u_count'), veil ? 0 : bodies.length);
     // How hard the star blows: some worlds glow every night, others hardly ever.
     one('u_wind', auroraOver(this.id, distance / zone));
     if (bodies.length) {
@@ -509,7 +520,7 @@ export class Ground {
   }
   // Names beside the largest worlds in view, and a caption for where this is.
   write(state, body) {
-    const { air, life, jets = 0, icy } = this.land,
+    const { air, life, jets = 0, icy, veil } = this.land,
       // In steps, so the levels are only touched when something changes.
       loud = Math.round(jets * 5) / 5;
     this.app.sound.ambience({
@@ -524,8 +535,8 @@ export class Ground {
     }
     const aspect = this.canvas.clientWidth / this.canvas.clientHeight,
       lens = this.lens(),
-      seen = this.last.bodies
-        .filter((b) => b.view[1] > 0.03 && b.kind !== 'dust')
+      seen = (veil ? [] : this.last.bodies)
+        .filter((b) => b.view[1] > 0.03 && b.kind !== 'dust' && !behind(b, this.last.bodies))
         .map((b) => ({ b, at: project(b.view, this.look, lens, aspect) }))
         .filter(({ at }) => at && at[0] > 0.03 && at[0] < 0.97 && at[1] > 0.04 && at[1] < 0.96)
         .sort((p, q) => q.b.view[3] - p.b.view[3])
@@ -536,11 +547,15 @@ export class Ground {
       this.caption.after(tag);
       this.names.push({ tag, text: '' });
     }
+    // Larger worlds come first, and a name that would land on another is left out.
+    const taken = [];
     this.names.forEach((entry, i) => {
       const { tag } = entry,
         item = seen[i];
-      if (tag.hidden !== !item) tag.hidden = !item;
-      if (!item) return;
+      if (!item) {
+        if (!tag.hidden) tag.hidden = true;
+        return;
+      }
       const text = label(item.b.id);
       if (text !== entry.text) tag.textContent = entry.text = text;
       const drop =
@@ -550,9 +565,14 @@ export class Ground {
         ground = project([x, 0, z], this.look, lens, aspect)?.[1] ?? 1,
         y = Math.min(
           item.at[1] * this.canvas.clientHeight + drop,
-          ground * this.canvas.clientHeight - 42,
+          ground * this.canvas.clientHeight - 62,
         );
-      tag.style.transform = `translate(${(item.at[0] * this.canvas.clientWidth).toFixed(1)}px, ${y.toFixed(1)}px) translateX(-50%)`;
+      const left = item.at[0] * this.canvas.clientWidth,
+        crowded = taken.some(([x, at]) => Math.abs(x - left) < 64 && Math.abs(at - y) < 18);
+      if (tag.hidden !== crowded) tag.hidden = crowded;
+      if (crowded) return;
+      taken.push([left, y]);
+      tag.style.transform = `translate(${left.toFixed(1)}px, ${y.toFixed(1)}px) translateX(-50%)`;
     });
   }
 }

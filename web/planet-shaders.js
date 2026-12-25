@@ -158,7 +158,26 @@ void main(){
   }
   outColor=vec4(col,max(core,glow)*(1.-smoothstep(.8,1.,r)));return;
  }
- if(v_kind.x>3.5){outColor=vec4(v_color*(.55+.45*(1.-uv.x)),1.-smoothstep(.42,.67,length(uv*vec2(1.,1.3))));return;}
+ if(v_kind.x>3.5){
+  vec4 speck=vec4(v_color*(.55+.45*(1.-uv.x)),1.-smoothstep(.42,.67,length(uv*vec2(1.,1.3))));
+  float near=smoothstep(14.,30.,v_pixels);if(near<=0.){outColor=speck;return;}
+  // Up close a fragment is a tumbling, battered rock: no two have the same outline.
+  float salt=v_style.x*37.,a=u_time*(.10+.14*fract(salt))+salt;mat2 roll=mat2(cos(a),-sin(a),sin(a),cos(a));
+  vec2 q=roll*uv*vec2(1.,1.28),w=q/max(length(q),1e-4);
+  float shape=.60+.17*(noise(vec3(w*1.3,salt))-.5)+.13*(noise(vec3(w*3.1,salt+5.))-.5)+.05*(noise(vec3(w*8.,salt+9.))-.5),d=length(q)/shape;
+  vec3 n=vec3(q/shape,sqrt(max(0.,1.-d*d))),at=n*1.7+salt;
+  float bumps=fbm(at*2.2),pits=craters(at*1.5)+.5*craters(at*3.7+3.);
+  vec3 tilt=vec3(fbm(at*2.2+vec3(.12,0.,0.))-bumps,fbm(at*2.2+vec3(0.,.12,0.))-bumps,0.)*3.4;
+  n=normalize(n-tilt);n.xy=n.xy*roll;n.y=-n.y;
+  float lit=max(0.,dot(n,normalize(v_light)));
+  vec3 stone=mix(vec3(.34,.30,.27),vec3(.62,.57,.52),smoothstep(.25,.7,bumps))*mix(vec3(1.),v_color*1.35,.45);
+  stone*=1.+.55*pits;
+  vec3 seen=stone*(.09+1.15*lit)*(1.-.72*u_dark)+vec3(1.,.35,.07)*max(0.,v_heat)*.8;
+  float edge=max(.01,3./v_pixels),selection=v_kind.y*exp(-pow(abs(r-.91)*90.,2.))*.9;
+  vec4 rock=vec4(seen,1.-smoothstep(1.-edge,1.+edge,d));
+  if(rock.a<selection)rock=vec4(.44,.6,1.,selection);
+  outColor=mix(speck,rock,near);return;
+ }
  if(v_pixels<12.){float shade=.65+.35*max(0.,dot(normalize(vec3(uv.x,-uv.y,.6)),normalize(v_light)));outColor=vec4(v_color*shade,1.-smoothstep(.62-1./v_pixels,.62+1./v_pixels,r));return;}
  float sphere=.62;
  // Ring planes extend around giants; the back half is occluded by the globe.
@@ -238,7 +257,7 @@ void main(){
   surface=mix(surface,mix(v_kind.x<1.5?vec3(.41,.68,.76):frozen*.9+.05,vec3(.92,.97,1.),terrain),frost);
   vec3 drift=p*vec3(5.,8.,5.)+vec3(0.,u_time*.012,0.);drift+=1.1*(noise(p*4.)-.5);
   float clouds=smoothstep(.50,.70,fbm(drift))*(.55*v_style.z*(.4+.6*wet)+.18*max(0.,v_style.y));
-  clouds+=.21*v_style.z*smoothstep(.61,.76,noise(p*21.+u_time*.015));
+  clouds+=.21*v_style.z*smoothstep(.52,.70,fbm(p*13.+u_time*.015));
   surface=mix(surface,vec3(.97,.98,1.),clouds);
   // One kind of world hides under yellow cloud, streaked back from its equator.
   float shroud=step(.86,kind)*(1.-v_style.z)*dry*(1.-smoothstep(.15,.5,-v_style.y));

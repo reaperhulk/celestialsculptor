@@ -26,3 +26,19 @@ test('sound left on returns with the first press, and brackets change the pace',
   await page.locator('#universe').press(']');
   await expect(sound).toHaveAttribute('aria-pressed', 'false');
 });
+test('a stretched first orbit says why at once and points at Undo', async ({ page }) => {
+  await page.goto('./');
+  await expect(page.locator('#play')).toBeEnabled();
+  const undo = page.locator('#undo'),
+    state = page.locator('#goal-state');
+  await page.locator('#speed').fill('130');
+  await page.locator('#launch').click();
+  await expect(state).toContainText('too stretched');
+  await expect(undo).toHaveClass(/advised/);
+  await undo.click();
+  await expect(undo).not.toHaveClass(/advised/);
+  await page.locator('#speed').fill('100');
+  await page.locator('#launch').click();
+  await expect(state).toContainText('Conditions met');
+  await expect(undo).not.toHaveClass(/advised/);
+});

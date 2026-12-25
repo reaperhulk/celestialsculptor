@@ -84,7 +84,7 @@ export function goalMessage(status, mission, bodyCount, state = null) {
         return `${label(id)} comes too close (${orbit.periapsis.toFixed(2)} AU). Raise its closest approach while keeping the far side in the band.`;
     }
   }
-  if (state && status.years > 0 && status.calm === 0) {
+  if (state && status.calm === 0) {
     const advice = calmAdvice(state);
     if (advice) return advice;
   }

@@ -1,17 +1,20 @@
 import { isDark } from './old-star.js';
-import { label } from './names.js';
+import { isProbe, label } from './names.js';
 export const MIN_ZOOM = 0.003,
   MAX_ZOOM = 20;
 export const clampZoom = (value) => Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, value));
 // As close as the middle of the view may come: a globe there fills nine tenths of the
 // height and no more, or a star would leave nothing on screen but white.
+// A probe is drawn at one size, so there is nothing more to see from nearer.
+const PROBE = 0.03;
 export function closest(bodies, center, at = (body) => body.pos) {
   let zoom = MIN_ZOOM;
   for (const body of bodies) {
-    if (!(body.radius / 0.9 > zoom)) continue;
+    const radius = isProbe(body.id) ? PROBE : body.radius;
+    if (!(radius / 0.9 > zoom)) continue;
     const p = at(body),
-      aside = Math.hypot(p.x - center.x, p.y - center.y) / body.radius;
-    if (aside < 1) zoom = Math.max(zoom, (body.radius / 0.9) * (1 - aside * aside));
+      aside = Math.hypot(p.x - center.x, p.y - center.y) / radius;
+    if (aside < 1) zoom = Math.max(zoom, (radius / 0.9) * (1 - aside * aside));
   }
   return zoom;
 }
@@ -51,9 +54,12 @@ export function pinchCamera(anchor, pixel, width, height, zoom, tilt) {
 export function sceneContext(state, center, zoom, width, height, tilt, follow) {
   const tracked = state.bodies.find((b) => b.id === follow),
     host = zoom < 0.5 ? (tracked?.parent ?? tracked?.id) : null;
+  if (host && isProbe(host)) return `${label(host)} · on its way`;
   if (host) {
-    const count = state.bodies.filter((b) => b.parent === host).length;
-    return `${label(host)} · ${count || 'no'} moon${count === 1 ? '' : 's'}`;
+    const count = state.bodies.filter((b) => b.parent === host).length,
+      // What circles another sun is a planet.
+      kept = state.bodies.find((b) => b.id === host)?.kind === 'dwarf' ? 'planet' : 'moon';
+    return `${label(host)} · ${count || 'no'} ${kept}${count === 1 ? '' : 's'}`;
   }
   const star = state.bodies[0],
     hx = (zoom * width) / Math.max(1, height),

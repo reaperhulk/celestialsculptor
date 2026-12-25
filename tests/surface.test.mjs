@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   auroraOver,
+  behind,
   direction,
   firstLook,
   project,
@@ -136,4 +137,13 @@ test('a world with seas is painted by its stage of life, the rest by their groun
   assert.ok(level > 3 && Math.floor(kind) === 6);
   assert.equal(Math.floor(skyTint(state, moon, true)[3]), 1);
   assert.equal(Math.floor(skyTint(state, { id: 9, kind: 'giant', mass: 1e-3 }, true)[3]), 3);
+});
+
+test('a world behind a nearer one loses its name', () => {
+  const at = (angle, size, far) => ({ far, view: [Math.sin(angle), 0, Math.cos(angle), size] }),
+    giant = at(0, 0.3, 1);
+  assert.ok(behind(at(0.1, 0.02, 2), [giant]));
+  assert.ok(!behind(at(0.1, 0.02, 0.5), [giant]), 'in front of it');
+  assert.ok(!behind(at(0.31, 0.02, 2), [giant]), 'still peeking out');
+  assert.ok(!behind(giant, [giant]));
 });
