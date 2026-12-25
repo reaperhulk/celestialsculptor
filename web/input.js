@@ -1,5 +1,6 @@
 import { anchoredZoom, panCenter, pinchCamera, worldAt } from './camera.js';
 import { displayDiameter } from './appearance.js';
+import { aimFromPoint } from './preview.js';
 export function wheelZoom(delta, mode = 0, height = 800) {
   if (!Number.isFinite(delta)) return 1;
   const pixels = delta * (mode === 1 ? 16 : mode === 2 ? height : 1);
@@ -37,7 +38,7 @@ export function nearestBody(
   }
   return best;
 }
-export function installInput(canvas, renderer, { onDraft, onSelect }) {
+export function installInput(canvas, renderer, { onDraft, onAim = () => {}, onSelect }) {
   const pointers = new Map();
   let pinch = null,
     gesture = null,
@@ -51,6 +52,21 @@ export function installInput(canvas, renderer, { onDraft, onSelect }) {
     renderer.cameraTween = null;
     renderer.panVelocity = null;
     renderer.follow = null;
+  };
+  // The draft world and its arrow tip can be dragged whenever they are visible.
+  const grabbed = (event) => {
+    const handles = renderer.draftHandles?.(),
+      p = pixel(event),
+      reach = event.pointerType === 'touch' ? 30 : 18;
+    if (!handles) return null;
+    for (const name of ['aim', 'world'])
+      if (Math.hypot(handles[name][0] - p.x, handles[name][1] - p.y) < reach) return name;
+    return null;
+  };
+  const updateAim = (event) => {
+    const [x, y] = renderer.toWorld(event.clientX, event.clientY),
+      star = renderer.state.bodies[0].pos;
+    onAim(aimFromPoint(renderer.draft, x - star.x, y - star.y, renderer.zoom, canvas.clientHeight));
   };
   const updateDraft = (event) => {
     const [x, y] = renderer.toWorld(event.clientX, event.clientY);
@@ -83,6 +99,7 @@ export function installInput(canvas, renderer, { onDraft, onSelect }) {
     }
     if (pointers.size === 1)
       gesture = {
+        handle: grabbed(event),
         start: pixel(event),
         last: pixel(event),
         center: { ...renderer.center },
@@ -114,6 +131,12 @@ export function installInput(canvas, renderer, { onDraft, onSelect }) {
       return;
     }
     if (!gesture) return;
+    if (gesture.handle) {
+      gesture.moved = true;
+      if (gesture.handle === 'aim') updateAim(event);
+      else updateDraft(event);
+      return;
+    }
     const dx = p.x - gesture.start.x,
       dy = p.y - gesture.start.y;
     if (Math.hypot(dx, dy) > 4) gesture.moved = true;
@@ -147,7 +170,7 @@ export function installInput(canvas, renderer, { onDraft, onSelect }) {
   });
   canvas.addEventListener('pointerup', (event) => {
     if (gesture && pointers.size === 1) {
-      if (!gesture.moved) {
+      if (!gesture.moved && !gesture.handle) {
         const p = pixel(event),
           id = nearestBody(
             renderer.state?.bodies || [],
@@ -166,7 +189,11 @@ export function installInput(canvas, renderer, { onDraft, onSelect }) {
           if (lastTap?.id === id && performance.now() - lastTap.time < 360) renderer.focus(id);
           lastTap = { id, time: performance.now() };
         } else if (renderer.inputMode === 'place') updateDraft(event);
-      } else if (renderer.inputMode !== 'place' && performance.now() - gesture.time < 80) {
+      } else if (
+        !gesture.handle &&
+        renderer.inputMode !== 'place' &&
+        performance.now() - gesture.time < 80
+      ) {
         renderer.panVelocity = gesture.velocity;
         renderer.lastCameraTime = performance.now();
       }

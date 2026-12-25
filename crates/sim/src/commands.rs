@@ -42,7 +42,15 @@ impl World {
                 radius,
                 angle,
                 speed,
-            } => self.apply_launch_mass(kind, mass, radius, angle, speed)?,
+            } => self.apply_launch_vector(kind, mass, radius, angle, speed, 0.)?,
+            Command::LaunchVector {
+                kind,
+                mass,
+                radius,
+                angle,
+                speed,
+                radial,
+            } => self.apply_launch_vector(kind, mass, radius, angle, speed, radial)?,
             Command::Nudge {
                 id,
                 tangential,
@@ -283,13 +291,14 @@ impl World {
         Ok(())
     }
 
-    pub(crate) fn apply_launch_mass(
+    pub(crate) fn apply_launch_vector(
         &mut self,
         kind: Kind,
         mass: f64,
         radius: f64,
         angle: f64,
         speed: f64,
+        radial: f64,
     ) -> Result<(), SimError> {
         let (min, max) = kind.mass_range();
         if !mass.is_finite() || !(min..=max).contains(&mass) {
@@ -297,14 +306,26 @@ impl World {
                 "Choose {min}–{max} Earth masses for this world type"
             )));
         }
-        self.validate_launch(kind, radius, angle, speed, mass)?;
+        let total = if radial == 0. {
+            speed
+        } else {
+            (speed * speed + radial * radial).sqrt()
+        };
+        self.validate_launch(kind, radius, angle, total, mass)?;
         self.launch_mass(kind, mass * EARTH, radius, angle, speed);
+        if radial != 0. {
+            let star = (self.bodies[0].mass, self.bodies[0].vel);
+            let body = self.bodies.last_mut().expect("just launched");
+            let circular = (G * (star.0 + body.mass) / radius).sqrt();
+            body.vel = body.vel.plus(direction(angle).scale(circular * radial));
+            body.initially_bound = total < 2.0_f64.sqrt();
+        }
         self.emit(
             EventKind::Placed,
             self.next_id - 1,
             format!(
                 "Placed {mass:.2} Earth masses at {radius:.2} AU and {:.0}% orbital speed",
-                speed * 100.0
+                total * 100.0
             ),
         );
 

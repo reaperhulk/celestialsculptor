@@ -9,6 +9,7 @@ mod commands;
 mod contact_search;
 mod encounters;
 pub mod error;
+pub mod forecast;
 pub mod generation;
 pub mod generator;
 pub mod gravity;
@@ -232,6 +233,17 @@ pub enum Command {
         angle: f64,
         speed: f64,
     },
+    /// A launch aimed off the circular direction. `speed` is the signed part
+    /// along the orbit and `radial` the outward part, both as fractions of
+    /// circular speed.
+    LaunchVector {
+        kind: Kind,
+        mass: f64,
+        radius: f64,
+        angle: f64,
+        speed: f64,
+        radial: f64,
+    },
     Nudge {
         id: u32,
         tangential: f64,
@@ -409,6 +421,9 @@ pub struct World {
     pub escaped_mass: f64,
     pub held_ticks: u64,
     pub completed: bool,
+    /// When the challenge was completed; later ticks do not move it.
+    #[serde(default)]
+    pub completed_tick: u64,
     pub events: Vec<Event>,
     pub commands: Vec<RecordedCommand>,
     next_id: u32,
@@ -536,6 +551,7 @@ impl World {
             escaped_mass: 0.0,
             held_ticks: 0,
             completed: false,
+            completed_tick: 0,
             events: vec![],
             commands: vec![],
             next_id: 1,

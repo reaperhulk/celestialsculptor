@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { MEDAL_TOTAL } from '../web/victory.js';
 import {
   normalizeProfile,
   canPlay,
@@ -72,9 +73,8 @@ test('legacy finishers continue at Twin gardens and retain all medals on replay 
     completed: Array.from({ length: 10 }, (_, i) => i),
   });
   assert.equal(nextMission(profile), 10);
-  for (const i of [4, 6, 7, 8, 10, 11, 12, 13, 14, 15])
-    profile = award(profile, i, ['economy', 'restraint']);
-  assert.equal(profile.mastery.length, 20);
+  for (let i = 0; i < 16; i++) profile = award(profile, i, ['economy', 'restraint', 'swift']);
+  assert.equal(profile.mastery.length, MEDAL_TOTAL);
   assert.deepEqual(award(profile, 15, ['economy', 'restraint']), profile);
   assert.deepEqual(
     normalizeProfile({ ...profile, mastery: [...profile.mastery, ...profile.mastery] }),

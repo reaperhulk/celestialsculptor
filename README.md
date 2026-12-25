@@ -127,7 +127,7 @@ ten opens Deep space. Keep two gardens alive, separate hot and frozen worlds,
 then fly a companion in formation with a giant. Master systems adds opposing
 moon orbits, two independent satellite families and a six-world finale.
 Check the field notes for progressively more specific hints. Replay missions
-to earn Economy and Restraint separately. The collection holds 20 medals.
+to earn Economy, Restraint and Swift separately. The collection holds 48 medals.
 Existing profiles keep their discoveries and medals.
 
 Use the music button to enable local synthesis. In view settings, Sound volume

@@ -1,6 +1,7 @@
 const LABELS = {
   launch: 'Launch world',
   launch_mass: 'Launch world',
+  launch_vector: 'Launch world',
   launch_moon: 'Add moon',
   seed_disk: 'Seed disk',
   seed_belt: 'Seed belt',

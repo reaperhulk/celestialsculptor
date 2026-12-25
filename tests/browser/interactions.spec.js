@@ -13,8 +13,9 @@ test(
     });
     await page.goto('./');
     await expect(page.locator('#play')).toBeEnabled();
+    // A lone star is drawn with the draft world beside it.
     await expect(page.locator('#mass-tools')).not.toHaveAttribute('open', '');
-    await expect.poll(() => page.evaluate(() => window.__drawnInstances)).toBe(1);
+    await expect.poll(() => page.evaluate(() => window.__drawnInstances)).toBe(2);
     await page.locator('#launch').click();
     await expect(page.locator('#planet-count')).toHaveText('1');
     await expect.poll(() => page.evaluate(() => window.__drawnInstances)).toBe(2);

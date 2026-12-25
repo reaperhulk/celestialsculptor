@@ -39,6 +39,8 @@ import { RequestChannel } from './channel.js';
 import { OrbitChimes } from './chimes.js';
 import { EventCursor } from './events.js';
 import { CoalescedTask } from './coalesce.js';
+import { Forecaster, forecastText, forecastTone, launchCommandFor } from './forecast.js';
+import { installVictory } from './victory.js';
 import { goalMessage } from './guidance.js';
 import { diagnosticReport } from './report.js';
 import { diskCommand, diskIssue } from './disk.js';
@@ -196,21 +198,52 @@ function draft() {
       radius: $('radius').value,
       angle: $('angle').value,
       speed: $('speed').value,
+      pitch: $('pitch').value,
     }),
     mass: Number($('body-mass').value),
   };
 }
+// The launch as the engine takes it: signed speed along the orbit plus an outward part.
+function launchVector() {
+  const { pitch, ...d } = draft(),
+    direction = Number($('orbit-direction').value);
+  return {
+    ...d,
+    speed: d.speed * (pitch ? Math.cos(pitch) : 1) * direction,
+    radial: pitch ? d.speed * Math.sin(pitch) : 0,
+  };
+}
+function updateForecast(vector) {
+  const wanted = vector && ready && !restoring && !state?.busy && renderer?.previewVisible;
+  // A running system changes under the draft, so refresh about twice a simulated year.
+  forecaster.update(
+    wanted ? launchCommandFor(vector) : null,
+    `${state?.generation}:${state?.observation_stamp?.[1]}:${state?.playing ? Math.floor(state.tick / 256) : state?.tick}`,
+  );
+}
+const forecaster = new Forecaster(
+  async (command) => (await send('forecast', { command })).forecast,
+  (forecast) => {
+    if (renderer) renderer.forecast = forecast;
+    $('forecast').hidden = !forecast;
+    if (!forecast) return;
+    $('forecast').textContent = forecastText(forecast);
+    $('forecast').dataset.tone = forecastTone(forecast);
+  },
+);
 function updateDraft() {
   let d;
   try {
     d = draft();
   } catch (error) {
     if (renderer) renderer.draft = null;
+    updateForecast(null);
     $('launch').disabled = true;
     $('orbit-reading').textContent = error.message;
     return;
   }
-  if (renderer) renderer.draft = { ...d, speed: d.speed * Number($('orbit-direction').value) };
+  const vector = launchVector();
+  if (renderer) renderer.draft = vector;
   $('radius-range').value = String(d.radius);
   $('speed-range').value = String(d.speed * 100);
   const tool = state?.status.tools.find((t) => t.kind === d.kind);
@@ -222,15 +255,17 @@ function updateDraft() {
   const issue = placementIssue(state?.status, d.kind, d.mass);
   $('launch').disabled = !ready || Boolean(issue);
   $('launch').title = issue;
+  updateForecast(issue ? null : vector);
+  const circular = Math.abs(d.speed - 1) < 0.015 && Math.abs(d.pitch) < 0.015;
   $('orbit-reading').textContent =
     issue ||
     (d.speed > Math.SQRT2
       ? 'Escape trajectory · a world without a sun'
-      : Math.abs(d.speed - 1) < 0.015
-        ? 'Circular orbit · a quiet beginning'
+      : circular
+        ? 'Circular orbit'
         : d.speed < 0.2
           ? 'Falling inward · likely stellar impact'
-          : 'Elliptical orbit · watch the close approach');
+          : 'Elliptical orbit');
 }
 let speedMission;
 function setMissionUI() {
@@ -242,6 +277,7 @@ function setMissionUI() {
     const speed = mission === 0 ? '130' : '100';
     $('speed').value = speed;
     $('speed-range').value = speed;
+    $('pitch').value = '0';
   }
   $('sculpt-title').textContent = [7, 13].includes(mission)
     ? 'Create a moon'
@@ -275,6 +311,7 @@ function setMissionUI() {
   $('launch-form').hidden = Boolean(
     mission !== null && ((mission >= 3 && mission <= 5) || [7, 13].includes(mission)),
   );
+  if (renderer) renderer.launchAvailable = !$('launch-form').hidden;
   const dust = state?.status.tools.find((t) => t.kind === 'dust');
   $('seed-belt').hidden = !dust?.unlocked;
   $('disk-tools').hidden = !dust?.unlocked;
@@ -417,9 +454,12 @@ for (const button of document.querySelectorAll('[data-nudge]'))
   };
 const distanceFromStar = (body, { bodies: [star] }) =>
   Math.hypot(body.pos.x - star.pos.x, body.pos.y - star.pos.y);
+const plural = (count, one, many = one + 's') => `${count} ${count === 1 ? one : many}`;
 let lastUI = 0,
   lastEventSignature = '',
-  lastObjectives = '';
+  lastObjectives = '',
+  goalsMet = 0,
+  objectivesRun = null;
 function renderState(next, forcePresent = false) {
   if (
     !state ||
@@ -434,6 +474,7 @@ function renderState(next, forcePresent = false) {
   if (next.generation !== state?.generation) {
     frameLoop.frameMeter.reset(performance.now(), next.tick);
     setPlacement(false);
+    victory.hide();
   }
   const changedMission = next.config.mission !== mission;
   if (changedMission) {
@@ -477,6 +518,10 @@ function renderState(next, forcePresent = false) {
   const objectives = JSON.stringify(s.objectives);
   if (objectives !== lastObjectives) {
     lastObjectives = objectives;
+    const met = s.objectives.filter((goal) => goal && goal.current >= goal.target).length;
+    if (met > goalsMet && objectivesRun === next.generation) sound.event('objective');
+    goalsMet = met;
+    objectivesRun = next.generation;
     $('objectives').replaceChildren();
     for (const goal of s.objectives.filter(Boolean)) {
       const li = document.createElement('li'),
@@ -491,6 +536,7 @@ function renderState(next, forcePresent = false) {
   }
   if (s.completed && mission !== null && !awardedThisRun) {
     awardedThisRun = true;
+    const before = profile.mastery || [];
     profile = award(
       profile,
       mission,
@@ -500,28 +546,33 @@ function renderState(next, forcePresent = false) {
       toast(
         'Discovery earned. Device storage is unavailable, so progress will last for this session.',
       );
-    else
-      toast(
-        `Discovery · ${m.unlock}${
-          next.assessment?.mastery
-            .filter((g) => g.earned)
-            .map((g) => ' · ' + (g.code === 'economy' ? 'Economy' : 'Restraint'))
-            .join('') || ''
-        }`,
-      );
+    victory.show({
+      mission,
+      definition: m,
+      assessment: next.assessment,
+      before,
+      last: mission === missions.length - 1,
+    });
   }
   $('playback-note').textContent = next.busy
     ? 'Rebuilding experiment…'
-    : `${next.bodies.length} bodies · ${s.moons} bound moon${s.moons === 1 ? '' : 's'} · ${s.formed} worlds formed from debris`;
+    : `${plural(next.bodies.length, 'body', 'bodies')} · ${s.moons} bound moon${s.moons === 1 ? '' : 's'}${s.formed ? ` · ${plural(s.formed, 'world')} formed from debris` : ''}`;
   updateResonanceReadings(next);
   $('next-mission').hidden = !s.completed || mission === null;
   $('next-mission').textContent =
     mission === missions.length - 1 ? 'Explore the sandbox' : 'Next challenge';
   $('collection').textContent =
-    `${profile.completed.length} / ${missions.length} discoveries${profile.mastery?.length ? ` · ${profile.mastery.length} mastery medals` : ''}`;
+    `${profile.completed.length} / ${missions.length} discoveries${profile.mastery?.length ? ` · ${profile.mastery.length} medals` : ''}`;
   $('time-speed').value = String(next.speed);
   $('sim-years').textContent = s.years.toFixed(2);
   $('matter').textContent = s.remaining.toLocaleString(undefined, { maximumFractionDigits: 2 });
+  for (const [id, count, one] of [
+    ['planet-count', s.planets, 'world'],
+    ['calm-count', s.calm, 'calm orbit'],
+    ['habitable-count', s.habitable, 'potential garden'],
+  ])
+    $(id).nextElementSibling.textContent = count === 1 ? one : one + 's';
+  $('undo').disabled = !next.observation_stamp?.[1];
   $('planet-count').textContent = String(s.planets);
   $('calm-count').textContent = String(s.calm);
   $('habitable-count').textContent = String(s.habitable);
@@ -548,7 +599,7 @@ function renderState(next, forcePresent = false) {
     `${s.collisions} mergers · ${s.grazes || 0} grazes · ${s.disruptions || 0} disruptions · ${s.ejections} escapes · ${s.absorbed} stellar impacts`;
   playback.observe(next);
   $('play').disabled = !ready || (!next.busy && (restoring || s.exhausted));
-  for (const id of ['step', 'undo', 'rewind', 'sandbox', 'campaign', 'clear', 'generate'])
+  for (const id of ['step', 'rewind', 'sandbox', 'campaign', 'clear', 'generate'])
     $(id).disabled = restoring;
   document.querySelector('.sculpt-panel').inert = restoring;
   document.querySelector('.mission-panel').inert = restoring;
@@ -824,7 +875,9 @@ $('import-file').onchange = async () => {
 };
 $('confirm-cancel').onclick = () => $('confirm-dialog').close();
 $('sandbox').onclick = () => confirmReset(() => reset(null));
-$('next-mission').onclick = () => reset(mission === missions.length - 1 ? null : mission + 1);
+const advance = () => reset(mission === missions.length - 1 ? null : mission + 1);
+$('next-mission').onclick = advance;
+const victory = installVictory({ $ }, { next: advance, retry: () => reset() });
 $('clear').onclick = () => confirmReset(() => reset());
 $('star-mass').onchange = () => {
   const star_mass = Number($('star-mass').value);
@@ -850,9 +903,7 @@ $('seed').onchange = () => {
   }
 };
 function launchCommand() {
-  const d = draft();
-  d.speed *= Number($('orbit-direction').value);
-  return { type: 'launch_mass', ...d };
+  return launchCommandFor(launchVector());
 }
 $('launch-form').onsubmit = (event) => {
   event.preventDefault();
@@ -901,7 +952,7 @@ $('kind').addEventListener('change', () => {
   $('body-mass').value = String({ rocky: 1, ice: 2, giant: 318, dust: 0.25 }[$('kind').value]);
   updateDraft();
 });
-for (const id of ['kind', 'radius', 'speed', 'angle', 'body-mass', 'orbit-direction'])
+for (const id of ['kind', 'radius', 'speed', 'angle', 'pitch', 'body-mass', 'orbit-direction'])
   $(id).addEventListener('input', updateDraft);
 for (const id of ['radius', 'speed'])
   $(id + '-range').oninput = () => {
@@ -990,10 +1041,11 @@ function setPlacement(enabled, reveal = false) {
       }
     }
   }
+  updateDraft();
   $('place-mode').setAttribute('aria-pressed', String(enabled));
   $('place-mode').classList.toggle('active', enabled);
   $('scene-hint').textContent = enabled
-    ? 'Tap or drag to choose a launch position · Place world to create it'
+    ? 'Drag the world to move it, the arrow to aim · Place world to launch'
     : 'Drag to pan · Pinch to zoom · Tap a body for statistics';
 }
 $('place-mode').onclick = () => {
@@ -1105,6 +1157,13 @@ if (renderer)
       $('angle').value = String(Math.round(angle));
       updateDraft();
       sound.preview($('kind').value, radius);
+    },
+    onAim: ({ speed, pitch, direction }) => {
+      const limit = Number($('speed').max);
+      $('speed').value = String(Math.min(limit, Math.round(speed * 100)));
+      $('pitch').value = String(Math.round(pitch));
+      $('orbit-direction').value = String(direction);
+      updateDraft();
     },
     onSelect: () => selectBody(renderer.selected, true),
   });

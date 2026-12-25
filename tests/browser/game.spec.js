@@ -165,9 +165,12 @@ test(
   { tag: '@layout' },
   async ({ page }) => {
     await page.locator('#sandbox').click();
+    await expect(page.locator('#undo')).toBeDisabled();
     await page.locator('#seed-belt').click();
     await page.locator('#undo').click();
-    await page.locator('#undo').click();
+    await expect(page.locator('#undo')).toBeDisabled();
+    await page.locator('#disk-tools summary').click();
+    await page.locator('#seed-disk').click();
     await expect(page.locator('#toast')).toBeVisible();
     const bounds = await page.evaluate(() => ({
       toast: document.querySelector('#toast').getBoundingClientRect().toJSON(),

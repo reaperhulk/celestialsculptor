@@ -1,6 +1,26 @@
 //! Readable challenge feedback and optional mastery derive from authoritative state.
-use crate::{Command, Status, World};
+use crate::{Command, Status, World, DT};
 use serde::Serialize;
+/// Medal limits per challenge: matter, orbital edits, and the year of completion.
+/// Authored campaign replays win each one, so all three are always attainable.
+const MEDALS: [(f64, usize, f64); 16] = [
+    (0.5, 1, 2.5),
+    (0.5, 1, 3.5),
+    (2., 3, 9.),
+    (6., 1, 11.),
+    (6., 1, 9.),
+    (6., 1, 17.),
+    (1., 1, 2.),
+    (0.05, 2, 11.),
+    (250., 2, 20.),
+    (60., 3, 20.),
+    (2., 2, 7.),
+    (5., 3, 9.),
+    (1., 1, 13.),
+    (0.025, 2, 15.),
+    (205., 4, 17.),
+    (110., 6, 21.),
+];
 #[derive(Serialize)]
 pub struct Mastery {
     pub code: &'static str,
@@ -48,33 +68,27 @@ impl World {
             "Change one condition, run the system, and inspect what it changes.".into()
         };
 
-        let limits = match mission {
-            4 => Some((6., 1)),
-            6 => Some((1., 1)),
-            7 => Some((0.05, 2)),
-            8 => Some((250., 2)),
-            10 => Some((2.0, 2)),
-            11 => Some((5.0, 3)),
-            12 => Some((1.0, 1)),
-            13 => Some((0.025, 2)),
-            14 => Some((205.0, 4)),
-            15 => Some((110.0, 6)),
-            _ => None,
-        };
-        if let Some((matter, actions)) = limits {
-            result.mastery = vec![
-                Mastery {
-                    code: "economy",
-                    label: format!("Economy · use at most {matter} matter"),
-                    earned: status.completed && self.spent <= matter + 1e-8,
-                },
-                Mastery {
-                    code: "restraint",
-                    label: format!("Restraint · at most {actions} orbital edits"),
-                    earned: status.completed && edits <= actions,
-                },
-            ];
-        }
+        let (matter, actions, year) = MEDALS[mission];
+        result.mastery = vec![
+            Mastery {
+                code: "economy",
+                label: format!("Economy · use at most {matter} matter"),
+                earned: status.completed && self.spent <= matter + 1e-8,
+            },
+            Mastery {
+                code: "restraint",
+                label: format!(
+                    "Restraint · at most {actions} orbital edit{}",
+                    if actions == 1 { "" } else { "s" }
+                ),
+                earned: status.completed && edits <= actions,
+            },
+            Mastery {
+                code: "swift",
+                label: format!("Swift · finish by year {year}"),
+                earned: status.completed && self.completed_tick as f64 * DT <= year + 1e-9,
+            },
+        ];
         if mission == 4 {
             let garden = self.bodies.iter().find(|b| b.id == 1 && b.mergers == 0);
             if let Some(body) = garden {

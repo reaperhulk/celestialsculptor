@@ -10,13 +10,13 @@ export function normalizeProfile(value) {
   for (let mission = 0; mission < MISSION_COUNT && earned.has(mission); mission++)
     completed.push(mission);
   const mastery =
-    Array.isArray(value.mastery) && value.mastery.length <= 40
+    Array.isArray(value.mastery) && value.mastery.length <= 96
       ? [
           ...new Set(
             value.mastery.filter(
               (code) =>
                 typeof code === 'string' &&
-                /^(4|6|7|8|1[0-5]):(economy|restraint)$/.test(code) &&
+                /^([0-9]|1[0-5]):(economy|restraint|swift)$/.test(code) &&
                 completed.includes(Number(code.split(':')[0])),
             ),
           ),

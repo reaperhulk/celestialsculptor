@@ -397,6 +397,13 @@ export class Runtime {
           case 'balances':
             this.send({ type: 'balances', id, balances: JSON.parse(this.sim.balances()) });
             return;
+          case 'forecast':
+            this.send({
+              type: 'forecast',
+              id,
+              forecast: JSON.parse(this.sim.forecast(JSON.stringify(message.command))),
+            });
+            return;
           case 'snapshot':
             break;
           case 'event_policy':

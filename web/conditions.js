@@ -4,11 +4,12 @@ export function parseSeed(value) {
     throw new Error('Use a whole-number seed from 0 to 4294967295.');
   return seed;
 }
-export function parseLaunchFields({ kind, radius, speed, angle }) {
+export function parseLaunchFields({ kind, radius, speed, angle, pitch = 0 }) {
   const fields = [
     ['Distance', radius, 0.25, 6],
     ['Orbital speed', speed, 0, 220],
     ['Starting angle', angle, 0, 360],
+    ['Flight angle', pitch, -90, 90],
   ];
   for (const [label, raw, min, max] of fields) {
     const value = Number(raw);
@@ -21,6 +22,7 @@ export function parseLaunchFields({ kind, radius, speed, angle }) {
     radius: Number(radius),
     speed: Number(speed) / 100,
     angle: (Number(angle) * Math.PI) / 180,
+    pitch: (Number(pitch) * Math.PI) / 180,
   };
 }
 export function placementIssue(status, kind, mass) {

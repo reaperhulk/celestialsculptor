@@ -38,7 +38,7 @@ they are independent; deployment waits for all of them:
 
 1. Rust format, warning-free Clippy, native physics/property/CLI tests in the
    release profile and again in the debug profile (integer overflow and debug
-   assertions armed), 37 campaign fixtures covering a winning and a losing
+   assertions armed), 41 campaign fixtures covering a winning and a losing
    replay for every challenge, and a 120-case seeded outcome sweep.
 2. JavaScript lint and format checks, a locked release WASM build,
    DOM/module/toolchain/style/payload contracts, and Node tests of actual WASM,
@@ -95,7 +95,7 @@ device unless they choose to share a file.
 ## Payload size and runtime budgets
 
 Speed comes before download size. `payload-targets.json` sets targets for the
-uncompressed runtime assets (1.2 MB in all, WASM 800 KB, JavaScript 256 KB);
+uncompressed runtime assets (1.5 MB in all, WASM 900 KB, JavaScript 340 KB);
 `npm run check` and the release report measure the minified `dist/` output
 against them and warn, without failing, when one is exceeded. Keep size down by
 review: prefer the smaller of two equally fast changes, and never trade speed for

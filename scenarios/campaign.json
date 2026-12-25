@@ -1348,5 +1348,153 @@
       "end_tick": 10240
     },
     "completed": false
+  },
+  {
+    "name": "0-featherweight",
+    "replay": {
+      "version": 7,
+      "config": {
+        "seed": 42,
+        "mission": 0,
+        "star_mass": 1
+      },
+      "commands": [
+        {
+          "tick": 0,
+          "command": {
+            "type": "launch_mass",
+            "kind": "rocky",
+            "mass": 0.5,
+            "radius": 1.0,
+            "angle": 0.0,
+            "speed": 1.0
+          }
+        }
+      ],
+      "end_tick": 1025
+    },
+    "completed": true
+  },
+  {
+    "name": "1-featherweight",
+    "replay": {
+      "version": 7,
+      "config": {
+        "seed": 42,
+        "mission": 1,
+        "star_mass": 1
+      },
+      "commands": [
+        {
+          "tick": 0,
+          "command": {
+            "type": "launch_mass",
+            "kind": "rocky",
+            "mass": 0.5,
+            "radius": 1.1,
+            "angle": 0.0,
+            "speed": 1.0
+          }
+        }
+      ],
+      "end_tick": 1537
+    },
+    "completed": true
+  },
+  {
+    "name": "2-featherweight",
+    "replay": {
+      "version": 7,
+      "config": {
+        "seed": 42,
+        "mission": 2,
+        "star_mass": 1
+      },
+      "commands": [
+        {
+          "tick": 0,
+          "command": {
+            "type": "launch_mass",
+            "kind": "rocky",
+            "mass": 0.6,
+            "radius": 0.5,
+            "angle": 0.0,
+            "speed": 1.0
+          }
+        },
+        {
+          "tick": 0,
+          "command": {
+            "type": "launch_mass",
+            "kind": "rocky",
+            "mass": 0.6,
+            "radius": 0.8,
+            "angle": 2.0,
+            "speed": 1.0
+          }
+        },
+        {
+          "tick": 0,
+          "command": {
+            "type": "launch_mass",
+            "kind": "rocky",
+            "mass": 0.6,
+            "radius": 1.15,
+            "angle": 4.0,
+            "speed": 1.0
+          }
+        }
+      ],
+      "end_tick": 4097
+    },
+    "completed": true
+  },
+  {
+    "name": "9-lightweight",
+    "replay": {
+      "version": 7,
+      "config": {
+        "seed": 42,
+        "mission": 9,
+        "star_mass": 1
+      },
+      "commands": [
+        {
+          "tick": 0,
+          "command": {
+            "type": "launch_mass",
+            "kind": "giant",
+            "mass": 50.0,
+            "radius": 4.0,
+            "angle": 0,
+            "speed": 1
+          }
+        },
+        {
+          "tick": 0,
+          "command": {
+            "type": "launch_moon",
+            "parent": 1,
+            "kind": "rocky",
+            "mass": 0.01,
+            "distance": 0.02698677360891502,
+            "angle": 0,
+            "speed": 1
+          }
+        },
+        {
+          "tick": 0,
+          "command": {
+            "type": "seed_disk",
+            "radius": 1.2,
+            "spread": 0.08,
+            "disorder": 0.08,
+            "count": 24
+          }
+        }
+      ],
+      "end_tick": 9728
+    },
+    "completed": true
   }
 ]

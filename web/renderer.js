@@ -20,8 +20,9 @@ import {
 } from './appearance.js';
 import { BodyScale } from './body-scale.js';
 import { decodeTrailSamples } from './trail-samples.js';
+import { forecastTone } from './forecast.js';
 import { updateTrails } from './trails.js';
-import { PreviewCache } from './preview.js';
+import { PreviewCache, aimPoint } from './preview.js';
 
 const COOL_STAR = [1, 0.48, 0.19],
   HOT_STAR = [0.65, 0.8, 1];
@@ -42,6 +43,11 @@ const PULSES = {
   escape: { color: [0.7, 0.62, 1], reach: 1.1, seconds: 2.2 },
   absorb: { color: [1, 0.72, 0.34], reach: 0.8, seconds: 1.8 },
   complete: { color: [1, 0.83, 0.5], reach: 6.5, seconds: 3.6, rings: 3 },
+};
+const FORECAST_COLORS = {
+  good: [0.46, 0.95, 0.68],
+  warn: [1, 0.81, 0.45],
+  danger: [1, 0.42, 0.34],
 };
 const MOON_TRAIL = [0.64, 0.85, 1];
 const KINDS = { star: 0, rocky: 1, ice: 2, giant: 3, dust: 4 };
@@ -71,6 +77,8 @@ export class Renderer {
     this.center = { x: 0, y: 0 };
     this.follow = null;
     this.inputMode = 'navigate';
+    this.launchAvailable = true;
+    this.forecast = null;
     this.cameraActiveUntil = 0;
     this.cameraTween = null;
     this.panVelocity = null;
@@ -216,7 +224,27 @@ export class Renderer {
     }
   }
   get previewVisible() {
-    return this.showPreview && this.inputMode === 'place';
+    return Boolean(
+      this.showPreview &&
+      this._draft &&
+      this.launchAvailable &&
+      // A lone star invites the first launch before any mode is chosen.
+      (this.inputMode === 'place' || this.state?.bodies.length === 1),
+    );
+  }
+  // Screen positions, in CSS pixels from the canvas corner, of the draggable draft.
+  draftHandles() {
+    if (!this.previewVisible || !this.state) return null;
+    const star = this.state.bodies[0].pos,
+      d = this._draft,
+      [x, y] = aimPoint(d, this.zoom, this.canvas.clientHeight);
+    return {
+      world: this.toScreen(
+        star.x + d.radius * Math.cos(d.angle),
+        star.y + d.radius * Math.sin(d.angle),
+      ),
+      aim: this.toScreen(star.x + x, star.y + y),
+    };
   }
   set encounterOverlay(impact) {
     this._encounterOverlay = impact?.anchor
@@ -371,6 +399,58 @@ export class Renderer {
     } else this.focus(event.body);
   }
 
+  // The launch arrow, its grab ring, and a cross where a doomed forecast ends.
+  drawAim(lines, origin, height, forecast, end) {
+    const d = this._draft,
+      pixel = (2 * this.zoom) / height,
+      from = [d.radius * Math.cos(d.angle), d.radius * Math.sin(d.angle)],
+      tip = aimPoint(d, this.zoom, height),
+      gold = [1, 0.86, 0.58];
+    const dx = tip[0] - from[0],
+      dy = tip[1] - from[1],
+      length = Math.hypot(dx, dy),
+      stroke = (a, b, alpha, color = gold) =>
+        lines.line(
+          origin.x + a[0],
+          origin.y + a[1],
+          origin.x + b[0],
+          origin.y + b[1],
+          color,
+          alpha,
+        );
+    if (length > 14 * pixel) {
+      const ux = dx / length,
+        uy = dy / length,
+        neck = [tip[0] - ux * 8 * pixel, tip[1] - uy * 8 * pixel];
+      stroke([from[0] + ux * 9 * pixel, from[1] + uy * 9 * pixel], neck, 1);
+      for (const side of [1, -1])
+        stroke(
+          [
+            neck[0] - ux * 8 * pixel - side * uy * 6 * pixel,
+            neck[1] - uy * 8 * pixel + side * ux * 6 * pixel,
+          ],
+          neck,
+          1,
+        );
+    }
+    for (let i = 0; i < 16; i++) {
+      const a = (i * Math.PI) / 8,
+        b = ((i + 1) * Math.PI) / 8;
+      stroke(
+        [tip[0] + Math.cos(a) * 6 * pixel, tip[1] + Math.sin(a) * 6 * pixel],
+        [tip[0] + Math.cos(b) * 6 * pixel, tip[1] + Math.sin(b) * 6 * pixel],
+        0.8,
+      );
+    }
+    if (end && ['star', 'contact'].includes(forecast?.fate))
+      for (const side of [1, -1])
+        stroke(
+          [end[0] - 7 * pixel, end[1] - side * 7 * pixel],
+          [end[0] + 7 * pixel, end[1] + side * 7 * pixel],
+          1,
+          FORECAST_COLORS.danger,
+        );
+  }
   // Repaint the sky only when its size or the experiment changes.
   paintSky(width, height) {
     const gl = this.gl,
@@ -539,8 +619,11 @@ export class Renderer {
         }
       }
     if (this.draft && this.previewVisible) {
-      const path = this.previewPath,
+      const forecast = this.forecast,
+        path = forecast?.path.map((p) => [p.x, p.y]) || this.previewPath,
+        color = FORECAST_COLORS[forecast ? forecastTone(forecast) : 'warn'],
         origin = starPosition;
+      this.drawAim(lines, origin, r.height, forecast, path.at(-1));
       for (let i = 1; i < path.length; i++)
         if (i % 4 < 2) {
           lines.line(
@@ -548,7 +631,7 @@ export class Renderer {
             path[i - 1][1] + origin.y,
             path[i][0] + origin.x,
             path[i][1] + origin.y,
-            [1, 0.81, 0.45],
+            color,
             0.85 - (0.49 * i) / path.length,
           );
         }

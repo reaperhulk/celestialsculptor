@@ -373,6 +373,7 @@ impl World {
                         >= self.mission().expect("mission exists").hold_years
             }) {
                 self.completed = true;
+                self.completed_tick = self.tick;
                 self.emit(
                     EventKind::Complete,
                     0,

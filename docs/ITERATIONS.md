@@ -2158,3 +2158,46 @@ motion removes the rings, flashes and flares.
 Validation: Node, lint, format and `check` pass, and the Chromium suite passes
 at all seven viewports. The stellar-limb test now applies its dark-gap rule
 only where the star is more than a few pixels wide.
+
+### 179 — The music of the spheres
+Review needs: sound effects were dry oscillators, every impact sounded alike
+and nothing in the audio reflected the system on screen.
+Implemented: a seeded stereo reverb and a limiter on the master bus; a filtered
+noise thud under impacts, deeper for heavier bodies; and orbital chimes. A
+world rings its own note, pentatonic by distance with a timbre per world type,
+each time it completes a turn, so a system plays its own rhythm and resonant
+pairs fall into step. Moving the distance slider previews the note, and placing
+a world plays it. View has a switch for the chimes.
+Validation: chime tests cover the scale, one ring per turn in both directions,
+and silence for rewinds, pauses, dust, moons and crowds; audio voice bounds hold.
+
+### 180 — Aim a launch and see its future
+Review needs: launches could only start along the circular direction, the
+dashed preview ignored every other world, and a new player saw no preview at
+all until entering Place mode.
+Implemented: `launch_vector` adds an outward velocity component under the same
+speed limits, leaving existing commands and replays unchanged. An arrow beside
+the draft world can be dragged to set speed, direction and flight angle, and
+settles on exactly circular. `World::forecast` runs the draft ahead on a scratch
+copy for about one and a quarter orbits; the scene draws that path and the
+panel says whether the launch stays calm, hits a named body, falls into the
+star, leaves, or costs an existing world. A lone star shows the draft at once.
+Undo is disabled when there is nothing to undo.
+Validation: Rust tests check that a forecast ends exactly where the launched
+world does, changes nothing, and names each fate; hostile command sequences now
+include aimed launches. Node tests check the preview against the forecast and
+the arrow against its inverse. A browser test drags the arrow in the real UI.
+
+### 181 — A win worth celebrating, and three medals everywhere
+Review needs: finishing a challenge showed one line of toast text; on a phone
+the Next button sat in another tab. Six of sixteen challenges had no medals, so
+there was little reason to replay the early ones.
+Implemented: a victory card over the scene with the discovery, each medal and
+what a missed one needs, and buttons for the next challenge or another attempt.
+Golden waves cross the system behind it. Every challenge now has Economy,
+Restraint and a new Swift medal for the year of completion: 48 in all, with
+earned medals kept. The engine records the completion tick, so watching on
+after a win never changes the result. Meeting one objective of several chimes.
+Phones drop the scene title that overlapped the view buttons.
+Validation: a Rust test wins all 48 medals with authored replays, adding four
+light-mass scenarios; browser tests win every Twin gardens medal through the card.

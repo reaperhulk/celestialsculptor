@@ -15,6 +15,7 @@ test('launch fields reject missing and nonfinite values instead of previewing a 
     radius: 1,
     speed: 1,
     angle: Math.PI / 2,
+    pitch: 0,
   });
   for (const [key, value] of [
     ['radius', ''],
@@ -24,6 +25,8 @@ test('launch fields reject missing and nonfinite values instead of previewing a 
     ['radius', 7],
     ['speed', 221],
     ['angle', Infinity],
+    ['pitch', 91],
+    ['pitch', ''],
     ['kind', 'star'],
   ])
     assert.throws(() => parseLaunchFields({ ...fields, [key]: value }));

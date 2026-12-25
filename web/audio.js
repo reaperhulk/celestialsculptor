@@ -4,6 +4,7 @@ const hz = (midi) => 440 * 2 ** ((midi - 69) / 12);
 // MIDI pitches, spacing, decay and synthesis parameters
 const cues = {
   complete: [[50, 57, 62, 66, 69, 71, 74], 0.145, 2.1, { level: 0.29 }],
+  objective: [[69, 76], 0.09, 0.7, { level: 0.2 }],
   satellite: [[64, 76], 0.22, 1.64, { level: 0.23 }],
   disruption: [[55, 50, 42, 33], 0.093, 0.91, { wave: 'triangle', bend: 0.65 }],
   graze: [[83, 78], 0.083, 0.44, { bend: 0.83, level: 0.18 }],

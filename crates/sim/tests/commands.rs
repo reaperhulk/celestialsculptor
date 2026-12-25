@@ -80,6 +80,24 @@ fn any_command() -> impl Strategy<Value = Command> {
                 angle,
                 speed,
             }),
+        (
+            any_kind(),
+            0.1..900.0f64,
+            0.2..6.2f64,
+            hostile_f64(),
+            hostile_f64(),
+            hostile_f64()
+        )
+            .prop_map(|(kind, mass, radius, angle, speed, radial)| {
+                Command::LaunchVector {
+                    kind,
+                    mass,
+                    radius,
+                    angle,
+                    speed,
+                    radial,
+                }
+            }),
         (0u32..6, hostile_f64(), hostile_f64()).prop_map(|(id, tangential, radial)| {
             Command::Nudge {
                 id,

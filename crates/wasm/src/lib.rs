@@ -127,6 +127,15 @@ impl Simulation {
             rebuild: true,
         })
     }
+    /// Run one launch ahead on a scratch copy; this world is unchanged.
+    pub fn forecast(&mut self, command: &str) -> Result<String, JsValue> {
+        if command.len() > 2048 {
+            return Err(js_error("Command exceeds 2 KB"));
+        }
+        let command: Command = serde_json::from_str(command).map_err(js_error)?;
+        let forecast = self.world.forecast(command).map_err(js_error)?;
+        serde_json::to_string(&forecast).map_err(js_error)
+    }
     pub fn command(&mut self, command: &str) -> Result<(), JsValue> {
         if command.len() > 2048 {
             return Err(js_error("Command exceeds 2 KB"));

@@ -183,7 +183,7 @@ export class ChallengeGuide {
       li.textContent =
         c.type === 'seed_disk'
           ? `Year ${quantity(tick / 512)}: ${c.count} fragments centered at ${c.radius} AU, width ${c.spread} AU, ${quantity(c.disorder * 100)}% disorder.`
-          : c.type === 'launch_mass'
+          : ['launch_mass', 'launch_vector'].includes(c.type)
             ? `Year ${quantity(tick / 512)}: ${c.mass} Earth masses, ${c.radius} AU, ${quantity(c.speed * 100)}% orbital speed, phase ${quantity((c.angle * 180) / Math.PI)}°.`
             : 'An orbital intervention.';
       this.$('lesson-conditions').append(li);

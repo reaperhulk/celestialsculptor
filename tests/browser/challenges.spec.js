@@ -15,7 +15,7 @@ test('resonance lessons explain evidence without changing the active challenge',
   await expect(page.locator('#mission-name')).toHaveText('Celestial clockwork');
   await page.locator('#next-hint').click();
   await expect(page.locator('#mission-hint')).toContainText('bounded');
-  await expect(page.locator('#mastery-goals li')).toHaveCount(2);
+  await expect(page.locator('#mastery-goals li')).toHaveCount(3);
   await page.locator('#study-example').click();
   await expect(page.locator('#lesson-title')).toHaveText('A ratio is the beginning');
   await expect(page.locator('#lesson-outcome')).toContainText('The challenge was achieved');
@@ -40,11 +40,11 @@ test('earned mastery remains visible in the collection and mission map after rel
   );
   await page.goto('./');
   await expect(page.locator('#play')).toBeEnabled();
-  await expect(page.locator('#collection')).toContainText('2 mastery medals');
+  await expect(page.locator('#collection')).toContainText('2 medals');
   await page.locator('#campaign').click();
   await expect(page.locator('.mission-choice').nth(4)).toContainText('Economy · Restraint');
   await page.reload();
-  await expect(page.locator('#collection')).toContainText('2 mastery medals');
+  await expect(page.locator('#collection')).toContainText('2 medals');
 });
 test('trying a lesson preserves the current run and starts the selected setup at year zero', async ({
   page,
@@ -71,7 +71,7 @@ test('trying a lesson preserves the current run and starts the selected setup at
   await expect(page.locator('.notebook-entry')).toContainText('Original');
 });
 
-test('a returning sculptor earns both Twin gardens medals and continues after reload', async ({
+test('a returning sculptor earns every Twin gardens medal and continues after reload', async ({
   page,
 }) => {
   await page.addInitScript(() => {
@@ -95,13 +95,19 @@ test('a returning sculptor earns both Twin gardens medals and continues after re
   await expect(page.locator('#planet-count')).toHaveText('2');
   await page.locator('#time-speed').selectOption('16');
   await page.locator('#play').click();
-  await expect(page.locator('#collection')).toContainText('2 mastery medals', { timeout: 15000 });
-  await page.locator('#next-mission').click();
+  await expect(page.locator('#collection')).toContainText('3 medals', { timeout: 15000 });
+  await expect(page.locator('#victory')).toBeVisible();
+  await expect(page.locator('#victory-medals .earned')).toHaveCount(3);
+  await expect(page.locator('#victory-retry')).toBeHidden();
+  await page.locator('#victory-next').click();
+  await expect(page.locator('#victory')).toBeHidden();
   await expect(page.locator('#mission-name')).toHaveText('Fire and frost');
   await page.reload();
   await expect(page.locator('#collection')).toContainText('11 / 16 discoveries');
   await page.locator('#campaign').click();
-  await expect(page.locator('.mission-choice').nth(10)).toContainText('Economy · Restraint');
+  await expect(page.locator('.mission-choice').nth(10)).toContainText(
+    'Economy · Restraint · Swift',
+  );
   await expect(page.locator('.mission-choice').nth(11)).toBeEnabled();
   await expect(page.locator('.mission-choice').nth(12)).toBeDisabled();
 });

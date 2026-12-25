@@ -14,6 +14,7 @@ const ranks = [
   'Keeper of the cosmos',
 ];
 import { canPlay } from './progression.js';
+import { MEDAL_TOTAL, medalName } from './victory.js';
 
 export function installCampaignDialog(app) {
   const { $, confirmReset, reset } = app;
@@ -24,7 +25,7 @@ export function installCampaignDialog(app) {
     const count = profile.completed.length;
     const rank = [3, 6, 10, 13, 16].filter((n) => count >= n).length;
     $('campaign-rank').textContent =
-      `${ranks[rank]} · ${count}/${app.missions.length} discoveries · ${profile.mastery?.length || 0}/20 medals`;
+      `${ranks[rank]} · ${count}/${app.missions.length} discoveries · ${profile.mastery?.length || 0}/${MEDAL_TOTAL} medals`;
     app.missions.forEach((m, i) => {
       if (chapters.has(i)) {
         const heading = document.createElement('h3');
@@ -48,7 +49,7 @@ export function installCampaignDialog(app) {
       label.append(title, brief);
       const medals = (profile.mastery || [])
         .filter((code) => code.startsWith(`${i}:`))
-        .map((code) => (code.endsWith(':economy') ? 'Economy' : 'Restraint'));
+        .map(medalName);
       if (medals.length) {
         const badge = document.createElement('small');
         badge.className = 'mastery-badge';
