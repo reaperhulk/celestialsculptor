@@ -139,6 +139,8 @@ a {
   min-height: 0;
 }
 .panel {
+  /* Holds what is placed inside it, or the page itself would grow and could scroll away. */
+  position: relative;
   padding: 25px 22px;
   overflow-y: auto;
   scrollbar-width: thin;
@@ -2623,7 +2625,7 @@ body[data-panel='sculpt'] .sculpt-panel.moons {
     display: -webkit-box;
     overflow: hidden;
     -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
+    -webkit-line-clamp: 4;
   }
 }
 

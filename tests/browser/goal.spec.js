@@ -29,3 +29,23 @@ test('the goal over the scene is whole and the controls stay clear of it', async
       .toBeGreaterThanOrEqual(0);
   }
 });
+test('the page never grows beyond the screen, whichever panel is open', async ({ page }) => {
+  for (const viewport of [
+    { width: 390, height: 844 },
+    { width: 1280, height: 800 },
+  ]) {
+    await page.setViewportSize(viewport);
+    await page.goto('./');
+    await expect(page.locator('#play')).toBeEnabled();
+    await page.locator('#sandbox').click();
+    await page.evaluate(() => document.getElementById('launch').click());
+    await expect(page.locator('#planet-count')).toHaveText('1');
+    for (const panel of ['mission', 'observe', 'sculpt']) {
+      if (viewport.width < 760) await page.locator(`[data-panel="${panel}"]`).click();
+      await page.evaluate(() => document.getElementById('inspect-body').scrollIntoView());
+      expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBe(
+        0,
+      );
+    }
+  }
+});

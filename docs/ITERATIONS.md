@@ -3094,3 +3094,10 @@ Implemented: the goal takes the lines it needs, without the challenge's name in 
 much.
 Validation: looked at all sixteen challenges at 390 pixels; a browser test checks that nothing is cut
 and nothing overlaps.
+
+### 271 — A page that stays put
+Review needs: after a visit to Observe the page itself was three times as tall as the screen. Nothing
+showed it, but a step with the keyboard or a scroll to a field could push the whole game off the top.
+On a phone the atlas still cut the goal of a contract after two lines.
+Implemented: each panel holds what is placed inside it, and a card has room for four lines.
+Validation: a browser test walks through the panels of a running system on a phone and on a desktop.
