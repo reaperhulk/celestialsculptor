@@ -48,6 +48,10 @@ export function impulse(length, channel) {
   }
   return data;
 }
+// Loud enough to hear on a phone; the limiter below holds the busiest moments.
+const MASTER = 0.95;
+// Each kind of star has its own key: small ones sound lower and warmer.
+export const starKey = (mass) => (mass < 0.85 ? -3 : mass > 1.2 ? 2 : 0);
 // Sound is opt-in and entirely local. No media downloads or autoplay attempts.
 export class Soundscape {
   constructor() {
@@ -60,6 +64,7 @@ export class Soundscape {
     this.beat = 0;
     this.nextBeat = 0;
     this.chimes = true;
+    this.key = 0;
     this.lastChimes = new Map();
     this.lastPreview = null;
   }
@@ -76,7 +81,7 @@ export class Soundscape {
     if (!Number.isFinite(value)) return;
     this.volume = Math.max(0, Math.min(1, value));
     if (this.master)
-      this.master.gain.setTargetAtTime(0.12 * this.volume, this.context.currentTime, 0.04);
+      this.master.gain.setTargetAtTime(MASTER * this.volume, this.context.currentTime, 0.04);
   }
   startClock() {
     clearInterval(this.timer);
@@ -89,7 +94,7 @@ export class Soundscape {
     if (this.nextBeat < now) this.nextBeat = now + 0.04;
     while (this.nextBeat < now + 0.24) {
       for (const [pitch, delay, voice, duration] of score(this.beat, this.playing, this.rich))
-        this.note(hz(pitch), this.nextBeat - now + delay, duration, voice);
+        this.note(hz(pitch + this.key), this.nextBeat - now + delay, duration, voice);
       this.nextBeat += 0.8;
       this.beat = (this.beat + 1) % 128;
     }
@@ -100,7 +105,7 @@ export class Soundscape {
       if (!Context) throw new Error('Sound is unavailable in this browser.');
       this.context = new Context();
       this.master = this.context.createGain();
-      this.master.gain.value = 0.12 * this.volume;
+      this.master.gain.value = MASTER * this.volume;
       this.connectOutput();
       this.music = this.context.createGain();
       this.music.gain.value = this.musicVolume;
@@ -182,7 +187,7 @@ export class Soundscape {
     }
     const pan = ((id ?? 1) % 2 ? 1 : -1) * Math.min(0.6, 0.12 * distance);
     for (const [ratio, loudness, seconds] of bells[kind] || bells.rocky)
-      this.note(hz(orbitPitch(distance)) * ratio, 0, seconds, {
+      this.note(hz(orbitPitch(distance) + this.key) * ratio, 0, seconds, {
         level: loudness * level,
         attack: 0.006,
         pan,
@@ -217,7 +222,23 @@ export class Soundscape {
     );
     gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
     gain.gain.linearRampToValueAtTime(0, now + duration + 0.035);
-    osc.connect(gain);
+    // A second, slightly sharp oscillator and a low-pass turn a plain wave into strings.
+    const twin = voice.detune ? ctx.createOscillator() : null,
+      filter = voice.cutoff && ctx.createBiquadFilter ? ctx.createBiquadFilter() : null;
+    if (filter) {
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(voice.cutoff * 0.6, now);
+      filter.frequency.linearRampToValueAtTime(voice.cutoff, now + duration * 0.45);
+      filter.connect(gain);
+    }
+    osc.connect(filter || gain);
+    if (twin) {
+      twin.type = osc.type;
+      twin.frequency.setValueAtTime(frequency * 2 ** (voice.detune / 1200), now);
+      twin.connect(filter || gain);
+      twin.start(now);
+      twin.stop(now + duration + 0.05);
+    }
     const bus = voice.music ? this.music : this.master;
     const pan = ctx.createStereoPanner?.();
     if (pan) {
@@ -231,6 +252,8 @@ export class Soundscape {
     this[counter]++;
     osc.onended = () => {
       osc.disconnect();
+      twin?.disconnect();
+      filter?.disconnect();
       gain.disconnect();
       pan?.disconnect();
       this[counter]--;
@@ -249,7 +272,7 @@ export class Soundscape {
     const cue = cues[kind];
     if (!Array.isArray(cue)) return;
     const [notes, spacing, duration, voice] = cue;
-    notes.forEach((pitch, i) => this.note(hz(pitch), spacing * i, duration, voice, i));
+    notes.forEach((pitch, i) => this.note(hz(pitch + this.key), spacing * i, duration, voice, i));
   }
   async visibility(hidden) {
     if (!this.context || !this.enabled) return;
@@ -274,7 +297,8 @@ const bars = [
   [40, 55, 62, 71, 76, 79],
   [43, 59, 64, 81, 76, 74],
 ];
-const bass = { music: true, attack: 0.13, level: 0.24 };
+const bass = { music: true, wave: 'triangle', cutoff: 420, attack: 0.13, level: 0.26 };
+const strings = { music: true, wave: 'sawtooth', detune: 9, cutoff: 820, attack: 1.1 };
 export function score(beat, playing, rich) {
   const bar = Math.floor(beat / 4) % 8,
     pulse = beat % 4,
@@ -282,8 +306,8 @@ export function score(beat, playing, rich) {
   const [root, low, high, ...melody] = bars[bar],
     notes = [];
   if (!pulse) notes.push([root, 0, bass, 3.65]);
-  if (!pulse) notes.push([low, 0.08, { music: true, level: 0.134, attack: 0.62, pan: -0.37 }, 4.5]);
-  if (!pulse) notes.push([high, 0.24, { music: true, level: 0.105, attack: 0.82, pan: 0.37 }, 4.1]);
+  if (!pulse) notes.push([low, 0.08, { ...strings, level: 0.052, pan: -0.42 }, 4.5]);
+  if (!pulse) notes.push([high, 0.24, { ...strings, level: 0.044, attack: 1.4, pan: 0.42 }, 4.1]);
   if (pulse !== 1 && (pass !== 3 || pulse === 0))
     notes.push([
       (pass === 1 ? melody.reverse() : melody)[pulse === 0 ? 0 : pulse - 1],
@@ -291,6 +315,9 @@ export function score(beat, playing, rich) {
       { music: true, level: 0.16, attack: 0.032 },
       2.36,
     ]);
+  // A glassy octave rides on the first bell of each bar.
+  if (!pulse && pass !== 3)
+    notes.push([melody[0] + 12, 0.01, { music: true, level: 0.03, attack: 0.004 }, 1.3]);
   if (playing && pass !== 3)
     notes.push([
       [low, high, root + 12, high][pulse],

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Soundscape, score } from '../web/audio.js';
+import { Soundscape, score, starKey } from '../web/audio.js';
 class Node {
   constructor() {
     this.gain = {
@@ -59,7 +59,7 @@ test('audio only reports enabled after successful resume and bounds voice resour
     const sound = new Soundscape();
     sound.setVolume(0.25);
     await sound.toggle();
-    assert.equal(sound.master.gain.value, 0.03);
+    assert.equal(sound.master.gain.value, 0.2375);
     sound.setVolume(2);
     assert.equal(sound.volume, 1);
     sound.setVolume(NaN);
@@ -91,7 +91,7 @@ test('the 128 beat score varies by simulation and rests before repeating', () =>
   const pass = Array.from({ length: 128 }, (_, beat) => score(beat, true, true));
   for (const notes of pass)
     for (const [pitch, start, voice, length] of notes) {
-      assert.ok(pitch >= 36 && pitch <= 90 && start >= 0 && start < 0.8);
+      assert.ok(pitch >= 36 && pitch <= 98 && start >= 0 && start < 0.8);
       assert.ok(voice.music && length > (voice.attack ?? 0.012));
     }
   assert.notDeepEqual(pass[0], pass[32]);
@@ -114,6 +114,28 @@ test('the score has an independent mixer and skips missed beats', async () => {
     assert.ok(sound.musicVoices > 0);
     sound.event('complete');
     assert.equal(sound.music.gain.value, 0);
+  } finally {
+    if (sound.enabled) await sound.toggle();
+    globalThis.AudioContext = previous;
+  }
+});
+test('each kind of star has its own key, shared by music, cues and chimes', async () => {
+  assert.deepEqual([0.7, 1, 1.4].map(starKey), [-3, 0, 2]);
+  const previous = globalThis.AudioContext;
+  globalThis.AudioContext = Context;
+  const sound = new Soundscape(),
+    heard = [];
+  try {
+    await sound.toggle();
+    sound.note = (frequency) => heard.push(frequency);
+    for (const key of [0, -3]) {
+      sound.key = key;
+      sound.chime({ kind: 'rocky', distance: 1 });
+      sound.event('placed');
+    }
+    const half = heard.length / 2;
+    for (let i = 0; i < half; i++)
+      assert.ok(Math.abs(12 * Math.log2(heard[i] / heard[i + half]) - 3) < 1e-9);
   } finally {
     if (sound.enabled) await sound.toggle();
     globalThis.AudioContext = previous;

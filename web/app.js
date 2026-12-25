@@ -32,7 +32,7 @@ import {
   archiveExperiment,
   parseArchive,
 } from './storage.js';
-import { Soundscape } from './audio.js';
+import { Soundscape, starKey } from './audio.js';
 import { shouldPresent } from './presentation.js';
 import { parseSeed, parseLaunchFields, placementIssue } from './conditions.js';
 import { RequestChannel } from './channel.js';
@@ -516,6 +516,7 @@ function renderState(next, forcePresent = false) {
     selectedBody = next.bodies[0]?.id ?? null;
   state = next;
   sound.playing = next.playing;
+  sound.key = starKey(next.config.star_mass);
   sound.rich = next.bodies.length >= 5;
   for (const rung of orbitChimes.update(next))
     if (sound.chimes) sound.chime({ ...rung, level: next.speed > 1 ? 0.5 : 0.8 });

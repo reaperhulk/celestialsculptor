@@ -9,6 +9,7 @@ import {
   orbitPath,
   strongestPerturber,
   fitZoom,
+  scorch,
 } from '../web/appearance.js';
 import { PlanetStream } from '../web/vertices.js';
 test('visible collision growth preserves the radius/volume law across viewports', () => {
@@ -100,4 +101,12 @@ test('a windowed orbit guide samples only the arc around the body and stays smoo
     half: 0.5,
   });
   assert.ok(open.length > 0 && open.every((p) => p.every(Number.isFinite)));
+});
+
+test('worlds glow with heat only near their star, farther out around brighter ones', () => {
+  assert.equal(scorch(1, 1), 0);
+  assert.equal(scorch(0.2, 1), 1);
+  assert.ok(scorch(0.35, 1) > 0 && scorch(0.35, 1) < 1);
+  assert.ok(scorch(0.5, 1.4) > scorch(0.5, 1));
+  assert.ok(scorch(0.3, 0.7) < scorch(0.3, 1));
 });

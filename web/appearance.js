@@ -88,3 +88,10 @@ export function fitZoom(bodies, width, height, tilt, center = { x: 0, y: 0 }) {
   }
   return Math.max(1, Math.min(14, extent * 1.28));
 }
+
+// How brightly a dry world glows from its star's heat: 0 when temperate, 1 when molten.
+// Sunlight falls with the square of distance and grows with a star's mass to the 3.5.
+export function scorch(distance, starMass) {
+  const near = distance / Math.pow(starMass, 1.75);
+  return Math.max(0, Math.min(1, (0.46 - near) / 0.2));
+}

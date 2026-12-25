@@ -17,6 +17,7 @@ import {
   orbitPath,
   strongestPerturber,
   fitZoom,
+  scorch,
 } from './appearance.js';
 import { BodyScale } from './body-scale.js';
 import { decodeTrailSamples } from './trail-samples.js';
@@ -814,7 +815,14 @@ export class Renderer {
         dy = (starPosition.y - position.y) * this.tilt,
         dist = Math.hypot(dx, dy) || 1;
       style[0] = (b.id * 0.6180339) % 1;
-      style[1] = b.kind === 'giant' ? this.bodyScale.rings(b.id) : (b.material?.ice || 0) / b.mass;
+      style[1] =
+        b.kind === 'giant'
+          ? this.bodyScale.rings(b.id)
+          : (b.material?.ice || 0) / b.mass ||
+            -scorch(
+              Math.hypot(starPosition.x - position.x, starPosition.y - position.y),
+              star.mass,
+            );
       style[2] = Number(this.orbitById.get(b.id)?.habitable || false);
       style[3] = position.rotation;
       light[0] = dx / dist;

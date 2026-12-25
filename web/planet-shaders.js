@@ -32,6 +32,8 @@ uniform float u_time;
 out vec4 outColor;
 float hash(vec3 p){p=fract(p*.3183099+vec3(.1,.2,.3));p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float noise(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(hash(i),hash(i+vec3(1,0,0)),f.x),mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x),f.y),mix(mix(hash(i+vec3(0,0,1)),hash(i+vec3(1,0,1)),f.x),mix(hash(i+vec3(0,1,1)),hash(i+vec3(1,1,1)),f.x),f.y),f.z);}
+// Sparse round pits: shaded rims where a cell's crater edge passes.
+float craters(vec3 p){vec3 i=floor(p),f=fract(p);float d=1.;for(int k=0;k<8;k++){vec3 g=vec3(k&1,(k>>1)&1,(k>>2)&1);float h=hash(i+g);d=min(d,length(g+(vec3(h,fract(h*57.),fract(h*113.))-.5)*.6-f)/(.22+.3*fract(h*31.)));}return smoothstep(1.,.86,d)*(d<.86?-smoothstep(.2,.86,1.-d*.6)*.7:.55);}
 float fbm(vec3 p){return .55*noise(p)+.27*noise(p*2.03)+.13*noise(p*4.11)+.05*noise(p*8.3);}
 void main(){
  vec2 uv=v_uv;float r=length(uv);if(r>1.)discard;
@@ -48,9 +50,12 @@ void main(){
  float sphere=.62;
  // Ring planes extend around giants; the back half is occluded by the globe.
  float ringRadius=length(vec2(uv.x+uv.y*.32,uv.y*2.8));
- float ringBand=smoothstep(.71,.76,ringRadius)*(1.-smoothstep(.95,.99,ringRadius));
- float rings=ringBand*smoothstep(.009,.024,abs(ringRadius-.885))*(.56+.17*sin(ringRadius*170.))*float(v_kind.x>2.5)*v_style.y;
+ // Some giants keep only a slim outer ring once there are pixels to show it.
+ float slim=smoothstep(.62,.63,v_style.x)*smoothstep(60.,90.,v_pixels);
+ float ringBand=smoothstep(.71+.15*slim,.76+.13*slim,ringRadius)*(1.-smoothstep(.95-.02*slim,.99-.03*slim,ringRadius));
+ float rings=ringBand*max(slim*.7,smoothstep(.009,.024,abs(ringRadius-.885)))*(.56+.17*sin(ringRadius*170.))*float(v_kind.x>2.5)*v_style.y;
  vec3 ringColor=mix(vec3(.62,.39,.23),vec3(.89,.79,.60),.5+.5*sin(ringRadius*80.));
+ if(fract(v_style.x*3.7)>.56)ringColor=mix(ringColor,vec3(.55,.66,.80),.6);
  rings*=1.-.72*smoothstep(.0,.55,-dot(uv,vec2(v_light.x,-v_light.y)))*(1.-smoothstep(.32,.48,abs(dot(uv,vec2(v_light.y,v_light.x)))));
  if(r>sphere){
   // Small globes carry a wider haze so a world reads as a lit body, not a speck.
@@ -64,31 +69,59 @@ void main(){
  vec2 xy=uv/sphere;vec3 n=vec3(xy.x,-xy.y,sqrt(max(0.,1.-dot(xy,xy))));
  float rot=v_style.w+v_style.x*6.28;mat2 turn=mat2(cos(rot),-sin(rot),sin(rot),cos(rot));
  vec3 p=n;p.xz=turn*p.xz;p+=vec3(v_style.x*13.,v_style.x*7.,v_style.x*19.);
- vec3 light=normalize(v_light);float diffuse=max(0.,dot(n,light));
+ vec3 light=normalize(v_light);float facing=dot(n,light),diffuse=.5*(facing+sqrt(facing*facing+.014));
  float terrain=fbm(p*4.);vec3 surface=v_color;
  if(v_kind.x>2.5){
-  float bands=sin(n.y*29.+fbm(p*5.)*8.);float fine=sin(n.y*91.+noise(p*11.)*4.);
-  surface=mix(mix(vec3(.30,.14,.09),vec3(.21,.27,.38),v_style.x),v_color*1.2,smoothstep(-.8,.8,bands))*(.90+.1*fine);
+  // Belts are a function of latitude alone, sheared a little by turbulence, so they
+  // run clean around the globe with ragged edges. Each giant has its own four tones.
+  vec3 q=n;q.xz=turn*q.xz;float seed=v_style.x*41.;
+  float swirl=fbm(q*vec3(3.4,9.,3.4)+seed)-.5,wisp=fbm(q*vec3(9.,34.,9.)+seed)-.5;
+  float latitude=n.y*(1.+.1*swirl)+.05*swirl+.018*wisp;
+  float belt=.62*noise(vec3(seed,latitude*6.5,1.))+.38*noise(vec3(seed,latitude*17.,7.));
+  float hue=fract(v_style.x*3.7);
+  vec3 deep,light1,accent;
+  if(hue<.34){deep=vec3(.50,.27,.15);light1=vec3(.93,.80,.61);accent=vec3(.79,.47,.27);}
+  else if(hue<.56){deep=vec3(.60,.46,.28);light1=vec3(.97,.89,.70);accent=vec3(.84,.69,.46);}
+  else if(hue<.8){deep=vec3(.10,.23,.49);light1=vec3(.56,.79,.92);accent=vec3(.22,.45,.75);}
+  else{deep=vec3(.30,.16,.33);light1=vec3(.90,.72,.70);accent=vec3(.62,.34,.44);}
+  surface=mix(deep,accent,smoothstep(.27,.46,belt));
+  surface=mix(surface,light1,smoothstep(.47,.66,belt));
+  surface*=.93+.34*wisp+.12*swirl;
+  surface=mix(surface,deep*1.05,.45*smoothstep(.72,1.,abs(n.y)));
   vec3 vortex=n;vortex.xz=turn*vortex.xz;
   vec2 delta=(vortex.xy-vec2(.25,-.24))*vec2(5.,11.);
   float storm=exp(-dot(delta,delta))*smoothstep(.0,.32,vortex.z);
-  surface=mix(surface,mix(vec3(.73,.24,.11),vec3(1.,.87,.61),smoothstep(.68,1.,storm)),storm);
+  surface=mix(surface,mix(accent*vec3(1.,.72,.62),light1,smoothstep(.62,1.,storm)),smoothstep(.25,.6,storm)*.85);
  }else{
-  vec3 rock=mix(vec3(.14,.085,.055),v_color*1.1,smoothstep(.22,.73,terrain));
+  // Rust, ochre, basalt and pale highland worlds; ice keeps its own color.
+  float dry=1.-clamp(v_style.y,0.,1.),kind=fract(v_style.x*5.3);
+  vec3 earth=kind<.3?v_color:kind<.55?vec3(.80,.62,.38):kind<.78?vec3(.52,.50,.50):vec3(.78,.55,.47);
+  vec3 tone=mix(v_color,earth,dry*.85);
+  vec3 rock=mix(tone*vec3(.17,.14,.13),tone*1.1,smoothstep(.22,.73,terrain));
+  if(v_pixels>46.){
+   float fine=smoothstep(46.,130.,v_pixels);
+   rock*=1.+fine*(.55*(noise(p*23.)-.5)+.45*(noise(p*61.)-.5));
+   rock*=1.+fine*dry*(1.-v_style.z)*.42*(craters(p*3.1)+.7*craters(p*7.3+5.));
+   float crack=1.-smoothstep(.0,.034,abs(fbm(p*2.6+9.)-.5));
+   rock=mix(rock,vec3(.42,.24,.17),fine*crack*.6*(1.-dry));
+  }
   rock+=vec3(.19,.13,.08)*smoothstep(.55,.72,terrain)*noise(p*37.);
   float ocean=(1.-smoothstep(.44,.49,terrain))*v_style.z;
   surface=mix(rock,mix(vec3(.018,.10,.20),vec3(.04,.46,.48),smoothstep(.31,.49,terrain)),ocean);
   surface=mix(surface,vec3(.19,.38,.20),smoothstep(.48,.56,terrain)*(1.-smoothstep(.62,.72,terrain))*v_style.z);
   surface=mix(surface,vec3(.83,.68,.41),v_style.z*.6*(1.-smoothstep(.002,.016,abs(terrain-.49))));
-  float frost=max(smoothstep(.74,.95,abs(n.y)+.21*(terrain-.5)),smoothstep(.52,.76,terrain)*v_style.y);
+  float frost=max(smoothstep(.74,.95,abs(n.y)+.21*(terrain-.5))*(1.+min(0.,v_style.y)),smoothstep(.52,.76,terrain)*max(0.,v_style.y));
   surface=mix(surface,mix(vec3(.41,.68,.76),vec3(.92,.97,1.),terrain),frost);
-  float clouds=smoothstep(.57,.69,fbm(p*6.+vec3(0.,u_time*.012,0.)))*(.55*v_style.z+.18*v_style.y);
+  vec3 drift=p*vec3(5.,8.,5.)+vec3(0.,u_time*.012,0.);drift+=1.1*(noise(p*4.)-.5);
+  float clouds=smoothstep(.50,.70,fbm(drift))*(.55*v_style.z+.18*max(0.,v_style.y));
   clouds+=.21*v_style.z*smoothstep(.61,.76,noise(p*21.+u_time*.015));
   surface=mix(surface,vec3(.97,.98,1.),clouds);
   vec3 h=normalize(light+vec3(0.,0.,1.));surface+=vec3(.7,.84,1.)*pow(max(0.,dot(n,h)),48.)*ocean*.6;
  }
  float rim=pow(1.-n.z,3.);float small=1.-smoothstep(26.,90.,v_pixels);surface=mix(surface,max(surface,v_color*.85),small*.55);vec3 color=surface*(mix(.10,.34,small)+diffuse*mix(.98,1.05,small))+vec3(.22,.40,.67)*rim*max(.1,diffuse)*.65;
  color=mix(color,vec3(1.,.35,.07)*(1.+terrain),v_heat*.7);
+ // Worlds too near their star glow through the cracks, brightest at night.
+ if(v_kind.x<2.5&&v_style.y<0.){float seam=1.-smoothstep(.0,.05,abs(terrain-.47));color+=vec3(1.,.27,.05)*-v_style.y*(seam*(1.15-.6*diffuse)+.12*smoothstep(.5,.3,terrain));}
  color+=vec3(.15,.051,.018)*exp(-abs(dot(n,light))*11.)*v_style.z;
  color+=vec3(.8,.19,.04)*v_heat*(1.-smoothstep(.0,.042,abs(terrain-.52)));
  if(uv.y>0.)color=mix(color,ringColor,rings);

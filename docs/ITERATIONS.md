@@ -2243,3 +2243,27 @@ view and layout. Reduced motion starts with the tour off.
 Validation: a Node test samples a 78-second tour at 60 fps and bounds every step
 in position, zoom and height. A browser test enters, saves a real picture, takes
 over the camera, leaves and places another world.
+
+### 185 — Worlds worth zooming into
+Review needs: every gas giant wore the same torn zebra stripes, dry worlds were
+one orange, and light stopped at a hard edge. The cinema view made it plain.
+Implemented: giants have clean, sheared belts in one of four palettes, cooler
+rings to match cooler globes, and some keep only a slim ring. Dry worlds are
+rust, ochre, basalt or pale highland with fine grain and craters up close; ice
+shows long cracks; clouds stretch into bands. Worlds too near their star glow
+through their seams, more strongly around brighter stars. Day fades into night.
+Fine detail is only computed once a globe is large enough to show it.
+Validation: a Node test covers the heat rule; browser tests cover rendering and
+sizing as before. Close-ups of ten seeded worlds were compared before and after.
+
+### 186 — Sound you can actually hear
+Review needs: measured in Chromium, music at the default setting averaged -48 dB
+and the loudest impact peaked at -27 dB, inaudible on a phone speaker. Every
+instrument was a bare sine.
+Implemented: the mix is about 16 dB louder with the existing limiter holding the
+peaks. Pads are detuned, filtered strings, the bass has some edge, and each bar
+opens with a glassy octave. Every kind of star has its own key, shared by music,
+cues and orbit chimes, so an amber dwarf sounds lower and warmer.
+Validation: the same measurement now reads -32 dB average for music and a -6 dB
+peak with an impact, a victory and six chimes at once. Node tests cover the key,
+the score's range and voice limits.
