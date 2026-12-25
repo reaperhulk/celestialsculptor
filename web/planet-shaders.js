@@ -25,6 +25,16 @@ void main(){
  gl_Position=vec4(center+corner*max(a_size,6.)*u_dpr/u_resolution,0,1);
  v_color=a_color;v_kind=a_kind;v_style=a_style;v_light=a_light;v_heat=a_heat;v_glow=a_glow;v_life=a_life;
 }`;
+// Loose fragments: a swarm holds thousands, and some graphics processors run every branch
+// of the shader below for each of them, so they get one with nothing else in it.
+export const dustFragment = `#version 300 es
+precision mediump float;
+in vec3 v_color;
+in vec2 v_uv;
+out vec4 outColor;
+void main(){
+ outColor=vec4(v_color*(.55+.45*(1.-v_uv.x)),1.-smoothstep(.42,.67,length(v_uv*vec2(1.,1.3))));
+}`;
 export const planetFragment = `#version 300 es
 precision highp float;
 in vec3 v_color,v_light;
@@ -71,7 +81,7 @@ void main(){
   }
   outColor=vec4(col,max(core,glow)*(1.-smoothstep(.8,1.,r)));return;
  }
- if(v_kind.x>3.5){float shape=length(uv*vec2(1.,1.3));outColor=vec4(v_color*(.55+.45*(1.-uv.x)),1.-smoothstep(.42,.67,shape));return;}
+ if(v_kind.x>3.5){outColor=vec4(v_color*(.55+.45*(1.-uv.x)),1.-smoothstep(.42,.67,length(uv*vec2(1.,1.3))));return;}
  if(v_pixels<12.){float shade=.65+.35*max(0.,dot(normalize(vec3(uv.x,-uv.y,.6)),normalize(v_light)));outColor=vec4(v_color*shade,1.-smoothstep(.62-1./v_pixels,.62+1./v_pixels,r));return;}
  float sphere=.62;
  // Ring planes extend around giants; the back half is occluded by the globe.

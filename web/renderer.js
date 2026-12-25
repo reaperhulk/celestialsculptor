@@ -3,7 +3,7 @@ import { primary, project, unproject } from './geometry.js';
 import { COMET_LIMIT, cometActivity, cometTail, impactSparks } from './effects.js';
 import { cueOf, lifeLevel, lifeYears } from './life.js';
 import { VertexStream, PlanetStream, LINE_CAPACITY, POINT_FLOATS } from './vertices.js';
-import { planetVertex, planetFragment } from './planet-shaders.js';
+import { dustFragment, planetVertex, planetFragment } from './planet-shaders.js';
 import {
   fullscreenVertex,
   nebulaFragment,
@@ -71,6 +71,8 @@ const FORECAST_COLORS = {
   danger: [1, 0.42, 0.34],
 };
 const MOON_TRAIL = [0.64, 0.85, 1];
+// Dust on its own path, rather than a fragment circling a world.
+const isLoose = (body) => body.kind === 'dust' && body.parent === null;
 const KINDS = { star: 0, rocky: 1, ice: 2, giant: 3, dust: 4, dwarf: -1 };
 
 // Four stable values in [0, 1) that give every experiment its own sky.
@@ -190,6 +192,7 @@ export class Renderer {
     this.locations = new Map();
     this.surface = null;
     this.points = this.program(planetVertex, planetFragment);
+    this.dust = this.program(planetVertex, dustFragment);
     this.lines = this.program(lineVertex, lineFragment);
     this.background = this.program(fullscreenVertex, backdropFragment);
     this.skyPainter = this.program(fullscreenVertex, skyFragment);
@@ -207,19 +210,9 @@ export class Renderer {
     gl.bindBuffer(gl.ARRAY_BUFFER, this.pointBuffer);
     gl.bufferData(gl.ARRAY_BUFFER, this.pointStream.data.byteLength, gl.DYNAMIC_DRAW);
     this.pointBufferBytes = this.pointStream.data.byteLength;
-    for (const [loc, size, offset] of [
-      [0, 2, 0],
-      [1, 1, 8],
-      [2, 3, 12],
-      [3, 2, 24],
-      [4, 4, 32],
-      [5, 3, 48],
-      [6, 1, 60],
-      [7, 3, 64],
-      [8, 1, 76],
-    ]) {
+    this.pointsFrom(0);
+    for (let loc = 0; loc < 9; loc++) {
       gl.enableVertexAttribArray(loc);
-      gl.vertexAttribPointer(loc, size, gl.FLOAT, false, POINT_FLOATS * 4, offset);
       gl.vertexAttribDivisor(loc, 1);
     }
     gl.bindVertexArray(this.lineVAO);
@@ -238,6 +231,23 @@ export class Renderer {
     }
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+  }
+  // Read point() records starting at one of them; WebGL cannot skip instances by itself.
+  pointsFrom(first) {
+    const { gl } = this,
+      stride = POINT_FLOATS * 4;
+    for (const [loc, size, offset] of [
+      [0, 2, 0],
+      [1, 1, 8],
+      [2, 3, 12],
+      [3, 2, 24],
+      [4, 4, 32],
+      [5, 3, 48],
+      [6, 1, 60],
+      [7, 3, 64],
+      [8, 1, 76],
+    ])
+      gl.vertexAttribPointer(loc, size, gl.FLOAT, false, stride, first * stride + offset);
   }
   location(program, name) {
     let locations = this.locations.get(program);
@@ -349,7 +359,10 @@ export class Renderer {
       (state.life || []).map(({ id }) => [id, lifeLevel(lifeYears(state, id))]),
     );
     this.moonOrbitById = new Map(state.moon_orbits || []);
-    this.sortedBodies = [...state.bodies].sort((a, b) => a.pos.y - b.pos.y);
+    // Loose fragments first: they are drawn together, behind the worlds.
+    this.sortedBodies = [...state.bodies].sort(
+      (a, b) => isLoose(b) - isLoose(a) || a.pos.y - b.pos.y,
+    );
     this.previousBodies = new Map((this.previousState?.bodies || []).map((b) => [b.id, b]));
     const selected = state.bodies.find((b) => b.id === this.selected);
     this.selectedPath = selected
@@ -998,6 +1011,7 @@ export class Renderer {
       light = this.lightScratch;
     light[2] = 0.45;
     const companions = this.state.bodies.filter((b) => b.kind === 'dwarf');
+    let loose = 0;
     for (const b of this.sortedBodies) {
       const c = b.id === 0 ? this.sunColor() : bodyColor(b);
       const size = this.bodyScale.diameter(b.id),
@@ -1037,6 +1051,7 @@ export class Renderer {
         this.secondLight(b, position, companions),
         this.living(b.id, time),
       );
+      if (isLoose(b)) loose++;
     }
     if (!this.reduceMotion)
       for (const impact of this.impacts) {
@@ -1065,7 +1080,6 @@ export class Renderer {
         1,
       );
     }
-    this.uniforms(this.points, animationTime);
     gl.bindVertexArray(this.pointVAO);
     gl.bindBuffer(gl.ARRAY_BUFFER, this.pointBuffer);
     if (this.pointBufferBytes !== points.data.byteLength) {
@@ -1073,7 +1087,14 @@ export class Renderer {
       this.pointBufferBytes = points.data.byteLength;
     }
     gl.bufferSubData(gl.ARRAY_BUFFER, 0, points.view());
-    gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, points.length / POINT_FLOATS);
+    if (loose) {
+      this.uniforms(this.dust, animationTime);
+      this.pointsFrom(0);
+      gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, loose);
+    }
+    this.uniforms(this.points, animationTime);
+    this.pointsFrom(loose);
+    gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, points.length / POINT_FLOATS - loose);
     return true;
   }
 }

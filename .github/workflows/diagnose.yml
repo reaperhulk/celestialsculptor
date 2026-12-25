@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        rev: [bf06c1e, HEAD]
+        rev: [HEAD]
         try: [1, 2]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -42,6 +42,6 @@ jobs:
       - run: lscpu; free -m
       - run: |
           cp /tmp/diag/*.cjs .
-          node scripts/serve.mjs & sleep 2
-          node cold.cjs; node swarm.cjs; node cold.cjs
+          node scripts/serve.mjs & SERVER=$!; sleep 2
+          node cold.cjs; node swarm.cjs; kill $SERVER
       - run: npx playwright test --project=phone-alone --no-deps --repeat-each=3 --retries=0
