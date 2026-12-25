@@ -86,11 +86,11 @@ void main(){
  float d=length(away),angle=atan(away.y,away.x),reach=1.+u_flare*1.6;
  float rays=.80+.13*sin(angle*7.+u_time*.21)+.10*sin(angle*13.-u_time*.33+1.7);
  // A resolved star keeps a dark gap outside its limb: the bright disk is the impact radius.
- float resolved=smoothstep(7.,15.,u_starRadius);
+ float resolved=smoothstep(6.,13.,u_starRadius);
  float near=exp(-max(0.,d-u_starRadius)/(mix(4.+u_starRadius*.42,3.+u_starRadius*.09,resolved))/reach);
  float far=exp(-d/((20.+u_starRadius*1.7)*reach))*rays;
  float wide=exp(-d/((95.+u_starRadius*2.2)*reach));
- color+=u_starColor*(near*mix(.85,.2,resolved)+far*mix(.46,.3,resolved)+wide*.13)*(1.+u_flare*1.2)+vec3(1.,.95,.86)*near*near*mix(.55,.1,resolved);
+ color+=u_starColor*(near*mix(.85,.05,resolved)+far*mix(.46,.16,resolved)+wide*mix(.13,.1,resolved))*(1.+u_flare*1.2)+vec3(1.,.95,.86)*near*near*mix(.55,.1,resolved);
  // Compress highlights so the glow never clips to a flat disk.
  color=1.-exp(-color*1.12);
  outColor=vec4(color,1.);

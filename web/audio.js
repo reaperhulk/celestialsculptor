@@ -1,3 +1,5 @@
+import { orbitPitch } from './chimes.js';
+
 const hz = (midi) => 440 * 2 ** ((midi - 69) / 12);
 // MIDI pitches, spacing, decay and synthesis parameters
 const cues = {
@@ -15,6 +17,36 @@ const cues = {
   placed: [[57, 64], 0.075, 0.36, { wave: 'triangle' }],
   launch: [[45, 52, 59], 0.18, 1.4, {}],
 };
+// Partials for one world's bell: [frequency ratio, level, seconds].
+const bells = {
+  rocky: [
+    [1, 0.2, 1.1],
+    [3.01, 0.05, 0.35],
+  ],
+  ice: [
+    [2, 0.12, 1.7],
+    [5.42, 0.035, 0.8],
+  ],
+  giant: [
+    [0.5, 0.24, 2.6],
+    [1, 0.12, 1.9],
+    [1.51, 0.05, 1.2],
+  ],
+};
+// Decaying stereo noise for the reverb. Seeded, so every session has the same room.
+export function impulse(length, channel) {
+  const data = new Float32Array(length);
+  let seed = 0x2f6e2b1 + channel * 977,
+    smooth = 0;
+  for (let i = 0; i < length; i++) {
+    seed = (Math.imul(seed, 1664525) + 1013904223) | 0;
+    const t = i / length;
+    // The tail darkens as it fades.
+    smooth += (seed / 2 ** 31 - smooth) * (0.75 - 0.6 * t);
+    data[i] = smooth * (1 - t) ** 3.2;
+  }
+  return data;
+}
 // Sound is opt-in and entirely local. No media downloads or autoplay attempts.
 export class Soundscape {
   constructor() {
@@ -26,6 +58,9 @@ export class Soundscape {
     this.musicVoices = 0;
     this.beat = 0;
     this.nextBeat = 0;
+    this.chimes = true;
+    this.lastChimes = new Map();
+    this.lastPreview = null;
   }
   setMusicVolume(value) {
     if (!Number.isFinite(value)) return;
@@ -65,7 +100,7 @@ export class Soundscape {
       this.context = new Context();
       this.master = this.context.createGain();
       this.master.gain.value = 0.12 * this.volume;
-      this.master.connect(this.context.destination);
+      this.connectOutput();
       this.music = this.context.createGain();
       this.music.gain.value = this.musicVolume;
       this.music.connect(this.master);
@@ -80,11 +115,91 @@ export class Soundscape {
     } else clearInterval(this.timer);
     return this.enabled;
   }
+  // Master feeds a limiter directly and through a long, quiet reverb.
+  connectOutput() {
+    const ctx = this.context,
+      limiter = ctx.createDynamicsCompressor?.() || null;
+    if (limiter) {
+      limiter.threshold.value = -9;
+      limiter.ratio.value = 8;
+      limiter.connect(ctx.destination);
+    }
+    const out = limiter || ctx.destination;
+    this.master.connect(out);
+    const room = ctx.createConvolver?.();
+    if (!room) return;
+    const length = Math.round(ctx.sampleRate * 3.2),
+      buffer = ctx.createBuffer(2, length, ctx.sampleRate);
+    for (const channel of [0, 1]) buffer.copyToChannel(impulse(length, channel), channel);
+    room.buffer = buffer;
+    const wet = ctx.createGain();
+    wet.gain.value = 0.9;
+    this.master.connect(room);
+    room.connect(wet);
+    wet.connect(out);
+  }
+  // A short filtered burst gives impacts a body that oscillators alone lack.
+  thud(mass = 1, level = 0.5) {
+    const ctx = this.context;
+    if (!this.enabled || ctx?.state !== 'running' || !ctx.createBufferSource || this.voices >= 12)
+      return;
+    const size = Math.max(0, Math.min(1, Math.log10(Math.max(mass, 0.1) * 10) / 4)),
+      seconds = 0.35 + 0.9 * size,
+      now = ctx.currentTime,
+      length = Math.round(ctx.sampleRate * seconds),
+      buffer = ctx.createBuffer(1, length, ctx.sampleRate),
+      source = ctx.createBufferSource(),
+      filter = ctx.createBiquadFilter(),
+      gain = ctx.createGain();
+    buffer.copyToChannel(impulse(length, 3), 0);
+    source.buffer = buffer;
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(1500 - 900 * size, now);
+    filter.frequency.setTargetAtTime(90, now, seconds * 0.25);
+    gain.gain.value = level * (0.7 + 1.6 * size);
+    source.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.master);
+    source.start(now);
+    this.voices++;
+    source.onended = () => {
+      source.disconnect();
+      filter.disconnect();
+      gain.disconnect();
+      this.voices--;
+    };
+  }
+  // The note of a world, spread across the stereo field by orbital distance.
+  chime({ id = null, kind = 'rocky', distance = 1, level = 1 }) {
+    if (!this.enabled) return;
+    const now = this.context.currentTime;
+    if (id !== null) {
+      // Fast playback turns bells into a texture instead of a machine gun.
+      if (now - (this.lastChimes.get(id) ?? -1) < 0.32) return;
+      this.lastChimes.set(id, now);
+      if (this.lastChimes.size > 256) this.lastChimes.clear();
+    }
+    const pan = ((id ?? 1) % 2 ? 1 : -1) * Math.min(0.6, 0.12 * distance);
+    for (const [ratio, loudness, seconds] of bells[kind] || bells.rocky)
+      this.note(hz(orbitPitch(distance)) * ratio, 0, seconds, {
+        level: loudness * level,
+        attack: 0.006,
+        pan,
+      });
+  }
+  // While a launch distance changes, sound each new note once.
+  preview(kind, distance) {
+    const pitch = orbitPitch(distance);
+    if (pitch === this.lastPreview) return;
+    const first = this.lastPreview === null;
+    this.lastPreview = pitch;
+    if (!first) this.chime({ kind, distance, level: 0.45 });
+  }
   note(frequency, start, duration = 0.65, voice = {}, index = 0) {
     if (
       !this.enabled ||
       this.context?.state !== 'running' ||
-      (voice.music ? this.musicVoices >= 16 : this.voices >= 12)
+      (voice.music ? this.musicVoices >= 22 : this.voices >= 12)
     )
       return;
     const ctx = this.context,
@@ -120,7 +235,9 @@ export class Soundscape {
       this[counter]--;
     };
   }
-  event(kind) {
+  event(kind, impact = null) {
+    if (impact || kind === 'absorb')
+      this.thud((impact?.mass || 0) / 3.003e-6, kind === 'graze' ? 0.22 : 0.5);
     if (kind === 'complete' && this.enabled) {
       const now = this.context.currentTime,
         gain = this.music.gain;

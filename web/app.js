@@ -36,6 +36,7 @@ import { Soundscape } from './audio.js';
 import { shouldPresent } from './presentation.js';
 import { parseSeed, parseLaunchFields, placementIssue } from './conditions.js';
 import { RequestChannel } from './channel.js';
+import { OrbitChimes } from './chimes.js';
 import { EventCursor } from './events.js';
 import { CoalescedTask } from './coalesce.js';
 import { goalMessage } from './guidance.js';
@@ -70,7 +71,9 @@ viewSettings.showFps = fpsFlag(location.search, viewSettings.showFps);
 const sound = new Soundscape();
 sound.setVolume(viewSettings.volume);
 sound.setMusicVolume(viewSettings.musicVolume);
-const eventCursor = new EventCursor();
+sound.chimes = viewSettings.chimes;
+const eventCursor = new EventCursor(),
+  orbitChimes = new OrbitChimes();
 let notebookEntries = readNotebook(storage);
 let profile = readProfile(storage),
   awardedThisRun = false,
@@ -412,6 +415,8 @@ for (const button of document.querySelectorAll('[data-nudge]'))
     command[button.dataset.nudge] = Number(button.dataset.amount);
     action('command', { command });
   };
+const distanceFromStar = (body, { bodies: [star] }) =>
+  Math.hypot(body.pos.x - star.pos.x, body.pos.y - star.pos.y);
 let lastUI = 0,
   lastEventSignature = '',
   lastObjectives = '';
@@ -443,6 +448,8 @@ function renderState(next, forcePresent = false) {
   state = next;
   sound.playing = next.playing;
   sound.rich = next.bodies.length >= 5;
+  for (const rung of orbitChimes.update(next))
+    if (sound.chimes) sound.chime({ ...rung, level: next.speed > 1 ? 0.5 : 0.8 });
   if (changedMission) setMissionUI();
   renderer?.setState(next);
   $('universe').dataset.tick = String(next.tick);
@@ -551,7 +558,11 @@ function renderState(next, forcePresent = false) {
       ? 'Gravity has the pen now.'
       : 'A beginning, in starlight.';
   const eventSignature = JSON.stringify(next.events);
-  for (const event of eventCursor.consume(next.generation, next.events)) sound.event(event.kind);
+  for (const event of eventCursor.consume(next.generation, next.events)) {
+    sound.event(event.kind, event.impact);
+    const body = event.kind === 'placed' && next.bodies.find((b) => b.id === event.body);
+    if (body) sound.chime({ kind: body.kind, distance: distanceFromStar(body, next) });
+  }
   if (eventSignature !== lastEventSignature) {
     lastEventSignature = eventSignature;
     $('events').replaceChildren();
@@ -896,6 +907,7 @@ for (const id of ['radius', 'speed'])
   $(id + '-range').oninput = () => {
     $(id).value = $(id + '-range').value;
     updateDraft();
+    if (id === 'radius') sound.preview($('kind').value, Number($('radius').value));
   };
 $('play').onclick = () => {
   if (restoring && state?.busy) cancelRestore = true;
@@ -931,6 +943,11 @@ for (const [id, key] of [
     writeViewSettings(storage, viewSettings);
   };
 }
+$('orbit-chimes').checked = viewSettings.chimes;
+$('orbit-chimes').onchange = () => {
+  sound.chimes = viewSettings.chimes = $('orbit-chimes').checked;
+  writeViewSettings(storage, viewSettings);
+};
 matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', (event) => {
   if (viewSettings.reduceMotionPinned) return;
   viewSettings.reduceMotion = event.matches;
@@ -1087,6 +1104,7 @@ if (renderer)
       $('radius').value = radius.toFixed(2);
       $('angle').value = String(Math.round(angle));
       updateDraft();
+      sound.preview($('kind').value, radius);
     },
     onSelect: () => selectBody(renderer.selected, true),
   });

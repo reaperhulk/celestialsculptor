@@ -8,6 +8,7 @@ const defaults = {
   maxDpr: 2,
   volume: 0.7,
   musicVolume: 0.6,
+  chimes: true,
 };
 export function readViewSettings(storage, reducedMotion = false) {
   const settings = { ...defaults, reduceMotion: reducedMotion, reduceMotionPinned: false };
@@ -16,7 +17,14 @@ export function readViewSettings(storage, reducedMotion = false) {
     if (!text || text.length > 2048) return settings;
     const value = JSON.parse(text);
     if (value.version !== 1) return settings;
-    for (const key of ['showGrid', 'showTrails', 'showPreview', 'reduceMotion', 'showFps'])
+    for (const key of [
+      'showGrid',
+      'showTrails',
+      'showPreview',
+      'reduceMotion',
+      'showFps',
+      'chimes',
+    ])
       if (typeof value[key] === 'boolean') settings[key] = value[key];
     // A stored choice outranks the system setting until the player changes it.
     settings.reduceMotionPinned = typeof value.reduceMotion === 'boolean';
