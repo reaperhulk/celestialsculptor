@@ -170,3 +170,47 @@ test('each kind of star has its own key, shared by music, cues and chimes', asyn
     globalThis.AudioContext = previous;
   }
 });
+test('wind and surf start once, ease between levels and leave nothing behind', async () => {
+  class Rich extends Context {
+    constructor() {
+      super();
+      this.sampleRate = 800;
+      this.made = [];
+      for (const kind of ['Gain', 'Oscillator', 'BiquadFilter', 'BufferSource'])
+        this[`create${kind}`] = () => {
+          const node = new Node();
+          node.Q = {};
+          this.made.push(node);
+          return node;
+        };
+    }
+    createBuffer(_, length) {
+      return {
+        copyToChannel: (data) => assert.ok(data.every(Number.isFinite) && data.length === length),
+      };
+    }
+  }
+  const previous = globalThis.AudioContext;
+  globalThis.AudioContext = Rich;
+  const sound = new Soundscape();
+  try {
+    sound.ambience({ wind: 1, sea: 1 });
+    assert.equal(sound.weather, undefined, 'silent until sound is on');
+    await sound.toggle();
+    const before = sound.context.made.length;
+    sound.ambience({ wind: 1, sea: 0 });
+    const made = sound.context.made.length;
+    sound.ambience({ wind: 1, sea: 0 });
+    sound.ambience({ wind: 0.2, sea: 1 });
+    assert.equal(sound.context.made.length, made, 'one set of nodes for the whole visit');
+    const { source, nodes } = sound.weather;
+    assert.equal(nodes.length, made - before);
+    sound.ambience(null);
+    source.onended();
+    assert.ok(nodes.every((node) => node.disconnected));
+    assert.equal(sound.weather, null);
+  } finally {
+    if (sound.enabled) await sound.toggle();
+    globalThis.AudioContext = previous;
+  }
+});

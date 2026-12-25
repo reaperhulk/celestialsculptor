@@ -207,6 +207,81 @@ export class Soundscape {
       this.voices--;
     };
   }
+  // What the air sounds like to someone standing in it: wind, and surf where there is
+  // water. Levels ease from 0 to 1; null lets it fade away.
+  ambience(levels) {
+    if (!this.enabled || this.context?.state !== 'running') return;
+    const ctx = this.context,
+      now = ctx.currentTime;
+    if (!this.weather) {
+      if (!levels || !ctx.createBiquadFilter) return;
+      const length = ctx.sampleRate * 7,
+        buffer = ctx.createBuffer(2, length, ctx.sampleRate),
+        source = ctx.createBufferSource();
+      for (const channel of [0, 1]) {
+        const data = new Float32Array(length);
+        let seed = 77 + channel;
+        for (let i = 0; i < length; i++) {
+          seed = (Math.imul(seed, 1664525) + 1013904223) | 0;
+          data[i] = seed / 2 ** 31;
+        }
+        // The end runs into the beginning without a click.
+        const seam = Math.round(ctx.sampleRate / 4);
+        for (let i = 0; i < seam; i++)
+          data[length - seam + i] =
+            data[length - seam + i] * Math.sqrt(1 - i / seam) +
+            data[seam - 1 - i] * Math.sqrt(i / seam);
+        buffer.copyToChannel(data, channel);
+      }
+      source.buffer = buffer;
+      source.loop = true;
+      const nodes = [source],
+        branch = (type, frequency, q, rate, sway, depth) => {
+          const filter = ctx.createBiquadFilter(),
+            swell = ctx.createGain(),
+            level = ctx.createGain(),
+            slow = ctx.createOscillator(),
+            tune = ctx.createGain(),
+            lift = ctx.createGain();
+          filter.type = type;
+          filter.frequency.value = frequency;
+          filter.Q.value = q;
+          slow.frequency.value = rate;
+          tune.gain.value = sway;
+          lift.gain.value = depth;
+          swell.gain.value = 1 - depth;
+          level.gain.value = 0;
+          slow.connect(tune);
+          tune.connect(filter.frequency);
+          slow.connect(lift);
+          lift.connect(swell.gain);
+          source.connect(filter);
+          filter.connect(swell);
+          swell.connect(level);
+          level.connect(this.master);
+          slow.start(now);
+          nodes.push(slow, filter, swell, level, tune, lift);
+          return level.gain;
+        };
+      this.weather = {
+        nodes,
+        source,
+        wind: branch('bandpass', 420, 0.9, 0.07, 180, 0.35),
+        sea: branch('lowpass', 620, 0.3, 0.13, 260, 0.48),
+      };
+      source.start(now);
+    }
+    const { wind, sea, nodes, source } = this.weather,
+      key = `${levels?.wind} ${levels?.sea}`;
+    if (key === this.weather.key) return;
+    this.weather.key = key;
+    wind.setTargetAtTime(0.27 * (levels?.wind || 0), now, 0.8);
+    sea.setTargetAtTime(0.26 * (levels?.sea || 0), now, 0.8);
+    if (levels) return;
+    this.weather = null;
+    for (const node of nodes) node.stop?.(now + 5);
+    source.onended = () => nodes.forEach((node) => node.disconnect());
+  }
   // The note of a world, spread across the stereo field by orbital distance.
   chime({ id = null, kind = 'rocky', distance = 1, level = 1 }) {
     if (!this.enabled) return;

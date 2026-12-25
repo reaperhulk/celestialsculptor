@@ -108,6 +108,8 @@ export class Renderer {
     this.follow = null;
     // Cinema view: a director moves the camera and guides stay out of the picture.
     this.director = null;
+    // The view from the ground of one world, while it is open.
+    this.ground = null;
     // Once the player moves the camera, it stops widening to keep worlds in view.
     this.steered = false;
     this.clean = false;
@@ -186,6 +188,7 @@ export class Renderer {
   init() {
     const gl = this.gl;
     this.locations = new Map();
+    this.surface = null;
     this.points = this.program(planetVertex, planetFragment);
     this.lines = this.program(lineVertex, lineFragment);
     this.background = this.program(fullscreenVertex, backdropFragment);
@@ -724,6 +727,8 @@ export class Renderer {
       canvas.width = width;
       canvas.height = height;
     }
+    // Someone is standing on a world: their sky takes the place of the whole system.
+    if (this.ground?.draw(this, time)) return true;
     this.paintSky(width, height);
     gl.viewport(0, 0, width, height);
     this.uniforms(this.background, animationTime);

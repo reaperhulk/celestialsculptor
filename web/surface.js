@@ -1,0 +1,326 @@
+// The view from the ground: what the sky of a world looks like to someone standing on it.
+// Everything overhead is where the engine has it. Only the length of the day is invented.
+import { fullscreenVertex } from './sky-shaders.js';
+import { SKY_BODIES, surfaceFragment } from './surface-shader.js';
+import { scorch } from './appearance.js';
+import { lifeLevel, lifeYears } from './life.js';
+import { label } from './names.js';
+import { heatMass, redness, shell } from './old-star.js';
+import { describe } from './world-label.js';
+
+const DAY_SECONDS = 75,
+  // How high the planets climb: the path of the sun at noon, in radians.
+  NOON = 0.74,
+  MORNING = -0.8;
+const TINTS = {
+    rocky: [0.86, 0.58, 0.42],
+    ice: [0.72, 0.9, 1],
+    giant: [0.94, 0.78, 0.56],
+    dust: [0.62, 0.62, 0.64],
+    dwarf: [1, 0.42, 0.2],
+  },
+  KIND = { rocky: 1, ice: 2, giant: 3, dust: 4, dwarf: 5 },
+  // Rust, ochre, basalt and highland rock, and four kinds of cloud, as seen from space.
+  ROCKS = [
+    [0.62, 0.34, 0.24],
+    [0.62, 0.47, 0.29],
+    [0.36, 0.35, 0.36],
+    [0.56, 0.41, 0.35],
+  ],
+  CLOUDS = [
+    [0.86, 0.66, 0.46],
+    [0.9, 0.78, 0.55],
+    [0.4, 0.62, 0.86],
+    [0.78, 0.56, 0.6],
+  ];
+const pick = (x, edges) => edges.filter((edge) => x >= edge).length;
+const clamp = (x, low = 0, high = 1) => Math.max(low, Math.min(high, x));
+
+// A direction in the orbital plane, seen from the ground. `ahead` is how far it lies past
+// the sun, counterclockwise; the sky carries everything from east to west.
+export function direction(hour, ahead, lift = 0) {
+  const h = hour - ahead,
+    up = Math.cos(h),
+    y = up * Math.sin(NOON) + lift * Math.cos(NOON),
+    z = up * Math.cos(NOON) - lift * Math.sin(NOON),
+    x = -Math.sin(h),
+    size = Math.hypot(x, y, z);
+  return [x / size, y / size, z / size];
+}
+// How much of the sun a nearer disk hides, 0 to 1.
+export function shade(sun, body) {
+  const gap = Math.acos(clamp(sun[0] * body[0] + sun[1] * body[1] + sun[2] * body[2], -1)),
+    small = Math.min(sun[3], body[3]);
+  return clamp((sun[3] + body[3] - gap) / (2 * small)) * Math.min(1, (body[3] / sun[3]) ** 2);
+}
+// Everything overhead at one moment, farthest first.
+export function skyFrom(state, id, hour, place = (body) => body.pos) {
+  const here = state.bodies.find((b) => b.id === id);
+  if (!here) return null;
+  const from = place(here),
+    star = state.bodies[0],
+    at = place(star),
+    toStar = Math.atan2(at.y - from.y, at.x - from.x),
+    distance = Math.hypot(at.x - from.x, at.y - from.y),
+    size = (body, far) => Math.asin(Math.min(0.985, body.radius / Math.max(far, 1e-9))),
+    sun = [...direction(hour, 0), size(star, distance)],
+    bodies = state.bodies
+      .filter((b) => b.id !== id && b.id !== 0)
+      .map((body) => {
+        const p = place(body),
+          dx = p.x - from.x,
+          dy = p.y - from.y,
+          far = Math.hypot(dx, dy),
+          family = body.parent !== null || here.parent !== null,
+          // Orbits are flat here; a hint of tilt keeps far worlds from stacking up.
+          lift = family ? 0 : (((body.id * 0.6180339) % 1) - 0.5) * 0.09,
+          light = Math.atan2(at.y - p.y, at.x - p.x);
+        return {
+          id: body.id,
+          kind: body.kind,
+          far,
+          view: [...direction(hour, Math.atan2(dy, dx) - toStar, lift), size(body, far)],
+          toSun: direction(hour, light - toStar),
+        };
+      })
+      .sort((a, b) => b.view[3] - a.view[3])
+      .slice(0, SKY_BODIES)
+      .sort((a, b) => b.far - a.far);
+  return {
+    sun,
+    distance,
+    bodies,
+    shade: bodies.reduce(
+      (most, b) => (b.far < distance ? Math.max(most, shade(sun, b.view)) : most),
+      0,
+    ),
+  };
+}
+// What the ground and the air are like, from the same readings the globe is drawn with.
+export function terrain(state, body, distance) {
+  const salt = (body.id * 0.6180339) % 1,
+    years = lifeYears(state, body.id),
+    orbits = new Map([...state.orbits, ...(state.moon_orbits || [])]),
+    mild = years > 0 || Boolean(orbits.get(body.id)?.habitable),
+    level = mild ? lifeLevel(years) : 0;
+  if (body.kind === 'giant') {
+    const hue = pick((salt * 3.7) % 1, [0.34, 0.56, 0.8]);
+    return {
+      deck: 1,
+      rock: CLOUDS[hue],
+      air: 0.9,
+      tint: CLOUDS[hue].map((c) => c * 0.62),
+      heat: 0,
+      frost: 0,
+      life: 0,
+    };
+  }
+  const heat = scorch(distance, heatMass(state.status.zone_inner)),
+    cold = distance > state.status.zone_outer,
+    ice = (body.material?.ice || 0) / body.mass;
+  return {
+    deck: 0,
+    rock: ROCKS[pick((salt * 5.3) % 1, [0.3, 0.55, 0.78])],
+    air: mild ? 1 : body.kind === 'dust' ? 0 : heat > 0 ? 0.45 : ice > 0.3 ? 0.22 : 0.1,
+    tint: mild ? [0.2, 0.43, 0.9] : heat > 0 ? [0.85, 0.42, 0.2] : [0.5, 0.62, 0.85],
+    heat,
+    frost: mild ? 0 : clamp(ice * 1.4 + (cold ? 0.25 : 0)),
+    // Bare shores already hold water; the seas themselves come with the first stage.
+    life: mild ? Math.max(0.4, level) : 0,
+  };
+}
+// Where a direction lands on the screen, 0 to 1 from the top left; null when behind.
+export function project([x, y, z], [yaw, pitch], lens, aspect) {
+  const u = Math.cos(yaw) * x - Math.sin(yaw) * z,
+    w = Math.sin(yaw) * x + Math.cos(yaw) * z,
+    v = Math.cos(pitch) * y - Math.sin(pitch) * w,
+    depth = Math.sin(pitch) * y + Math.cos(pitch) * w;
+  if (depth < -0.5) return null;
+  const reach = lens * (1 + depth);
+  return [0.5 + u / reach / aspect, 0.5 - v / reach];
+}
+const hourName = (hour) => {
+  const h = Math.atan2(Math.sin(hour), Math.cos(hour)),
+    up = Math.cos(h);
+  if (up < -0.25) return 'Night';
+  if (up < 0.18) return h < 0 ? 'Dawn' : 'Dusk';
+  return Math.abs(h) < 0.45 ? 'Noon' : h < 0 ? 'Morning' : 'Afternoon';
+};
+
+export class Ground {
+  constructor(app, id, { lost }) {
+    this.app = app;
+    this.id = id;
+    this.lost = lost;
+    this.look = [0, app.$('universe').clientWidth > app.$('universe').clientHeight ? 0.34 : 0.5];
+    this.hour = MORNING;
+    this.canvas = app.$('universe');
+    this.names = [];
+    this.caption = document.createElement('p');
+    this.caption.className = 'ground-caption';
+    this.canvas.after(this.caption);
+    this.stop = new AbortController();
+    const listen = (type, handler) =>
+      this.canvas.addEventListener(type, handler, { capture: true, signal: this.stop.signal });
+    let held = null;
+    // On the ground a drag turns the head; nothing reaches the controls of the orbital view.
+    listen('pointerdown', (event) => {
+      event.stopImmediatePropagation();
+      held = { id: event.pointerId, x: event.clientX, y: event.clientY };
+      this.canvas.setPointerCapture(event.pointerId);
+    });
+    listen('pointermove', (event) => {
+      event.stopImmediatePropagation();
+      if (held?.id !== event.pointerId) return;
+      const turn = (2 * this.lens()) / this.canvas.clientHeight;
+      this.turn((held.x - event.clientX) * turn, (event.clientY - held.y) * turn);
+      held = { ...held, x: event.clientX, y: event.clientY };
+    });
+    for (const type of ['pointerup', 'pointercancel'])
+      listen(type, (event) => {
+        event.stopImmediatePropagation();
+        held = null;
+      });
+    for (const type of ['wheel', 'dblclick', 'click'])
+      listen(type, (event) => {
+        event.stopImmediatePropagation();
+        if (type === 'wheel') event.preventDefault();
+      });
+    listen('keydown', (event) => {
+      const step = {
+        ArrowLeft: [-0.08, 0],
+        ArrowRight: [0.08, 0],
+        ArrowUp: [0, 0.06],
+        ArrowDown: [0, -0.06],
+      }[event.key];
+      if (!step) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      this.turn(...step);
+    });
+  }
+  turn(yaw, pitch) {
+    this.look = [this.look[0] + yaw, clamp(this.look[1] + pitch, -0.25, 1.35)];
+  }
+  // Half the height of the view, as a slope. Tall screens see a little more sky.
+  lens() {
+    return this.canvas.clientWidth > this.canvas.clientHeight ? 0.62 : 0.84;
+  }
+  close() {
+    this.stop.abort();
+    this.app.sound.ambience(null);
+    this.caption.remove();
+    for (const { tag } of this.names) tag.remove();
+  }
+  draw(renderer, time) {
+    const { state } = renderer,
+      body = state.bodies.find((b) => b.id === this.id),
+      step = Math.min(0.1, time - (this.time ?? time));
+    this.time = time;
+    renderer.cameraActiveUntil = performance.now() + 500;
+    if (!renderer.reduceMotion) this.hour += (step * 2 * Math.PI) / DAY_SECONDS;
+    if (body) {
+      this.last = skyFrom(
+        state,
+        this.id,
+        this.hour,
+        (b) => renderer.displayPositions.get(b.id) || b.pos,
+      );
+      this.land = terrain(state, body, this.last.distance);
+    } else if (!this.gone) this.gone = time;
+    const flash = this.gone ? clamp((time - this.gone) / 0.35) : 0;
+    if (this.gone && time - this.gone > 1.4) {
+      this.lost(this.id);
+      return false;
+    }
+    this.paint(renderer, flash);
+    this.write(state, body);
+    return true;
+  }
+  paint(renderer, flash) {
+    const { gl } = renderer,
+      { sun, bodies, distance, shade: hidden } = this.last,
+      { deck, rock, air, tint, heat, frost, life } = this.land,
+      { state } = renderer;
+    renderer.surface ||= renderer.program(fullscreenVertex, surfaceFragment);
+    const program = renderer.surface,
+      at = (name) => renderer.location(program, name),
+      one = (name, value) => gl.uniform1f(at(name), value),
+      nebula = shell(state.star_age, state.config.star_mass),
+      zone = (state.status.zone_inner + state.status.zone_outer) / 2,
+      // Eyes adapt, so a far sun is only a little dimmer.
+      bright = clamp(Math.sqrt(zone / distance), 0.42, 1.25);
+    gl.viewport(0, 0, gl.canvas.width, gl.canvas.height);
+    gl.useProgram(program);
+    gl.uniform2f(at('u_resolution'), gl.canvas.width, gl.canvas.height);
+    gl.uniform2f(at('u_look'), ...this.look);
+    one('u_time', renderer.reduceMotion ? 0 : this.time % 3600);
+    one('u_lens', this.lens());
+    one('u_seed', (this.id * 0.6180339) % 1);
+    one('u_life', life);
+    one('u_air', air);
+    one('u_heat', heat);
+    one('u_frost', frost);
+    one('u_deck', deck);
+    one('u_shade', hidden);
+    one('u_turn', this.hour);
+    one('u_red', redness(state.star_age));
+    one('u_flash', flash);
+    gl.uniform4f(at('u_sun'), ...sun);
+    gl.uniform3f(at('u_sunColor'), ...renderer.sunColor().map((c) => c * bright));
+    gl.uniform3f(at('u_airTint'), ...tint);
+    gl.uniform3f(at('u_rock'), ...rock);
+    gl.uniform2f(at('u_shell'), 1, nebula?.strength || 0);
+    gl.uniform1i(at('u_count'), bodies.length);
+    if (bodies.length) {
+      gl.uniform4fv(
+        at('u_body'),
+        bodies.flatMap((b) => b.view),
+      );
+      gl.uniform3fv(
+        at('u_toSun'),
+        bodies.flatMap((b) => b.toSun),
+      );
+      gl.uniform4fv(
+        at('u_tint'),
+        bodies.flatMap((b) => [...TINTS[b.kind], KIND[b.kind] + ((b.id * 0.6180339) % 1) * 0.99]),
+      );
+    }
+    gl.bindVertexArray(renderer.emptyVAO);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+  // Names beside the largest worlds in view, and a caption for where this is.
+  write(state, body) {
+    const { air, life } = this.land;
+    this.app.sound.ambience({ wind: air, sea: life > 0.35 ? 1 : 0 });
+    if (body) {
+      const text = `${label(this.id)} · ${describe(body, state)} · ${hourName(this.hour)}`;
+      if (text !== this.caption.textContent) this.caption.textContent = text;
+    }
+    const aspect = this.canvas.clientWidth / this.canvas.clientHeight,
+      lens = this.lens(),
+      seen = this.last.bodies
+        .filter((b) => b.view[1] > 0.03 && b.kind !== 'dust')
+        .map((b) => ({ b, at: project(b.view, this.look, lens, aspect) }))
+        .filter(({ at }) => at && at[0] > 0.03 && at[0] < 0.97 && at[1] > 0.04 && at[1] < 0.96)
+        .sort((p, q) => q.b.view[3] - p.b.view[3])
+        .slice(0, 5);
+    while (this.names.length < seen.length) {
+      const tag = document.createElement('span');
+      tag.className = 'sky-name';
+      this.caption.after(tag);
+      this.names.push({ tag, text: '' });
+    }
+    this.names.forEach((entry, i) => {
+      const { tag } = entry,
+        item = seen[i];
+      if (tag.hidden !== !item) tag.hidden = !item;
+      if (!item) return;
+      const text = label(item.b.id);
+      if (text !== entry.text) tag.textContent = entry.text = text;
+      const drop =
+        Math.min(0.3, Math.tan(item.b.view[3] / 2) / lens) * this.canvas.clientHeight + 9;
+      tag.style.transform = `translate(${(item.at[0] * this.canvas.clientWidth).toFixed(1)}px, ${(item.at[1] * this.canvas.clientHeight + drop).toFixed(1)}px) translateX(-50%)`;
+    });
+  }
+}

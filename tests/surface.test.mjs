@@ -1,0 +1,68 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { direction, project, shade, skyFrom, terrain } from '../web/surface.js';
+
+const near = (a, b, within = 1e-6) => Math.abs(a - b) < within;
+const world = (id, kind, x, y, extra = {}) => ({
+  id,
+  kind,
+  mass: 3e-6,
+  radius: 0.002,
+  parent: null,
+  pos: { x, y },
+  material: { rock: 3e-6, ice: 0, gas: 0 },
+  ...extra,
+});
+const system = (...bodies) => ({
+  bodies: [world(0, 'star', 0, 0, { radius: 0.055, mass: 1 }), ...bodies],
+  orbits: [],
+  moon_orbits: [],
+  life: [],
+  status: { zone_inner: 0.85, zone_outer: 1.55 },
+});
+test('the sky turns from east to west and is highest in the south', () => {
+  const [x, y, z] = direction(0, 0);
+  assert.ok(near(x, 0) && y > 0.5 && z > 0.5);
+  assert.ok(direction(-1, 0)[0] > 0, 'the morning sun is in the east');
+  assert.ok(direction(1, 0)[0] < 0, 'and sets in the west');
+  assert.ok(direction(Math.PI, 0)[1] < 0, 'at midnight it is below the ground');
+});
+test('worlds hang where the engine has them, at their true angular size', () => {
+  const { sun, bodies } = skyFrom(
+    system(world(1, 'rocky', 1, 0), world(2, 'giant', 2, 0, { radius: 0.02 })),
+    1,
+    0,
+  );
+  assert.ok(near(sun[3], Math.asin(0.055)));
+  assert.ok(near(bodies[0].view[3], Math.asin(0.02)));
+  // Straight away from the star is the far side of the sky at noon.
+  assert.ok(bodies[0].view[1] < -0.5);
+  assert.equal(skyFrom(system(), 9, 0), null);
+});
+test('a giant between its moon and the star makes an eclipse, and one behind does not', () => {
+  const giant = (x) => world(2, 'giant', x, 0, { radius: 0.013 }),
+    moon = world(1, 'rocky', 1.03, 0, { parent: 2 });
+  assert.equal(skyFrom(system(moon, giant(1)), 1, 0).shade, 1);
+  assert.equal(skyFrom(system(moon, giant(1.06)), 1, 0).shade, 0);
+  assert.ok(shade([0, 0, 1, 0.1], [0, 0, 1, 0.05]) < 0.3, 'a small world only takes a bite');
+});
+test('the ground follows climate, kind and history', () => {
+  const at = (x, extra, state = {}) => {
+      const body = world(1, 'rocky', x, 0, extra),
+        full = { ...system(body), ...state };
+      return terrain(full, body, x);
+    },
+    warm = [[1, { habitable: true }]];
+  assert.ok(at(0.25).heat > 0.5);
+  assert.equal(at(1.1, {}, { orbits: warm }).air, 1);
+  assert.ok(at(1.1, {}, { orbits: warm, life: [{ id: 1, ticks: 512 * 45 }] }).life >= 3);
+  assert.ok(at(4, { kind: 'ice', material: { rock: 0, ice: 3e-6, gas: 0 } }).frost === 1);
+  assert.equal(at(3, { kind: 'giant' }).deck, 1);
+});
+test('names land on the worlds they belong to', () => {
+  const ahead = [0, Math.sin(0.3), Math.cos(0.3)];
+  assert.ok(project(ahead, [0, 0.3], 0.6, 1.6).every((v) => near(v, 0.5)));
+  const [x] = project([0.3, 0.3, 0.9], [0, 0.3], 0.6, 1.6);
+  assert.ok(x > 0.5, 'east is on the right when facing south');
+  assert.equal(project([0, 0, -1], [0, 0], 0.6, 1.6), null);
+});

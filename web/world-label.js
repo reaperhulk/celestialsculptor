@@ -35,6 +35,7 @@ export function installWorldLabel(app) {
   });
   canvas.addEventListener('pointerleave', () => (pointer = null));
   function subject(renderer) {
+    if (renderer.ground) return null;
     // The star needs no caption, and a tour introduces each world as it arrives.
     if (renderer.director) return renderer.director.subject;
     const place = (body) => renderer.displayPositions.get(body.id) || body.pos;

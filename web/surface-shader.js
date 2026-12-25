@@ -1,0 +1,181 @@
+// The sky and the ground as seen by someone standing on a world. Directions are unit
+// vectors with x east, y up and z toward the south, where the planets pass.
+export const SKY_BODIES = 12;
+export const surfaceFragment = `#version 300 es
+precision highp float;
+uniform vec2 u_resolution,u_look;
+uniform float u_time,u_lens,u_seed,u_life,u_air,u_heat,u_frost,u_deck,u_shade,u_turn,u_red,u_flash;
+uniform vec4 u_sun;
+uniform vec3 u_sunColor,u_airTint,u_rock;
+uniform vec2 u_shell;
+uniform int u_count;
+uniform vec4 u_body[${SKY_BODIES}],u_tint[${SKY_BODIES}];
+uniform vec3 u_toSun[${SKY_BODIES}];
+out vec4 outColor;
+float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float hash3(vec3 p){p=fract(p*.3183099+vec3(.1,.2,.3));p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
+float fbm(vec2 p){float s=0.,a=.5;for(int i=0;i<5;i++){s+=a*noise(p);p=mat2(1.6,1.2,-1.2,1.6)*p+7.3;a*=.5;}return s;}
+float ridge(float a,float f,float s){return fbm(vec2(a*f+s*13.,s*7.));}
+vec3 stars(vec3 d){
+ // The sky turns with the day, about an axis tipped toward the north.
+ float c=cos(u_turn),s=sin(u_turn);vec3 e=vec3(c*d.x+s*d.z,d.y,c*d.z-s*d.x);
+ vec3 col=vec3(0.);
+ for(int k=0;k<2;k++){
+  float size=k==0?46.:19.;vec3 g=e*size,i=floor(g),f=fract(g)-.5;
+  float pick=hash3(i+float(k)*31.);
+  if(pick>.8){vec3 o=(vec3(hash3(i+3.),hash3(i+5.),hash3(i+9.))-.5)*.6;float r=length(f-o)*u_resolution.y/(size*2.*u_lens);
+   col+=mix(vec3(.6,.78,1.),vec3(1.,.82,.6),hash3(i+7.))*exp(-r*r*(k==0?1.1:.55))*(k==0?.55:1.1)*(.4+hash3(i+13.));}
+ }
+ float band=exp(-pow(dot(e,normalize(vec3(.5,.62,-.3)))*3.2,2.));
+ float cloud=fbm(e.xy*3.+e.z*2.+u_seed*9.);
+ col+=band*(vec3(.16,.2,.36)+vec3(.34,.2,.26)*cloud)*(.2+2.2*cloud*cloud);
+ return col;
+}
+float day(){return smoothstep(-.12,.22,u_sun.y)*(1.-.93*u_shade);}
+vec3 air(vec3 d){
+ float up=max(d.y,0.),thick=exp(-up*3.4),mu=dot(d,u_sun.xyz),low=exp(-abs(u_sun.y)*5.);
+ float side=pow(max(dot(normalize(d.xz+1e-5),normalize(u_sun.xz+1e-5)),0.),2.);
+ vec3 col=mix(u_airTint*.8,mix(u_airTint,vec3(.8,.9,1.),.42)*1.15,thick)*day();
+ vec3 dusk=mix(u_sunColor,vec3(1.,.34,.13),.7)*1.35;
+ col=mix(col,dusk*(.35+.65*side),min(1.,low*thick*(.45+.8*side))*(1.-.9*u_shade)*smoothstep(-.25,-.02,u_sun.y));
+ col+=u_sunColor*(.16*pow(max(mu,0.),6.)+.5*pow(max(mu,0.),90.))*smoothstep(-.12,.04,u_sun.y)*(1.-u_shade);
+ return col*u_air+vec3(.006,.009,.018)*u_air;
+}
+vec3 sky(vec3 d){
+ float dark=1.-min(1.,day()*u_air*1.25);
+ vec3 col=stars(d)*dark*dark*(u_air<.05?mix(1.,.55,day()):1.);
+ // Inside the shell of a dead star, the whole sky glows.
+ if(u_shell.y>0.){float w=fbm(d.xy*3.+d.z*2.);col+=u_shell.y*(vec3(.04,.23,.24)*w*w*2.2+vec3(.34,.07,.11)*pow(fbm(d.zx*4.+3.),3.)*3.);}
+ col+=air(d);
+ float ang=acos(clamp(dot(d,u_sun.xyz),-1.,1.)),px=2.*u_lens/u_resolution.y,R=u_sun.w;
+ float disk=1.-smoothstep(R-px,R+px,ang);
+ // A light too small to resolve still dazzles.
+ col+=u_sunColor*(exp(-max(0.,ang-R)/max(.012,R*.4))*1.1+exp(-ang/max(.06,R*2.4))*.34)*(1.-u_shade)*(1.-disk);
+ if(disk>0.){
+  float limb=sqrt(max(0.,1.-pow(ang/R,2.)));
+  vec3 side=normalize(cross(u_sun.xyz,vec3(0,1,0))),top=cross(side,u_sun.xyz);
+  vec2 q=vec2(dot(d,side),dot(d,top))/R;
+  float cells=(.62*fbm(q*9.+u_time*.012)+.38*fbm(q*3.+5.));
+  vec3 plain=mix(u_sunColor,vec3(1.),.8)*(2.6+.9*limb);
+  vec3 giant=mix(u_sunColor*vec3(.8,.42,.3),mix(u_sunColor,vec3(1.,.8,.45),.6)*1.5,smoothstep(.3,.74,cells))*(.3+.62*limb);
+  col=mix(col,mix(plain,giant,u_red),disk);
+ }
+ for(int i=0;i<u_count;i++){
+  vec4 b=u_body[i],t=u_tint[i];float a=acos(clamp(dot(d,b.xyz),-1.,1.));
+  if(b.w<px*1.3){
+   // Too small for a disk: a steady light, brighter for bigger and nearer worlds.
+   float s=a/px;col+=t.rgb*(exp(-s*s*.32)*1.5+exp(-s*.55)*.35)*min(1.6,.25+b.w/px)*(1.-.75*day()*u_air);
+   continue;
+  }
+  // During an eclipse the hidden sun lights the rim of whatever covers it.
+  if(t.w>=1.&&u_shade>.2)col+=mix(vec3(1.,.45,.2),u_sunColor,.4)*u_shade*(floor(t.w)==3.?1.2:.7)*exp(-abs(a-b.w)/(px*2.5+.004))*step(length(cross(b.xyz,u_sun.xyz)),b.w+u_sun.w)*exp(-ang*1.6);
+  if(a>b.w+px)continue;
+  float cover=1.-smoothstep(b.w-px,b.w+px,a);
+  vec3 side=normalize(cross(b.xyz,vec3(0,1,0))),top=cross(side,b.xyz);
+  vec2 q=vec2(dot(d,side),dot(d,top))/sin(b.w);
+  vec3 n=vec3(q,sqrt(max(0.,1.-dot(q,q))));
+  vec3 L=vec3(dot(u_toSun[i],side),dot(u_toSun[i],top),dot(u_toSun[i],-b.xyz));
+  float lit=smoothstep(-.06,.5,dot(n,L)),id=t.w;
+  vec3 face=t.rgb;
+  float kind=floor(id),salt=fract(id)*40.;
+  if(kind==3.){float y=n.y*(1.+.05*fbm(n.xy*7.+salt))+.03*fbm(vec2(n.x*5.+u_time*.01,n.y*18.)+salt);
+   float belt=.6*noise(vec2(salt,y*8.))+.4*noise(vec2(salt,y*21.));face*=.55+.85*belt;}
+  else if(kind<5.)face*=.55+.8*fbm(n.xy*4./(.5+n.z)+salt);
+  else{face*=1.1;lit=.55+.45*n.z;}
+  vec3 shown=face*lit*1.15;
+  // The unlit part keeps the color of the sky in front of it, but hides the stars.
+  float veil=u_air*day();
+  col=mix(col,shown*(1.-.35*veil)+air(d)*mix(.9,.8,lit),cover);
+ }
+ if(u_life>.9||u_deck>.5){
+  float up=max(d.y,.0);vec2 p=d.xz/(up+.16);
+  float c=fbm(p*1.1+vec2(u_time*.012,u_seed*20.)),body=smoothstep(.52,.78,c)*smoothstep(.0,.12,up)*.72;
+  vec3 lit=mix(vec3(1.),u_sunColor,.45)*(.12+.95*day());
+  lit=mix(lit,vec3(1.,.5,.3)*.8,exp(-abs(u_sun.y)*7.)*.7*(1.-u_shade));
+  col=mix(col,lit*(.55+.6*smoothstep(.8,.5,c)),body*(.15+.85*max(day(),.12)));
+ }
+ return col;
+}
+vec3 glare(){return mix(u_sunColor,vec3(1.),.62*(1.-u_red))*1.45*max(0.,min(1.,u_sun.y*2.2+.06))*(1.-.95*u_shade);}
+void main(){
+ vec2 uv=(gl_FragCoord.xy*2.-u_resolution)/u_resolution.y*u_lens;
+ // Stereographic, so a sun near the edge of the view stays round.
+ vec2 s=uv*.5;vec3 d=vec3(2.*s,1.-dot(s,s))/(1.+dot(s,s));
+ float cp=cos(u_look.y),sp=sin(u_look.y),cy=cos(u_look.x),sy=sin(u_look.x);
+ d=vec3(d.x,cp*d.y+sp*d.z,cp*d.z-sp*d.y);d=vec3(cy*d.x+sy*d.z,d.y,cy*d.z-sy*d.x);
+ float az=atan(d.x,d.z),e=asin(clamp(d.y,-1.,1.)),D=day(),px=2.*u_lens/u_resolution.y;
+ vec3 haze=air(normalize(vec3(d.x,.03,d.z)))+vec3(.004,.006,.012),col=vec3(0.);
+ vec3 light=glare()+u_airTint*u_air*D*.42+vec3(.11,.15,.25);
+ float green=smoothstep(1.2,2.4,u_life),town=smoothstep(2.4,3.2,u_life),night=1.-smoothstep(.0,.55,D);
+ if(u_deck>.5){
+  // No ground on a giant: a sea of cloud, far below and always moving.
+  float roll=.05*ridge(az,2.2,u_seed+1.)-.03;
+  if(e>roll)col=sky(d);else{
+   float far=1.3/max(.02,-(d.y)+.05);vec2 p=d.xz*far;
+   float c=fbm(p*.55+vec2(u_time*.03,u_seed*9.)),f=fbm(p*1.7-vec2(u_time*.05,0.)+c*2.);
+   float shade=.32+1.1*smoothstep(.25,.8,.6*c+.4*f);
+   col=mix(u_rock*shade*(light*1.15),haze,1.-exp(-far*.055));
+  }
+ }else{
+  float rough=mix(1.,.6,green);
+  float h2=.012+.13*rough*pow(ridge(az,2.6,u_seed+2.),1.5),h1=-.004+.075*rough*ridge(az,5.,u_seed+5.)-.012,h0=-.075+.06*ridge(az,3.4,u_seed+8.);
+  // Forests roughen the near slopes; cities raise a skyline.
+  h1+=green*.0075*(.4+noise(vec2(az*230.,3.)))*step(.2,green);
+  h0+=green*.013*(.3+noise(vec2(az*120.,8.)));
+  float cell=az*85.,id=floor(cell),district=smoothstep(.42,.62,noise(vec2(az*2.6+u_seed*5.,4.)));
+  float tower=town*district*step(.32,hash(vec2(id,2.)))*(.012+.05*pow(hash(vec2(id,5.)),2.6));
+  float city=max(h1,-.002)+tower*step(.08,fract(cell))*step(fract(cell),.92);
+  bool wet=u_life>.35;
+  float shore=-.05-.05*noise(vec2(az*1.7+u_seed*3.,1.))-.012*noise(vec2(az*14.,2.));
+  if(e>h2&&e>city&&e>h1)col=sky(d);
+  else if(e>h0){
+   if(e>city&&e>h1){
+    // Far mountains, mostly the color of the air.
+    float s=fbm(vec2(az*30.,e*60.)+u_seed*5.);vec3 stone=mix(u_rock,vec3(.85,.9,1.),max(u_frost,smoothstep(.07,.11,e+.03*s)*u_air*.8));
+    col=mix(stone*(.35+.5*s)*light,haze,.25+.5*u_air);
+   }else if(e<=h1&&wet&&e<max(-.004,shore*.1)&&e>shore){
+    // Open water, wrinkled so that low light runs across it.
+    float far=.05/max(.004,-e);vec2 p=vec2(az*far*30.,far*40.);
+    float w=noise(p*1.4+vec2(0.,u_time*.7))-.5+.5*(noise(p*3.7-vec2(u_time*.5,0.))-.5);
+    vec3 m=normalize(vec3(d.x+w*.07,-d.y+.02+abs(w)*.14,d.z));
+    vec3 look=air(m)+stars(m)*.25*night;
+    float glint=pow(max(0.,dot(normalize(vec3(d.x+w*.10,-d.y+w*.09,d.z)),u_sun.xyz)),260.);
+    col=look*mix(.62,.8,smoothstep(-.06,0.,e))+vec3(.0,.035,.05)*D+u_sunColor*glint*2.2*(1.-u_shade)*step(-.05,u_sun.y);
+    // City light trembles on the water below it.
+    col+=vec3(1.,.72,.38)*town*district*night*.12*(.5+w)*exp(e*30.);
+   }else if(e>h1&&e<=city){
+    vec2 room=vec2(fract(cell)*5.,e*620.);float on=step(.5,hash(floor(room)+id*7.))*step(.25,fract(room.x))*step(.3,fract(room.y));
+    col=mix(vec3(.10,.12,.15)*(light+.03)*2.2,haze,.35*u_air*D)+vec3(1.,.77,.44)*on*(night*1.05+.03);
+   }else{
+    float s=fbm(vec2(az*55.,e*190.)+u_seed*3.);vec3 slope=mix(u_rock,vec3(.10,.21,.09),green);
+    slope=mix(slope,vec3(.86,.92,1.),u_frost*.8);
+    col=mix(slope*(.3+.9*s)*light,haze,.42*u_air);
+    col+=vec3(1.,.74,.4)*town*night*step(.93,hash(floor(vec2(az*420.,e*420.))))*district*.8;
+   }
+  }else{
+   // The ground at your feet.
+   float far=.32/max(.03,-(e)+.02);vec2 p=d.xz*far*2.4+u_seed*11.;
+   float s=fbm(p*2.),grain=fbm(p*9.);
+   vec3 soil=mix(u_rock,mix(vec3(.09,.17,.06),vec3(.20,.25,.09),grain),green);
+   soil=mix(soil,vec3(.88,.93,1.),u_frost*(.55+.45*s));
+   col=soil*(.22+.62*s+.5*grain)*light;
+   if(u_air<.3){vec2 i=floor(p*.8),f=fract(p*.8)-.5;float r=length(f-(vec2(hash(i),hash(i+9.))-.5)*.5)/(.12+.24*hash(i+3.));col*=1.-.45*smoothstep(1.,.75,r)+.4*smoothstep(.2,.0,abs(r-1.));}
+   col+=vec3(1.,.26,.05)*u_heat*(1.-smoothstep(.0,.045,abs(fbm(p*1.3+4.)-.5)))*(.8+.2*sin(u_time+s*9.));
+   col=mix(col,haze,.18*u_air*smoothstep(-.3,-.05,e));
+  }
+  // Ships climb from the city on their own light.
+  if(u_life>3.6)for(int k=0;k<3;k++){
+   float t=fract(u_time/17.+float(k)*.37),turn=floor(u_time/17.+float(k)*.37);
+   float a0=-.9+1.8*hash(vec2(turn,float(k))),lift=t*t*1.5;
+   vec2 at=vec2(a0+.25*t*t,.01+lift),q=vec2((az-at.x)*cos(at.y),e-at.y);
+   float glow=exp(-length(q)*260.)+.35*exp(-abs(q.x+q.y*.12)*420.)*smoothstep(-.12*t-.01,0.,q.y)*step(q.y,0.);
+   if(e>h1)col+=vec3(1.,.86,.66)*glow*1.4*(1.-t)*smoothstep(0.,.04,t);
+  }
+ }
+ col=mix(col,vec3(1.,.9,.75)*2.,u_flash);
+ col=1.-exp(-col*1.25);
+ vec2 v=gl_FragCoord.xy/u_resolution-.5;col*=1.-.32*dot(v,v)*1.6;
+ col+=(fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.005838))))-.5)/255.;
+ outColor=vec4(col,1.);
+}`;

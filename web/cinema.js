@@ -1,6 +1,7 @@
 // Cinema view: the system fills the screen while the camera drifts between worlds.
 import { installRecorder } from './recorder.js';
 import { G, coast } from './geometry.js';
+import { lifeYears } from './life.js';
 
 export const SHOT_SECONDS = 12;
 const TRAVEL_SECONDS = 3.5;
@@ -193,8 +194,16 @@ export function installCinema(app) {
     clearTimeout(fade);
     fade = setTimeout(() => $('cinema-bar').classList.add('resting'), 3500);
   };
+  // Back to orbit from the ground, if that is where we are.
+  const rise = () => {
+    const { ground } = app.renderer;
+    app.renderer.ground = null;
+    ground?.close();
+    $('cinema-stand').textContent = 'Stand on a world';
+  };
   const tour = (on) => {
     const renderer = app.renderer;
+    if (on) rise();
     renderer.director = on ? new Director(renderer, performance.now()) : null;
     $('cinema-tour').setAttribute('aria-pressed', String(on));
   };
@@ -220,6 +229,7 @@ export function installCinema(app) {
     if (!saved) return;
     const renderer = app.renderer;
     recorder.stop();
+    rise();
     tour(false);
     clearTimeout(fade);
     document.body.classList.remove('cinema');
@@ -231,6 +241,35 @@ export function installCinema(app) {
     renderer.cameraActiveUntil = performance.now() + 400;
     saved = null;
     $('cinema').focus({ preventScroll: true });
+  }
+  // The next world worth standing on: the selected one first, then any other.
+  function footing() {
+    const worlds = app.renderer.state.bodies.filter((b) => !['star', 'dwarf'].includes(b.kind));
+    return (worlds.find((b) => b.id === app.selectedBody) || subjectsOf(worlds))?.id;
+  }
+  const subjectsOf = (worlds) =>
+    worlds.find((b) => lifeYears(app.renderer.state, b.id) > 0) ||
+    worlds.find((b) => b.kind !== 'dust') ||
+    worlds[0];
+  async function stand(id = footing()) {
+    if (id === undefined) return toast('Place a world first, then stand on it.');
+    try {
+      const { Ground } = await import('./surface.js');
+      if (!saved) enter();
+      tour(false);
+      rise();
+      app.renderer.ground = new Ground(app, id, {
+        lost: () => {
+          rise();
+          app.renderer.fit();
+          toast('The ground is gone. Back to orbit.');
+        },
+      });
+      $('cinema-stand').textContent = 'Back to orbit';
+      wake();
+    } catch (error) {
+      toast(error.message);
+    }
   }
   async function picture() {
     try {
@@ -271,6 +310,8 @@ export function installCinema(app) {
   $('cinema').onclick = enter;
   $('cinema-exit').onclick = leave;
   $('cinema-photo').onclick = picture;
+  $('cinema-stand').onclick = () => (app.renderer.ground ? rise() : stand());
+  $('stand-here').onclick = () => stand(app.selectedBody);
   $('cinema-tour').onclick = () => tour(!app.renderer.director);
   // Taking hold of the scene hands the camera over until the tour is resumed.
   $('universe').addEventListener('pointerdown', () => saved && tour(false));

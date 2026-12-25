@@ -155,6 +155,10 @@ nebula and leaves a white dwarf with a small warm band of its own.
 There, select a world to throw a comet, a world or a giant at it, or
 send in a comet shower. The chronicle under the journal tells what happened.
 
+Select any world and choose **Stand on this world** to see its sky from the ground: the
+star, moons and planets where they really are, with phases, eclipses and sunsets, over
+craters, ice, lava, seas or city lights.
+
 Calm worlds come to life. One that keeps its whole orbit in the green band grows seas
 after 5 years, forests after 15, city lights after 40 and ships after 80. A failing
 climate undoes them, and a heavy impact ends them at once.

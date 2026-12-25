@@ -7,6 +7,7 @@ import { localReferences } from './references.mjs';
 import { verifyToolchainContracts } from './contracts.mjs';
 import { verifyStyleTokens } from './style-contracts.mjs';
 import { measurePayload, reportPayload } from './payload.mjs';
+import { moduleGraph, preloadLinks } from './preload.mjs';
 import { minifySource, minified } from './minify.mjs';
 import { SAVE_VERSION } from '../web/version.js';
 import { resolve, dirname } from 'node:path';
@@ -52,7 +53,14 @@ for (const name of await readdir('web')) {
   const source = await readFile(`web/${name}`);
   const expected = minified(name)
     ? Buffer.from(await minifySource(name, source.toString()))
-    : source;
+    : name === 'index.html'
+      ? Buffer.from(
+          preloadLinks(
+            source.toString(),
+            await moduleGraph('app.js', (n) => readFile(`web/${n}`, 'utf8')),
+          ),
+        )
+      : source;
   assert.deepEqual(
     await readFile(`dist/${name}`),
     expected,

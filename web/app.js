@@ -470,6 +470,7 @@ function inspect() {
     updateMoonRegion(body);
   }
   $('watch-orbit').disabled = !body || body.id === 0;
+  $('stand-here').disabled = !body || ['star', 'dwarf'].includes(body.kind);
   $('follow-body').disabled = !body;
   $('show-orbit').disabled = !body || body.id === 0;
   $('nudge-controls').hidden = !body || body.id === 0 || !state?.burns_available;

@@ -2589,3 +2589,33 @@ ships leave, and the card waits for them.
 Validation: engine tests lose all twelve by waiting, win each with at least two different
 timings, earn every medal, and reload one mid-flight. The first was also won in the browser
 by following the goal line alone.
+
+### 217 — Announce every module
+Review needs: the page loads about seventy small modules, and a browser learned of each one
+only after reading the one that imports it, a round trip for every level.
+Implemented: the build walks the static imports and lists them as module preloads ahead of
+the stylesheet. Files stay separate, so tests and caching work as before.
+Validation: tests follow imports, re-exports and lazy imports, and compare the links with
+the real graph.
+
+### 218 — Stand on a world
+Review needs: every world is only ever seen from far above. A red giant, a close moon or a
+city at night deserve to be seen by someone who lives there.
+Implemented: "Stand on this world" shows its sky from the ground. The star, moons and
+planets hang where the engine has them, at the angular size of their contact radius, with
+phases and eclipses. The ground follows the world: craters, ice, lava, seas, forests, a
+lit skyline, rising ships, or the cloud tops of a giant. Drag or use the arrow keys to look
+around; pictures and clips work there too. The code loads on first use.
+Validation: unit tests for direction, size, eclipses, terrain and names; a browser test for
+entering, looking and leaving. Limits: sizes are as enlarged as everywhere in the game, and
+the length of the day is invented.
+
+### 219 — Wind, surf and room on a phone
+Review needs: the ground was silent, and on a phone the row of cinema buttons ran off both
+edges of the screen, so Exit could not be reached.
+Implemented: with sound on, a world with air has wind and one with seas has surf, swelling
+slowly and fading out on the way back to orbit. The cinema buttons wrap onto a second row on
+narrow screens, and a tall screen looks higher into the sky.
+Validation: an audio test for one set of nodes per visit and none left after it; output
+measured below the music in a browser; a browser test that every cinema button fits in 360
+pixels. The build check now expects the preload links of iteration 217.

@@ -1,6 +1,7 @@
 import { spawnSync, execFileSync } from 'node:child_process';
 import { cp, mkdir, rm, writeFile, readFile, readdir } from 'node:fs/promises';
 import { minifySource, minified } from './minify.mjs';
+import { preloadModules } from './preload.mjs';
 import { assetManifest } from './integrity.mjs';
 import { verifyToolchainContracts } from './contracts.mjs';
 import assert from 'node:assert/strict';
@@ -33,6 +34,7 @@ for (const name of await readdir('dist'))
       `dist/${name}`,
       await minifySource(name, await readFile(`dist/${name}`, 'utf8')),
     );
+await preloadModules('dist');
 // Keep symbol-bearing output for profiling while shipping only executable data.
 run('wasm-bindgen', [
   'target/wasm32-unknown-unknown/release/celestial_wasm.wasm',
