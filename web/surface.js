@@ -218,6 +218,9 @@ export const behind = (world, bodies) =>
       b.view[0] * world.view[0] + b.view[1] * world.view[1] + b.view[2] * world.view[2] >
         Math.cos(Math.max(0, b.view[3] - world.view[3])),
   );
+// Nobody sees a world beside the sun, unless it is as large.
+export const outshone = ([x, y, z, size], sun) =>
+  size < sun[3] && x * sun[0] + y * sun[1] + z * sun[2] > Math.cos(sun[3] + 0.04);
 // Where a direction lands on the screen, 0 to 1 from the top left; null when behind.
 export function project([x, y, z], [yaw, pitch], lens, aspect) {
   const u = Math.cos(yaw) * x - Math.sin(yaw) * z,
@@ -554,7 +557,13 @@ export class Ground {
     const aspect = this.canvas.clientWidth / this.canvas.clientHeight,
       lens = this.lens(),
       seen = (veil ? [] : this.last.bodies)
-        .filter((b) => b.view[1] > 0.03 && b.kind !== 'dust' && !behind(b, this.last.bodies))
+        .filter(
+          (b) =>
+            b.view[1] > 0.03 &&
+            b.kind !== 'dust' &&
+            !behind(b, this.last.bodies) &&
+            !outshone(b.view, this.last.sun),
+        )
         .map((b) => ({ b, at: project(b.view, this.look, lens, aspect) }))
         .filter(({ at }) => at && at[0] > 0.03 && at[0] < 0.97 && at[1] > 0.04 && at[1] < 0.96)
         .sort((p, q) => q.b.view[3] - p.b.view[3])

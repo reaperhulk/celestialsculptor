@@ -5,6 +5,7 @@ import {
   behind,
   direction,
   firstLook,
+  outshone,
   project,
   ringOver,
   shade,
@@ -146,4 +147,11 @@ test('a world behind a nearer one loses its name', () => {
   assert.ok(!behind(at(0.1, 0.02, 0.5), [giant]), 'in front of it');
   assert.ok(!behind(at(0.31, 0.02, 2), [giant]), 'still peeking out');
   assert.ok(!behind(giant, [giant]));
+});
+test('a small world beside the sun loses its name to the glare', () => {
+  const at = (angle, size) => [Math.sin(angle), 0, Math.cos(angle), size],
+    sun = at(0, 0.05);
+  assert.ok(outshone(at(0.06, 0.002), sun));
+  assert.ok(!outshone(at(0.2, 0.002), sun), 'clear of it');
+  assert.ok(!outshone(at(0.02, 0.3), sun), 'a giant that hides the sun');
 });

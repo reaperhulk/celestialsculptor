@@ -3101,3 +3101,10 @@ showed it, but a step with the keyboard or a scroll to a field could push the wh
 On a phone the atlas still cut the goal of a contract after two lines.
 Implemented: each panel holds what is placed inside it, and a card has room for four lines.
 Validation: a browser test walks through the panels of a running system on a phone and on a desktop.
+
+### 272 — Names out of the glare
+Review needs: from the ground the name of a small world was printed across the sun, and a note about the
+system seen from above hung over the hills.
+Implemented: a world beside the sun goes unnamed unless it is as large as the sun, and landing clears
+the last note.
+Validation: node test; looked at three skies again.

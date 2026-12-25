@@ -257,6 +257,8 @@ export function installCinema(app) {
     try {
       const { Ground } = await import('./surface.js');
       if (!saved) enter();
+      // What was said about the system from above stays up there.
+      $('toast').hidden = true;
       tour(false);
       rise();
       app.renderer.ground = new Ground(app, id, {
