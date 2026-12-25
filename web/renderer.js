@@ -3,7 +3,7 @@ import { primary, project, unproject } from './geometry.js';
 import { COMET_LIMIT, cometActivity, cometTail, impactSparks } from './effects.js';
 import { cueOf, lifeLevel, lifeYears } from './life.js';
 import { VertexStream, PlanetStream, LINE_CAPACITY, POINT_FLOATS } from './vertices.js';
-import { dustFragment, planetVertex, planetFragment } from './planet-shaders.js';
+import { dustFragment, dustVertex, planetVertex, planetFragment } from './planet-shaders.js';
 import {
   fullscreenVertex,
   nebulaFragment,
@@ -22,6 +22,7 @@ import {
   orbitPath,
   strongestPerturber,
   fitZoom,
+  ringGlow,
   scorch,
   RED_DWARF,
   companionLight,
@@ -63,6 +64,7 @@ const PULSES = {
   life: { color: [0.5, 1, 0.66], reach: 0.1, seconds: 2.2, scaled: true, rings: 2 },
   extinct: { color: [1, 0.36, 0.3], reach: 0.14, seconds: 2.6, scaled: true, rings: 2 },
   complete: { color: [1, 0.83, 0.5], reach: 6.5, seconds: 3.6, rings: 3 },
+  ring: { color: [0.95, 0.85, 0.66], reach: 0.14, seconds: 2.6, scaled: true, rings: 3 },
   star: { color: [1, 0.62, 0.34], reach: 5, seconds: 3.6, rings: 2 },
   ignite: { color: [1, 0.4, 0.22], reach: 2.4, seconds: 3, rings: 3 },
 };
@@ -104,6 +106,7 @@ export class Renderer {
     this.lightScratch = new Float64Array(3);
     this.glowScratch = new Float64Array(3);
     this.lifeById = new Map();
+    this.ringById = new Map();
     this.lifeShown = new Map();
     this.ward = null;
     this.fleet = null;
@@ -194,7 +197,7 @@ export class Renderer {
     this.queue = new FrameQueue(gl);
     this.surface = null;
     this.points = this.program(planetVertex, planetFragment);
-    this.dust = this.program(planetVertex, dustFragment);
+    this.dust = this.program(dustVertex, dustFragment);
     this.lines = this.program(lineVertex, lineFragment);
     this.background = this.program(fullscreenVertex, backdropFragment);
     this.skyPainter = this.program(fullscreenVertex, skyFragment);
@@ -213,7 +216,7 @@ export class Renderer {
     gl.bufferData(gl.ARRAY_BUFFER, this.pointStream.data.byteLength, gl.DYNAMIC_DRAW);
     this.pointBufferBytes = this.pointStream.data.byteLength;
     this.pointsFrom(0);
-    for (let loc = 0; loc < 9; loc++) {
+    for (let loc = 0; loc < 10; loc++) {
       gl.enableVertexAttribArray(loc);
       gl.vertexAttribDivisor(loc, 1);
     }
@@ -248,6 +251,7 @@ export class Renderer {
       [6, 1, 60],
       [7, 3, 64],
       [8, 1, 76],
+      [9, 1, 80],
     ])
       gl.vertexAttribPointer(loc, size, gl.FLOAT, false, stride, first * stride + offset);
   }
@@ -360,6 +364,7 @@ export class Renderer {
     this.lifeById = new Map(
       (state.life || []).map(({ id }) => [id, lifeLevel(lifeYears(state, id))]),
     );
+    this.ringById = new Map((state.rings || []).map((r) => [r.id, ringGlow(r, state.tick)]));
     this.moonOrbitById = new Map(state.moon_orbits || []);
     // Loose fragments first: they are drawn together, behind the worlds.
     this.sortedBodies = [...state.bodies].sort(
@@ -1052,6 +1057,7 @@ export class Renderer {
         heats.get(b.id) || 0,
         this.secondLight(b, position, companions),
         this.living(b.id, time),
+        (this.ringById.get(b.id) || 0) * this.bodyScale.rings(b.id),
       );
       if (isLoose(b)) loose++;
     }
@@ -1092,7 +1098,7 @@ export class Renderer {
     if (loose) {
       this.uniforms(this.dust, animationTime);
       this.pointsFrom(0);
-      gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, loose);
+      gl.drawArraysInstanced(gl.POINTS, 0, 1, loose);
     }
     this.uniforms(this.points, animationTime);
     this.pointsFrom(loose);

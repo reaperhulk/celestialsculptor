@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import init, { Simulation } from '../dist/pkg/celestial_wasm.js';
+import { skyFrom } from '../web/surface.js';
 import { FieldGuide, PHENOMENA, normalizeSeen } from '../web/phenomena.js';
 
 await init({
@@ -49,6 +50,8 @@ const setups = {
     7,
   ],
   'lost-moon': [[launch('giant', 3, 0, 1, 318), moon(1, 0.05, 0, 1.3)], 4],
+  ring: [[launch('giant', 3, 0, 1, 318), moon(1, 0.05, 0, 0.3)], 1],
+  arch: [[launch('rocky', 2, 0, 1, 1), moon(1, 0.007, 0, 0.3)], 2, 1, {}, 1],
   resonance: [recipe('resonant-pair'), 30],
   chain: [
     [
@@ -76,20 +79,32 @@ const setups = {
   thaw: [[launch('ice', 4.5, 0), { type: 'age_star' }], 20],
   nebula: [[{ type: 'age_star' }], 27],
   'second-dawn': [[{ type: 'age_star' }], 34, 1, { 27: launch('rocky', 0.4, 0) }],
+  overhead: [[launch('giant', 3, 0, 1, 318), moon(1, 0.05, 0)], 1, 1, {}, 2],
+  totality: [[launch('giant', 3, 0, 1, 318), moon(1, 0.05, 0)], 2, 1, {}, 2],
+  'two-shadows': [recipe('two-sunsets'), 2, 1, {}, 2],
+  'red-sky': [[launch('rocky', 3, 0), { type: 'age_star' }], 15, 1, {}, 1],
+  'last-look': [[launch('rocky', 1, 0, 0)], 2, 1, {}, 1],
   survivor: [
     [launch('giant', 1, 0), ...[1, 2, 3, 4, 5].map((r) => launch('rocky', r, 1 + r, 0))],
     12,
   ],
 };
-// Commands placed at the start, then any others by the year they come in.
-const watch = ([commands, years, star_mass = 1, later = {}]) => {
+// Commands placed at the start, then any others by the year they come in, and the world
+// to stand on for sights that need a ground.
+const watch = ([commands, years, star_mass = 1, later = {}, ground]) => {
   const sim = new Simulation(JSON.stringify({ seed: 42, mission: null, star_mass })),
     guide = new FieldGuide(),
     seen = [];
+  let hour = 0,
+    sky = null;
   try {
     const look = () => {
       const state = { generation: 1, ...JSON.parse(sim.snapshot()) };
       seen.push(...guide.observe(state, seen).map((item) => item.id));
+      if (!ground) return;
+      hour += 0.4;
+      sky = skyFrom(state, ground, hour) || sky;
+      seen.push(...guide.look(state, ground, sky, seen).map((item) => item.id));
     };
     for (const command of commands) sim.command(JSON.stringify(command));
     look();

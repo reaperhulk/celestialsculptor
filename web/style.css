@@ -1334,6 +1334,14 @@ summary:focus-visible {
 }
 .scene-bottom {
   bottom: 75px;
+  align-items: end;
+}
+.scene-bottom [hidden] {
+  display: none;
+}
+#scene-stand {
+  pointer-events: auto;
+  font-size: 13px;
 }
 .telemetry strong {
   font-size: 20px;
@@ -1371,8 +1379,8 @@ summary:focus-visible {
   font-size: 13px;
   padding: 8px;
 }
-.inspector-actions #show-orbit {
-  grid-column: 1/-1;
+.inspector-actions + details {
+  margin-top: 12px;
 }
 .gravity-reading {
   color: var(--green);
@@ -2185,6 +2193,9 @@ input[type='text'] {
 .body-star {
   fill: #ffdd9c;
 }
+.body-dark {
+  fill: #0b1322;
+}
 .body-red {
   fill: #ff9d6b;
 }
@@ -2319,7 +2330,10 @@ body.cinema
   bottom: calc(22px + env(safe-area-inset-bottom));
   left: 0;
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
+  padding-inline: 12px;
+  white-space: nowrap;
   gap: 8px;
   pointer-events: none;
   transition: opacity 0.6s;
@@ -2339,6 +2353,9 @@ body.cinema
 body.cinema .phenomenon {
   top: 22px;
   bottom: auto;
+}
+body.cinema .ground-caption ~ .phenomenon {
+  top: 62px;
 }
 
 .world-label {
@@ -2575,14 +2592,11 @@ body[data-panel='sculpt'] .sculpt-panel.rescue {
 }
 @media (max-width: 460px) {
   .cinema-bar {
-    flex-wrap: wrap;
     gap: 6px;
-    padding-inline: 12px;
   }
   .cinema-bar button {
     padding-inline: 11px;
     font-size: 13px;
-    white-space: nowrap;
   }
 }
 

@@ -114,8 +114,11 @@ let profile = readProfile(storage),
   autosaveTimer;
 
 function positionToast() {
-  const canvas = $('universe').getBoundingClientRect();
-  $('toast').style.bottom = Math.max(12, innerHeight - canvas.bottom + 16) + 'px';
+  const canvas = $('universe').getBoundingClientRect(),
+    bar = $('cinema-bar').getBoundingClientRect(),
+    // The cinema buttons lie over the canvas, so messages stay above them.
+    floor = bar.height ? bar.top : canvas.bottom;
+  $('toast').style.bottom = Math.max(12, innerHeight - floor + 16) + 'px';
 }
 addEventListener('resize', positionToast);
 function toast(message) {
@@ -470,7 +473,12 @@ function inspect() {
     updateMoonRegion(body);
   }
   $('watch-orbit').disabled = !body || body.id === 0;
-  $('stand-here').disabled = !body || ['star', 'dwarf'].includes(body.kind);
+  const ground = body && !['star', 'dwarf'].includes(body.kind);
+  $('stand-here').disabled = !ground;
+  // The way down to a chosen world takes the place of the general hint.
+  $('scene-stand').hidden = !ground;
+  $('scene-hint').hidden = Boolean(ground) && renderer?.inputMode !== 'place';
+  if (ground) $('scene-stand').textContent = `Stand on ${label(body.id)}`;
   $('follow-body').disabled = !body;
   $('show-orbit').disabled = !body || body.id === 0;
   $('nudge-controls').hidden = !body || body.id === 0 || !state?.burns_available;
@@ -1719,7 +1727,7 @@ const notebookPanel = installNotebookPanel(app, sweepPanel);
 installGpuPanel(app);
 installCampaignDialog(app);
 const ideaCard = installIdeas(app);
-const fieldGuide = installFieldGuide(app),
+const fieldGuide = (app.fieldGuide = installFieldGuide(app)),
   cinema = installCinema(app);
 installRecipesDialog(app);
 course = installCourse(app);

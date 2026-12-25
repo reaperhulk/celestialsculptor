@@ -19,6 +19,7 @@ pub mod gravity;
 #[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
 mod gravity_simd;
 pub mod rescues;
+pub mod ring;
 // Other builds run the same operations in the same order one pair at a time.
 #[cfg(not(all(target_arch = "wasm32", target_feature = "simd128")))]
 #[path = "gravity_scalar.rs"]
@@ -353,6 +354,7 @@ pub enum EventKind {
     Life,
     Intruder,
     Star,
+    Ring,
 }
 impl EventKind {
     pub fn as_str(self) -> &'static str {
@@ -372,6 +374,7 @@ impl EventKind {
             Self::Life => "life",
             Self::Intruder => "intruder",
             Self::Star => "star",
+            Self::Ring => "ring",
         }
     }
     /// Physical outcomes that change what exists, as opposed to player edits.
@@ -433,6 +436,9 @@ pub struct World {
     /// Worlds with something living on them, in body order.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub life: Vec<life::Life>,
+    /// Rings that fallen moons have left, by the world that wears them.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub rings: Vec<ring::Ring>,
     /// When the star began to grow old, if it has.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub aging_since: Option<u64>,
@@ -582,6 +588,7 @@ impl World {
             minimum_substeps: 4,
             resonances: vec![],
             life: vec![],
+            rings: vec![],
             aging_since: None,
             disk_momentum: V2::default(),
             disk_angular_momentum: 0.0,

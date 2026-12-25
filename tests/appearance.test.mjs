@@ -9,6 +9,7 @@ import {
   orbitPath,
   strongestPerturber,
   fitZoom,
+  ringGlow,
   scorch,
 } from '../web/appearance.js';
 import { PlanetStream, POINT_FLOATS } from '../web/vertices.js';
@@ -44,12 +45,33 @@ test('nearby massive neighbors dominate the nonstellar attraction reading', () =
 });
 test('planet vertices carry complete style and light data without buffer overrun', () => {
   const stream = new PlanetStream(2 * POINT_FLOATS);
-  stream.point(1, 2, 30, [1, 0.5, 0.2], 2, 1, [0.3, 0.7, 1, 0], [1, 0, 0.4], 0.2, [0, 1, 0.5], 3);
+  stream.point(
+    1,
+    2,
+    30,
+    [1, 0.5, 0.2],
+    2,
+    1,
+    [0.3, 0.7, 1, 0],
+    [1, 0, 0.4],
+    0.2,
+    [0, 1, 0.5],
+    3,
+    0.8,
+  );
   assert.equal(stream.length, POINT_FLOATS);
-  assert.deepEqual(Array.from(stream.view().slice(-4)), [0, 1, 0.5, 3]);
+  assert.deepEqual(Array.from(stream.view().slice(-5, -1)), [0, 1, 0.5, 3]);
   stream.point(0, 0, 2, [1, 1, 1], 4, 0);
   assert.equal(stream.length, 2 * POINT_FLOATS);
   assert.throws(() => stream.point(0, 0, 2, [1, 1, 1], 4, 0), RangeError);
+});
+test('the ring of a fallen moon spreads within a year and is gone after 120', () => {
+  const at = (years) => ringGlow({ since: 512 }, 512 + years * 512);
+  assert.equal(at(0), 0);
+  assert.ok(at(0.4) > 0.3 && at(0.4) < 0.7);
+  assert.equal(at(40), 1);
+  assert.equal(at(100), 0.5);
+  assert.equal(at(130), 0);
 });
 test('selecting the star has no osculating planetary path', () => {
   assert.deepEqual(orbitPath(undefined), []);

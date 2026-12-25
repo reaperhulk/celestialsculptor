@@ -2,7 +2,8 @@
 // Everything overhead is where the engine has it. Only the length of the day is invented.
 import { fullscreenVertex } from './sky-shaders.js';
 import { SKY_BODIES, surfaceFragment } from './surface-shader.js';
-import { scorch } from './appearance.js';
+import { ringGlow, scorch } from './appearance.js';
+import { cometActivity } from './effects.js';
 import { lifeLevel, lifeYears } from './life.js';
 import { label } from './names.js';
 import { heatMass, redness, shell } from './old-star.js';
@@ -63,6 +64,7 @@ export function skyFrom(state, id, hour, place = (body) => body.pos) {
     toStar = Math.atan2(at.y - from.y, at.x - from.x),
     distance = Math.hypot(at.x - from.x, at.y - from.y),
     size = (body, far) => Math.asin(Math.min(0.985, body.radius / Math.max(far, 1e-9))),
+    orbits = new Map(state.orbits),
     sun = [...direction(hour, 0), size(star, distance)],
     bodies = state.bodies
       .filter((b) => b.id !== id && b.id !== 0)
@@ -79,6 +81,8 @@ export function skyFrom(state, id, hour, place = (body) => body.pos) {
           id: body.id,
           kind: body.kind,
           far,
+          ahead: Math.atan2(dy, dx) - toStar,
+          tail: cometActivity(body, orbits.get(body.id), Math.hypot(at.x - p.x, at.y - p.y)),
           view: [...direction(hour, Math.atan2(dy, dx) - toStar, lift), size(body, far)],
           toSun: direction(hour, light - toStar),
         };
@@ -147,6 +151,21 @@ const hourName = (hour) => {
   return Math.abs(h) < 0.45 ? 'Noon' : h < 0 ? 'Morning' : 'Afternoon';
 };
 
+// Its own ring, as brightness and share of ice. Giants wear a faint one from the start.
+export function ringOver(state, id) {
+  const ring = state.rings?.find((r) => r.id === id),
+    giant = state.bodies.find((b) => b.id === id)?.kind === 'giant';
+  return [Math.max(giant ? 0.45 : 0, ring ? ringGlow(ring, state.tick) : 0), ring?.ice ?? 0.5];
+}
+// How a strike on world `id` looks to someone on it, from nothing to the end of everything:
+// the share of the world's own mass that arrives, and how fast.
+export function violence(event, id) {
+  const { impact } = event;
+  if (event.body !== id || !impact || event.kind === 'absorb') return 0;
+  const share = Math.min(...impact.masses) / Math.max(...impact.masses);
+  return clamp(0.3 + 0.35 * Math.sqrt(share) + impact.relative_speed / 60, 0, 1);
+}
+
 export class Ground {
   constructor(app, id, { lost }) {
     this.app = app;
@@ -199,7 +218,27 @@ export class Ground {
       this.turn(...step);
     });
   }
+  // Wait for body `id`: the day turns to bring it up, and the eyes follow it.
+  expect(id) {
+    this.awaited = id;
+  }
+  follow(step) {
+    const guest = this.last?.bodies.find((b) => b.id === this.awaited);
+    if (!guest) return;
+    const wrap = (angle) => Math.atan2(Math.sin(angle), Math.cos(angle)),
+      ease = 1 - Math.exp(-step * 2.2),
+      [x, y, z] = guest.view,
+      // Late in its day, so the ground stays in view below it.
+      late = wrap(guest.ahead + 0.6 - this.hour);
+    this.hour += Math.max(-1.4 * step, Math.min(1.4 * step, late * ease));
+    if (y < 0.05) return;
+    this.look = [
+      this.look[0] + wrap(Math.atan2(x, z) - this.look[0]) * ease,
+      this.look[1] + (clamp(Math.asin(y) - 0.26, 0.14, 0.7) - this.look[1]) * ease,
+    ];
+  }
   turn(yaw, pitch) {
+    this.awaited = null;
     this.look = [this.look[0] + yaw, clamp(this.look[1] + pitch, -0.25, 1.35)];
   }
   // Half the height of the view, as a slope. Tall screens see a little more sky.
@@ -218,6 +257,7 @@ export class Ground {
       step = Math.min(0.1, time - (this.time ?? time));
     this.time = time;
     renderer.cameraActiveUntil = performance.now() + 500;
+    this.follow(step);
     if (!renderer.reduceMotion) this.hour += (step * 2 * Math.PI) / DAY_SECONDS;
     if (body) {
       this.last = skyFrom(
@@ -233,9 +273,39 @@ export class Ground {
       this.lost(this.id);
       return false;
     }
-    this.paint(renderer, flash);
+    this.feel(state, time);
+    this.paint(renderer, Math.max(flash, this.dazzle(renderer, time)));
     this.write(state, body);
+    // Twice a second is often enough to notice something.
+    if (!(time < this.noticed)) {
+      this.noticed = time + 0.5;
+      this.app.fieldGuide.look(state, this.id, this.last);
+    }
     return true;
+  }
+  // Notice what has struck this world since the last frame.
+  feel(state, time) {
+    const newest = state.events.at(-1)?.id ?? 0;
+    for (const event of state.events) {
+      const force = event.id > (this.heard ?? newest) && violence(event, this.id);
+      // It lands where the player can see it, a little to one side.
+      if (!force) continue;
+      this.awaited = null;
+      this.blast = { time, force, at: this.look[0] + (event.id % 2 ? 0.22 : -0.22) };
+    }
+    this.heard = newest;
+    if (this.blast && time - this.blast.time > 45) this.blast = null;
+  }
+  // The flash, and for a moment the ground itself shakes.
+  dazzle({ reduceMotion }, time) {
+    this.shake = [0, 0];
+    if (!this.blast) return 0;
+    const t = time - this.blast.time,
+      strength = this.blast.force * Math.exp(-t * 1.1);
+    if (reduceMotion) return 0;
+    if (t < 5)
+      this.shake = [Math.sin(t * 47) * 0.016 * strength, Math.sin(t * 61 + 1) * 0.022 * strength];
+    return 0.85 * this.blast.force * Math.exp(-t * 2.6);
   }
   paint(renderer, flash) {
     const { gl } = renderer,
@@ -253,7 +323,14 @@ export class Ground {
     gl.viewport(0, 0, gl.canvas.width, gl.canvas.height);
     gl.useProgram(program);
     gl.uniform2f(at('u_resolution'), gl.canvas.width, gl.canvas.height);
-    gl.uniform2f(at('u_look'), ...this.look);
+    gl.uniform2f(at('u_look'), this.look[0] + this.shake[0], this.look[1] + this.shake[1]);
+    const { blast } = this;
+    gl.uniform3f(
+      at('u_blast'),
+      blast?.at || 0,
+      blast ? this.time - blast.time : 0,
+      blast?.force || 0,
+    );
     one('u_time', renderer.reduceMotion ? 0 : this.time % 3600);
     one('u_lens', this.lens());
     one('u_seed', (this.id * 0.6180339) % 1);
@@ -264,6 +341,7 @@ export class Ground {
     one('u_deck', deck);
     one('u_shade', hidden);
     one('u_turn', this.hour);
+    gl.uniform2f(at('u_ring'), ...ringOver(state, this.id));
     one('u_red', redness(state.star_age));
     one('u_flash', flash);
     gl.uniform4f(at('u_sun'), ...sun);
@@ -276,6 +354,11 @@ export class Ground {
       gl.uniform4fv(
         at('u_body'),
         bodies.flatMap((b) => b.view),
+      );
+      gl.uniform1fv(
+        at('u_tail'),
+        // One that is on its way here shines however far it still has to come.
+        bodies.map((b) => (b.id === this.awaited ? Math.max(0.35, b.tail) : b.tail)),
       );
       gl.uniform3fv(
         at('u_toSun'),

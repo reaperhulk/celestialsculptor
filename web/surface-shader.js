@@ -8,9 +8,14 @@ uniform float u_time,u_lens,u_seed,u_life,u_air,u_heat,u_frost,u_deck,u_shade,u_
 uniform vec4 u_sun;
 uniform vec3 u_sunColor,u_airTint,u_rock;
 uniform vec2 u_shell;
+// A strike: where along the horizon, seconds since, and how hard, 0 to 1.
+uniform vec3 u_blast;
+// The world's own ring: how bright, and how icy.
+uniform vec2 u_ring;
 uniform int u_count;
 uniform vec4 u_body[${SKY_BODIES}],u_tint[${SKY_BODIES}];
 uniform vec3 u_toSun[${SKY_BODIES}];
+uniform float u_tail[${SKY_BODIES}];
 out vec4 outColor;
 float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float hash3(vec3 p){p=fract(p*.3183099+vec3(.1,.2,.3));p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
@@ -31,6 +36,22 @@ vec3 stars(vec3 d){
  float cloud=fbm(e.xy*3.+e.z*2.+u_seed*9.);
  col+=band*(vec3(.16,.2,.36)+vec3(.34,.2,.26)*cloud)*(.2+2.2*cloud*cloud);
  return col;
+}
+// Standing at middle latitude and looking toward the equator, the ring is an arch across
+// the sky. Follow the view to the ring's plane, in units of the world's radius.
+const vec3 AXIS=vec3(0.,.7385,-.6743);
+vec4 arch(vec3 d){
+ float slope=dot(d,AXIS);if(slope>-1e-3)return vec4(0.);
+ vec3 hit=vec3(0.,1.,0.)-d*AXIS.y/slope;float r=length(hit),wide=max(.004,fwidth(r));
+ if(r<1.25||r>2.6)return vec4(0.);
+ float band=smoothstep(1.3,1.36,r)*(1.-smoothstep(2.35,2.42,r));
+ float grain=.5*noise(vec2(r*36.,u_seed*9.))+.3*noise(vec2(r*110.,3.))+.2;
+ band*=mix(grain,.55,min(1.,wide*20.))*(1.-.85*smoothstep(.03,.012,abs(r-1.98)))*(.55+.45*smoothstep(1.3,1.6,r));
+ // The world's own shadow falls across it at night.
+ float along=dot(hit,u_sun.xyz),off=length(hit-u_sun.xyz*along);
+ float lit=1.-(1.-smoothstep(.94,1.04,off))*step(along,0.);
+ vec3 tone=mix(mix(vec3(.92,.74,.52),vec3(.75,.58,.44),noise(vec2(r*14.,8.))),mix(vec3(.93,.96,1.),vec3(.7,.8,.92),noise(vec2(r*14.,8.))),u_ring.y);
+ return vec4(tone*mix(u_sunColor,vec3(1.),.6)*(.03+1.15*lit*(1.-.8*u_shade)),band*u_ring.x);
 }
 float day(){return smoothstep(-.12,.22,u_sun.y)*(1.-.93*u_shade);}
 vec3 air(vec3 d){
@@ -61,8 +82,17 @@ vec3 sky(vec3 d){
   vec3 giant=mix(u_sunColor*vec3(.8,.42,.3),mix(u_sunColor,vec3(1.,.8,.45),.6)*1.5,smoothstep(.3,.74,cells))*(.3+.62*limb);
   col=mix(col,mix(plain,giant,u_red),disk);
  }
+ if(u_ring.x>0.){vec4 ring=arch(d);float veil=u_air*day();col=mix(col,ring.rgb*(1.-.3*veil)+air(d)*.75,ring.a*(1.-.35*veil));}
  for(int i=0;i<u_count;i++){
   vec4 b=u_body[i],t=u_tint[i];float a=acos(clamp(dot(d,b.xyz),-1.,1.));
+  if(u_tail[i]>0.){
+   // A comet: ice boiling off, blown straight away from the star.
+   vec3 away=-u_toSun[i]+b.xyz*dot(u_toSun[i],b.xyz),q=d-b.xyz;float bend=length(away);
+   vec3 along=away/max(bend,1e-4);float len=(.12+.5*u_tail[i])*(.35+.65*bend),x=dot(q,along),y=length(q-along*x),w=.006+max(0.,x)*.13;
+   float hair=.75+.5*fbm(vec2(y/w*3.,x*9.-u_time*.12)+u_seed);
+   float glow=exp(-y*y/(w*w))*smoothstep(-.012,.004,x)*exp(-max(0.,x)/len*2.6)*hair;
+   col+=(vec3(.62,.82,1.)*glow+vec3(.85,.95,1.)*exp(-a*a/4e-4)*2.2)*u_tail[i]*(1.+.9*day()*u_air);
+  }
   if(b.w<px*1.3){
    // Too small for a disk: a steady light, brighter for bigger and nearer worlds.
    float s=a/px;col+=t.rgb*(exp(-s*s*.32)*1.5+exp(-s*.55)*.35)*min(1.6,.25+b.w/px)*(1.-.75*day()*u_air);
@@ -97,6 +127,24 @@ vec3 sky(vec3 d){
  }
  return col;
 }
+// Light from a strike beyond the horizon: a rising dome of fire, then falling rock.
+vec3 blast(float az,float e){
+ float t=u_blast.y,a=atan(sin(az-u_blast.x),cos(az-u_blast.x)),grown=1.-exp(-t*.8);
+ float R=(.16+.62*u_blast.z)*grown,r=length(vec2(a,e)),w=fbm(vec2(a,e-t*.03)*(5./(.12+R))+u_seed*7.);
+ float fire=smoothstep(R*1.05,R*.35,r+R*.75*(w-.45))*exp(-t*.26);
+ vec3 col=mix(vec3(1.6,.30,.05),vec3(4.6,3.1,1.7),fire*exp(-t*.3))*fire*2.4;
+ col+=vec3(2.,.62,.16)*exp(-r/(.10+R*.8))*exp(-t*.2)*1.2;
+ if(e>-.02)for(int k=0;k<18;k++){
+  float id=float(k),late=t-.25-.9*hash(vec2(id,1.));if(late<0.)continue;
+  vec2 v=vec2((hash(vec2(id,2.))-.5)*.62,.20+.30*hash(vec2(id,3.)))*(.6+.7*u_blast.z);
+  vec2 at=v*late-vec2(0.,.030*late*late);if(at.y<-.02)continue;
+  vec2 dir=normalize(v-vec2(0.,.06*late)),q=vec2(a,e)-at;
+  float along=dot(q,dir),off=abs(q.x*dir.y-q.y*dir.x),len=.06+.09*hash(vec2(id,4.));
+  float body=exp(-off*off*2.4e5)*smoothstep(-len,0.,along)*step(along,.0015);
+  col+=vec3(2.8,1.15,.38)*(body+.5*exp(-dot(q,q)*6e4))*exp(-late*.13);
+ }
+ return col;
+}
 vec3 glare(){return mix(u_sunColor,vec3(1.),.62*(1.-u_red))*1.45*max(0.,min(1.,u_sun.y*2.2+.06))*(1.-.95*u_shade);}
 void main(){
  vec2 uv=(gl_FragCoord.xy*2.-u_resolution)/u_resolution.y*u_lens;
@@ -107,7 +155,7 @@ void main(){
  float az=atan(d.x,d.z),e=asin(clamp(d.y,-1.,1.)),D=day(),px=2.*u_lens/u_resolution.y;
  vec3 haze=air(normalize(vec3(d.x,.03,d.z)))+vec3(.004,.006,.012),col=vec3(0.);
  vec3 light=glare()+u_airTint*u_air*D*.42+vec3(.11,.15,.25);
- float green=smoothstep(1.2,2.4,u_life),town=smoothstep(2.4,3.2,u_life),night=1.-smoothstep(.0,.55,D);
+ float ground=0.,green=smoothstep(1.2,2.4,u_life),town=smoothstep(2.4,3.2,u_life),night=1.-smoothstep(.0,.55,D);
  if(u_deck>.5){
   // No ground on a giant: a sea of cloud, far below and always moving.
   float roll=.05*ridge(az,2.2,u_seed+1.)-.03;
@@ -171,6 +219,17 @@ void main(){
    vec2 at=vec2(a0+.25*t*t,.01+lift),q=vec2((az-at.x)*cos(at.y),e-at.y);
    float glow=exp(-length(q)*260.)+.35*exp(-abs(q.x+q.y*.12)*420.)*smoothstep(-.12*t-.01,0.,q.y)*step(q.y,0.);
    if(e>h1)col+=vec3(1.,.86,.66)*glow*1.4*(1.-t)*smoothstep(0.,.04,t);
+  }
+  ground=e>max(h1,max(h2,city))?0.:1.;
+ }
+ if(u_blast.z>0.){
+  // Dust climbs over the whole sky and settles slowly.
+  float dust=u_blast.z*smoothstep(0.,5.,u_blast.y)*exp(-u_blast.y*.05);
+  col=mix(col,dot(col,vec3(.33))*vec3(1.1,.46,.2)*.8,min(1.,1.3*dust)*(1.-.4*ground));
+  if(ground<.5)col+=blast(az,e);else{
+   // The ground only catches the light, most of it toward the fire.
+   float a=atan(sin(az-u_blast.x),cos(az-u_blast.x));
+   col+=u_rock*vec3(1.7,.6,.18)*u_blast.z*exp(-u_blast.y*.22)*exp(-a*a*1.6)*(.25+.9*fbm(d.xz*(.32/max(.03,-e+.02))*2.4+u_seed*11.));
   }
  }
  col=mix(col,vec3(1.,.9,.75)*2.,u_flash);

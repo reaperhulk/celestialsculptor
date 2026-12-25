@@ -37,7 +37,14 @@ function trojans(s) {
   }
   return false;
 }
+// Lost to a fall or a strike, rather than by starting something new.
+const struck = ({ state, id }) =>
+  state.events.some(
+    (e) =>
+      (e.body === id && ['absorb', 'disruption'].includes(e.kind)) || e.impact?.consumed === id,
+  );
 const axis = (orbit) => (orbit.periapsis + orbit.apoapsis) / 2;
+// `sight` entries are seen by standing on a world: they get its sky and what is left of it.
 // `years` asks for the condition to last without a break. Icons are drawn on a
 // 48-unit square: rings are [cx, cy, rx, ry, turn], worlds are [cx, cy, r, color].
 export const PHENOMENA = [
@@ -332,6 +339,19 @@ export const PHENOMENA = [
     ],
   },
   {
+    id: 'ring',
+    name: 'A ring where a moon was',
+    hint: 'Give a planet a moon at half speed or less, and let it fall.',
+    note: 'Saturn’s rings may be an icy moon that came too close. They are slowly raining down.',
+    test: (s) => s.fresh.some((e) => e.kind === 'ring'),
+    rings: [
+      [24, 24, 21, 7, -18],
+      [24, 24, 18, 5.6, -18],
+      [24, 24, 15.5, 4.6, -18],
+    ],
+    worlds: [[24, 24, 9, 'rock']],
+  },
+  {
     id: 'resonance',
     name: 'Keeping time',
     hint: 'Lock two neighbors in a simple beat, such as two turns for one.',
@@ -605,6 +625,94 @@ export const PHENOMENA = [
       [36, 12, 3.6, 'rock'],
     ],
   },
+  {
+    id: 'overhead',
+    name: 'Something enormous overhead',
+    hint: 'Stand on a moon of a giant and look up at it.',
+    note: 'From Europa, Jupiter looks about 24 times as wide as our Moon does to us.',
+    sight: ({ here, state, sky }) =>
+      sky.bodies.some(
+        ({ id, view }) =>
+          id === here?.parent &&
+          view[1] > 0.1 &&
+          state.bodies.some((b) => b.id === id && b.kind === 'giant'),
+      ),
+    ground: true,
+    rings: [],
+    worlds: [[27, 17, 13, 'giant']],
+  },
+  {
+    id: 'totality',
+    name: 'Night at noon',
+    hint: 'Stand on a moon until its planet hides the whole star.',
+    note: 'Our Moon covers the Sun exactly. It is drifting away, so this will not last forever.',
+    sight: ({ here, sky }) => here && sky.sun[1] > 0.1 && sky.shade > 0.98,
+    ground: true,
+    rings: [[24, 20, 13, 13]],
+    worlds: [
+      [24, 20, 12.4, 'star'],
+      [24, 20, 11.4, 'dark'],
+    ],
+  },
+  {
+    id: 'two-shadows',
+    name: 'Two shadows',
+    hint: 'Stand on a world while both of its suns are up.',
+    note: 'With two suns of different colors, each shadow is lit by the other sun.',
+    sight: ({ here, sky }) =>
+      here &&
+      sky.sun[1] > 0.1 &&
+      sky.bodies.some(({ kind, view }) => kind === 'dwarf' && view[1] > 0.1),
+    ground: true,
+    rings: [],
+    worlds: [
+      [17, 14, 6, 'star'],
+      [34, 20, 4, 'red'],
+    ],
+  },
+  {
+    id: 'red-sky',
+    name: 'The old sun',
+    hint: 'Stand on a world while its star is a red giant.',
+    note: 'At its largest, our own Sun may reach about as far as Earth’s orbit.',
+    sight: ({ here, state, sky }) =>
+      here &&
+      state.star_age?.stage === 'giant' &&
+      state.star_age.progress > 0.5 &&
+      sky.sun[1] > 0.1,
+    ground: true,
+    rings: [],
+    worlds: [[24, 22, 17, 'red']],
+  },
+  {
+    id: 'arch',
+    name: 'The arch',
+    hint: 'Stand on a rocky world that wears a ring.',
+    note: 'Seen from its own planet, a ring never sets. At night the planet’s shadow bites into it.',
+    sight: ({ here, id, state }) =>
+      here && here.kind !== 'giant' && state.rings?.some((ring) => ring.id === id),
+    rings: [
+      [24, 38, 20, 22],
+      [24, 38, 17, 18.5],
+      [24, 38, 14.5, 15.5],
+    ],
+    ground: true,
+    worlds: [[9, 9, 2.4, 'star']],
+  },
+  {
+    id: 'last-look',
+    name: 'The last thing anyone saw',
+    hint: 'Be standing on a world when it is destroyed.',
+    note: 'You have about as long as it takes the thing in the sky to stop looking small.',
+    sight: (view) => !view.here && struck(view),
+    ground: true,
+    rings: [],
+    worlds: [
+      [30, 15, 11, 'amber'],
+      [12, 9, 1.4, 'star'],
+      [10, 24, 1.1, 'star'],
+    ],
+  },
 ];
 const IDS = new Set(PHENOMENA.map((p) => p.id));
 export const normalizeSeen = (value) =>
@@ -639,7 +747,7 @@ export class FieldGuide {
       },
       found = [];
     for (const item of PHENOMENA) {
-      if (seen.includes(item.id)) continue;
+      if (item.sight || seen.includes(item.id)) continue;
       if (!item.test(view)) this.since.delete(item.id);
       else {
         if (!this.since.has(item.id)) this.since.set(item.id, this.tick);
@@ -649,5 +757,10 @@ export class FieldGuide {
     this.tick = state.tick;
     this.lastEvent = last;
     return found;
+  }
+  // The same for what is in the sky over world `id`, seen from its ground.
+  look(state, id, sky, seen) {
+    const view = { state, id, sky, here: state.bodies.find((b) => b.id === id) };
+    return PHENOMENA.filter((item) => item.sight?.(view) && !seen.includes(item.id));
   }
 }

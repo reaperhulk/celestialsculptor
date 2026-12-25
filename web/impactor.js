@@ -96,52 +96,57 @@ export function comets(random = Math.random, count = 8) {
 }
 export function installImpactor(app) {
   const { $, send, toast } = app,
-    buttons = [...document.querySelectorAll('[data-throw]')];
+    buttons = [...document.querySelectorAll('[data-throw]')],
+    controls = [...buttons, $('cinema-throw')];
   let busy = false,
     incoming = null;
-  for (const button of buttons)
-    button.onclick = async () => {
-      if (busy) return;
-      busy = true;
-      for (const b of buttons) b.disabled = true;
-      const wasPlaying = app.state.playing;
-      try {
-        if (wasPlaying) await send('play', { value: false });
-        const target = app.state.bodies.find((b) => b.id === app.selectedBody),
-          shot =
-            target &&
-            (await findImpact(
-              app.state,
-              target,
-              PROJECTILES[button.dataset.throw],
-              async (command) => (await send('forecast', { command })).forecast,
-            ));
-        if (!shot) {
-          if (wasPlaying) await send('play', { value: true });
-          toast('No clear shot from here. Let the worlds move on and try again.');
-          return;
-        }
-        await send('command', { command: shot.command });
-        incoming = {
-          id: target.id,
-          generation: app.state.generation,
-          closeUp: app.state.tick + (shot.years - 0.25) * 512,
-        };
-        // The whole flight first; the close-up comes just before it lands.
-        app.renderer?.fit();
-        await send('play', { value: true });
-        const months = Math.max(1, Math.round(shot.years * 12));
-        toast(
-          `Incoming. It meets ${label(target.id)} in ${months === 1 ? 'a month' : months < 18 ? `${months} months` : `${shot.years.toFixed(1)} years`}.`,
-        );
-        await app.autosave();
-      } catch (error) {
-        toast(error.message);
-      } finally {
-        busy = false;
-        for (const b of buttons) b.disabled = false;
+  app.throwAt = async (id, projectile) => {
+    if (busy) return;
+    busy = true;
+    for (const b of controls) b.disabled = true;
+    const wasPlaying = app.state.playing;
+    try {
+      if (wasPlaying) await send('play', { value: false });
+      const target = app.state.bodies.find((b) => b.id === id),
+        shot =
+          target &&
+          (await findImpact(
+            app.state,
+            target,
+            PROJECTILES[projectile],
+            async (command) => (await send('forecast', { command })).forecast,
+          ));
+      if (!shot) {
+        if (wasPlaying) await send('play', { value: true });
+        toast('No clear shot from here. Let the worlds move on and try again.');
+        return;
       }
-    };
+      const known = new Set(app.state.bodies.map((b) => b.id));
+      await send('command', { command: shot.command });
+      const thrown = app.state.bodies.find((b) => !known.has(b.id));
+      if (app.renderer?.ground?.id === target.id && thrown) app.renderer.ground.expect(thrown.id);
+      incoming = {
+        id: target.id,
+        generation: app.state.generation,
+        closeUp: app.state.tick + (shot.years - 0.25) * 512,
+      };
+      // The whole flight first; the close-up comes just before it lands.
+      app.renderer?.fit();
+      await send('play', { value: true });
+      const months = Math.max(1, Math.round(shot.years * 12));
+      toast(
+        `Incoming. It meets ${label(target.id)} in ${months === 1 ? 'a month' : months < 18 ? `${months} months` : `${shot.years.toFixed(1)} years`}.`,
+      );
+      await app.autosave();
+    } catch (error) {
+      toast(error.message);
+    } finally {
+      busy = false;
+      for (const b of controls) b.disabled = false;
+    }
+  };
+  for (const button of buttons)
+    button.onclick = () => app.throwAt(app.selectedBody, button.dataset.throw);
   $('comet-shower').onclick = async () => {
     if (busy) return;
     busy = true;
@@ -174,9 +179,13 @@ export function installImpactor(app) {
     }
     incoming = null;
   };
+  let open = false;
+  const possible = (body) => open && Boolean(body) && body.id !== 0 && body.parent === null;
+  app.canThrowAt = (id) => possible(app.state.bodies.find((b) => b.id === id));
   return (body, sandbox) => {
+    open = sandbox;
     $('comet-shower').hidden = !sandbox;
     watchImpact();
-    $('throw-tools').hidden = !sandbox || !body || body.id === 0 || body.parent !== null;
+    $('throw-tools').hidden = !possible(body);
   };
 }
