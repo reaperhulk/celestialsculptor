@@ -1,0 +1,112 @@
+// Where a selected world is heading, and where a burn would send it instead.
+import { Forecaster } from './forecast.js';
+import { label } from './names.js';
+import { isRescue } from './contracts.js';
+
+const time = (years) =>
+  years < 0.08
+    ? 'days'
+    : years < 1
+      ? `${Math.max(1, Math.round(years * 12))} month${Math.round(years * 12) > 1 ? 's' : ''}`
+      : `${years.toFixed(1)} years`;
+export function courseText({ fate, other, years, lost }, id, elapsed, burn) {
+  const left = Math.max(0, years - elapsed),
+    others = (lost || []).filter((lostId) => lostId !== other && lostId !== id),
+    end =
+      fate === 'contact'
+        ? `meets ${other == null ? 'another body' : label(other)} in ${time(left)}`
+        : fate === 'star'
+          ? `falls into the star in ${time(left)}`
+          : fate === 'escape'
+            ? 'leaves the system'
+            : `clear for ${time(left)}`;
+  return `${burn ? 'After this burn' : 'Course'} · ${end}.${others.length ? ` ${others.map(label).join(', ')} would be lost.` : ''}`;
+}
+export function alarmText(forecast, elapsed) {
+  if (forecast.fate !== 'contact') return null;
+  return `${forecast.other == null ? 'An intruder' : label(forecast.other)} strikes ${label(1)} in ${time(Math.max(0, forecast.years - elapsed))}.`;
+}
+export function installCourse(app) {
+  const { $, send } = app,
+    ask = async (question) => {
+      const tick = app.state.tick,
+        { forecast } = await send(
+          'forecast',
+          question.body ? { body: question.body } : { command: question },
+        );
+      return { ...forecast, tick };
+    };
+  let burn = null,
+    seen = null,
+    alarm = null,
+    greeted = null;
+  const elapsed = (forecast) => (app.state.tick - forecast.tick) / 512,
+    show = () => {
+      const danger = seen && ['contact', 'star'].includes(seen.fate);
+      $('course').hidden = !seen;
+      if (app.renderer) app.renderer.course = seen && (danger || burn) ? seen : null;
+      if (!seen) return;
+      $('course').textContent = courseText(seen, app.selectedBody, elapsed(seen), burn);
+      $('course').dataset.tone = danger || seen.fate === 'escape' ? 'danger' : 'good';
+    },
+    course = new Forecaster(ask, (forecast) => {
+      seen = forecast;
+      show();
+    }),
+    watch = new Forecaster(ask, (forecast) => {
+      alarm = forecast;
+      const { state } = app,
+        text = message(state);
+      if (text) for (const id of ['goal-state', 'scene-coach']) $(id).textContent = text;
+      // A rescue opens on the first intruder, so its controls are already in hand.
+      if (alarm?.other && greeted !== state.generation && !state.tick) {
+        greeted = state.generation;
+        app.selectBody(alarm.other);
+      }
+    });
+  const update = () => {
+    const { state } = app,
+      body = state?.bodies.find((b) => b.id === app.selectedBody),
+      // Fast playback outruns any answer, and big swarms cost too much to run ahead.
+      able = state?.burns_available && !state.busy && state.bodies.length <= 64,
+      calm = able && !(state.playing && state.speed > 4),
+      epoch = `${state?.generation}:${state?.observation_stamp?.[1]}:${state?.playing ? Math.floor(state.tick / 128) : state?.tick}`;
+    course.update(calm && body && body.id !== 0 ? burn || { body: body.id } : null, epoch);
+    watch.update(
+      able && isRescue(state.config.contract) && state.bodies.some((b) => b.id === 1)
+        ? { body: 1 }
+        : null,
+      epoch,
+    );
+    if (seen) show();
+  };
+  for (const button of document.querySelectorAll('[data-nudge]')) {
+    const preview = () => {
+        burn = { type: 'nudge', id: app.selectedBody, tangential: 0, radial: 0 };
+        burn[button.dataset.nudge] = Number(button.dataset.amount);
+        update();
+      },
+      rest = () => {
+        burn = null;
+        update();
+      };
+    button.addEventListener('pointerenter', (event) => event.pointerType !== 'touch' && preview());
+    button.addEventListener('focus', () => button.matches(':focus-visible') && preview());
+    button.addEventListener('pointerleave', rest);
+    button.addEventListener('blur', rest);
+  }
+  // What the goal line says during a rescue, or null to leave it alone.
+  function message(state) {
+    if (!isRescue(state.config.contract) || state.status.completed) return null;
+    const garden = state.bodies.find((b) => b.id === 1);
+    if (!garden || garden.mergers > 0)
+      return `${label(1)} was struck. Rewind, then burn earlier or harder.`;
+    if (!state.status.condition) return `${label(1)} was pushed out of the green band.`;
+    const warning = alarm && alarmText(alarm, elapsed(alarm));
+    return (
+      warning ||
+      `No impact in sight. ${label(1)} is safe for ${Math.max(0, state.mission_definition.hold_years - state.status.held_years).toFixed(1)} more years to win.`
+    );
+  }
+  return { update, message };
+}

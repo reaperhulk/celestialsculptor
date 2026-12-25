@@ -9,8 +9,8 @@ test('a contract is accepted, fulfilled, recorded and followed by the next', asy
   await page.goto('./');
   await expect(page.locator('#play')).toBeEnabled();
   await page.locator('#campaign').click();
-  await expect(page.locator('.contract-choice')).toHaveCount(2);
-  await expect(page.locator('.contract-choice').nth(1)).toContainText('DAILY');
+  await expect(page.locator('.contract-choice')).toHaveCount(3);
+  await expect(page.locator('.contract-choice').nth(2)).toContainText('DAILY');
   await page.locator('.contract-choice').first().click();
   await expect(page.locator('#mission-index')).toHaveText('CONTRACT 1');
   await expect(page.locator('#recipes')).toBeHidden();

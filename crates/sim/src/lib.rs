@@ -16,6 +16,7 @@ pub mod generator;
 pub mod gravity;
 #[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
 mod gravity_simd;
+pub mod rescues;
 // Other builds run the same operations in the same order one pair at a time.
 #[cfg(not(all(target_arch = "wasm32", target_feature = "simd128")))]
 #[path = "gravity_scalar.rs"]

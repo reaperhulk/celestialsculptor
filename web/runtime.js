@@ -401,7 +401,11 @@ export class Runtime {
             this.send({
               type: 'forecast',
               id,
-              forecast: JSON.parse(this.sim.forecast(JSON.stringify(message.command))),
+              forecast: JSON.parse(
+                message.body === undefined
+                  ? this.sim.forecast(JSON.stringify(message.command))
+                  : this.sim.outlook(message.body),
+              ),
             });
             return;
           case 'snapshot':

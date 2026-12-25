@@ -86,6 +86,7 @@ export class Renderer {
     this.inputMode = 'navigate';
     this.launchAvailable = true;
     this.forecast = null;
+    this.course = null;
     this.cameraActiveUntil = 0;
     this.cameraTween = null;
     this.panVelocity = null;
@@ -669,6 +670,34 @@ export class Renderer {
             0.85 - (0.49 * i) / path.length,
           );
         }
+    }
+    if (this.course && !this.clean && !(this.draft && this.previewVisible)) {
+      const { path } = this.course,
+        color = FORECAST_COLORS[forecastTone(this.course)],
+        { x, y } = starPosition;
+      for (let i = 1; i < path.length; i++)
+        if (i % 4 < 2)
+          lines.line(
+            path[i - 1].x + x,
+            path[i - 1].y + y,
+            path[i].x + x,
+            path[i].y + y,
+            color,
+            0.8,
+          );
+      if (['star', 'contact'].includes(this.course.fate)) {
+        const end = path.at(-1),
+          size = this.zoom * 0.03;
+        for (const side of [-1, 1])
+          lines.line(
+            end.x + x - size,
+            end.y + y - size * side,
+            end.x + x + size,
+            end.y + y + size * side,
+            color,
+            1,
+          );
+      }
     }
     const selected = this.clean ? null : this.state.bodies.find((b) => b.id === this.selected),
       orbit = this.moonOrbitById.get(this.selected) || this.orbitById.get(this.selected);

@@ -21,7 +21,7 @@ const MEDALS: [(f64, usize, f64); 16] = [
     (205., 4, 17.),
     (110., 6, 21.),
 ];
-#[derive(Serialize)]
+#[derive(Debug, Serialize)]
 pub struct Mastery {
     pub code: &'static str,
     pub label: String,

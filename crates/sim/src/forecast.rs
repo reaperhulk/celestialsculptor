@@ -1,4 +1,4 @@
-//! What a launch would do: the same physics, run ahead on a scratch copy.
+//! What a launch or a burn would do: the same physics, run ahead on a scratch copy.
 use crate::*;
 
 /// Longest look-ahead, in years, and its bound in pairwise work.
@@ -35,15 +35,32 @@ pub struct Forecast {
     pub path: Vec<V2>,
 }
 impl World {
-    /// Run a launch command ahead without touching this world. About one and a
+    /// Run a launch or a burn ahead without touching this world. About one and a
     /// quarter turns are shown: enough to aim, not enough to settle long-term fate.
     pub fn forecast(&mut self, command: Command) -> Result<Forecast, SimError> {
-        if !matches!(
-            command,
-            Command::Launch { .. } | Command::LaunchMass { .. } | Command::LaunchVector { .. }
-        ) {
-            return Err(SimError::Invalid("Only launches can be forecast".into()));
+        let id = match command {
+            Command::Launch { .. } | Command::LaunchMass { .. } | Command::LaunchVector { .. } => {
+                self.next_id
+            }
+            Command::Nudge { id, .. } => id,
+            _ => {
+                return Err(SimError::Invalid(
+                    "Only launches and burns can be forecast".into(),
+                ))
+            }
+        };
+        self.run_ahead(Some(command), id)
+    }
+    /// Where an existing body is heading if nothing more is done.
+    pub fn outlook(&mut self, id: u32) -> Result<Forecast, SimError> {
+        if id == 0 || !self.bodies.iter().any(|b| b.id == id) {
+            return Err(SimError::Invalid(
+                "That world is no longer in this system".into(),
+            ));
         }
+        self.run_ahead(None, id)
+    }
+    fn run_ahead(&mut self, command: Option<Command>, id: u32) -> Result<Forecast, SimError> {
         if self.bodies.len() >= MISSION_MAX_BODIES {
             return Err(SimError::Capacity(
                 "This system is too crowded to forecast".into(),
@@ -53,15 +70,24 @@ impl World {
         let history = std::mem::take(&mut self.history);
         let mut world = self.clone();
         self.history = history;
-        let id = world.next_id;
-        world.apply(command)?;
+        // Existing worlds are watched a little longer: their question is what comes next.
+        let shortest = match &command {
+            None | Some(Command::Nudge { .. }) => 4.,
+            _ => 1.,
+        };
+        if let Some(command) = command {
+            world.apply(command)?;
+        }
         let period = world
-            .orbit(world.bodies.last().expect("just launched"))
-            .period_years
+            .bodies
+            .iter()
+            .find(|b| b.id == id)
+            .and_then(|b| world.orbit(b).period_years)
             .unwrap_or(FORECAST_YEARS);
         let bodies = world.bodies.len() as f64;
         let cost = bodies * bodies * f64::from(world.minimum_substeps) / 4.;
-        let ticks = ((period * 1.25).clamp(1., FORECAST_YEARS) / DT).min(FORECAST_WORK / cost);
+        let ticks =
+            ((period * 1.25).clamp(shortest, FORECAST_YEARS) / DT).min(FORECAST_WORK / cost);
         let ticks = (ticks as u64).max(64);
         let stride = ticks.div_ceil(FORECAST_POINTS);
         let before: Vec<u32> = self

@@ -2352,3 +2352,20 @@ dark past the star. A world reduced to a fragment keeps its name.
 Validation: Node tests hit each of four planets of the solar system with all three
 projectiles, and check that shower comets pass near the star without falling in.
 Browser tests play one hit and one shower.
+
+### 194 — Rescues
+Review needs: every goal asked the player to build something. Nothing in the game
+was ever at stake, and burns, the most physical control, were hardly used. A burn
+was also a blind guess: its result showed only after running.
+Implemented: forty rescues. A living world is already there and one to four
+intruders are already falling toward it. Each start is found by coasting the
+intruder backwards from the meeting point. The player has a few burns to push them
+off course, or to move the garden aside. The goal line counts down to the next
+impact, and the first intruder is selected at the start. Everywhere burns exist,
+the selected world now shows its course, and pointing at a burn draws where it
+would lead. Rescues use the contract number space, so records, medals, replays,
+backups and share links work unchanged.
+Validation: engine tests check that all forty are lost by waiting, that every
+intruder is a real danger on its own, and that one early burn per intruder wins all
+three medals. The outlook matches from both sides of a meeting. Node tests cover
+unlocking and wording, and a browser test plays the first rescue.

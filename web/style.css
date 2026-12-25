@@ -2291,11 +2291,10 @@ body.cinema .world-label {
   background: none;
 }
 
+#scene-goal,
 .scene-brief small {
   display: block;
   overflow: hidden;
-  color: #b7c6d6;
-  font-size: 12px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -2373,4 +2372,63 @@ body.cinema .world-label {
 }
 #comet-shower {
   margin-block: 6px;
+}
+
+#course {
+  margin: 10px 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+#course[data-tone='danger'] {
+  color: #ffb08f;
+}
+#course[data-tone='good'] {
+  color: #9fdcb4;
+}
+
+/* A rescue is flown with burns, so they come first in the panel. */
+body[data-panel='sculpt'] .sculpt-panel.rescue {
+  display: flex;
+  flex-direction: column;
+}
+@media (min-width: 761px) {
+  body .sculpt-panel.rescue {
+    display: flex;
+    flex-direction: column;
+  }
+}
+.sculpt-panel.rescue > * {
+  order: 1;
+  flex: none;
+}
+.sculpt-panel.rescue > .inspect-label,
+.sculpt-panel.rescue > #inspect-body,
+.sculpt-panel.rescue > #course,
+.sculpt-panel.rescue > #nudge-controls {
+  order: 0;
+}
+.sculpt-panel.rescue > #creation-tools {
+  margin-top: 18px;
+}
+@media (min-width: 800px) {
+  #mission-dialog {
+    max-width: 760px;
+  }
+  .contract-list {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+@media (max-width: 799px) {
+  .contract-choice small:last-child:not(.mastery-badge) {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+}
+
+.scene-brief small {
+  color: #b7c6d6;
+  font-size: 12px;
 }

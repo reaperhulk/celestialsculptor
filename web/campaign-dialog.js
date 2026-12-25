@@ -21,6 +21,7 @@ import {
   dailyNumber,
   dailyStreak,
   nextContract,
+  nextRescue,
 } from './contracts.js';
 import { MEDAL_TOTAL, medalName } from './victory.js';
 
@@ -31,7 +32,7 @@ export function installCampaignDialog(app) {
     const list = $('contract-list');
     if (profile.completed.length < CONTRACT_UNLOCK) {
       const note = document.createElement('p');
-      note.textContent = `Contracts open after ${CONTRACT_UNLOCK} discoveries: endless generated challenges, and a new one every day.`;
+      note.textContent = `Contracts open after ${CONTRACT_UNLOCK} discoveries: endless generated challenges, rescues, and a new one every day.`;
       list.replaceChildren(note);
       return;
     }
@@ -41,7 +42,7 @@ export function installCampaignDialog(app) {
     const heading = document.createElement('h3');
     heading.textContent = `Contracts · ${rung - 1} fulfilled${streak ? ` · ${streak}-day streak` : ''}`;
     const cards = await Promise.all(
-      [rung, today].map(async (number) => {
+      [rung, nextRescue(profile.contracts), today].map(async (number) => {
         const { definition } = await send('contract', { number }),
           done = profile.contracts?.[number] !== undefined,
           button = document.createElement('button'),

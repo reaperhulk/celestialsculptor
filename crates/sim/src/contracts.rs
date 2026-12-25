@@ -62,6 +62,7 @@ pub struct Plan {
     pub star_mass: f64,
     pub goals: [Option<(Goal, usize)>; 3],
     pub resident: Resident,
+    pub threats: [Option<rescues::Threat>; rescues::MAX_THREATS],
     pub hold_years: f64,
     pub budget: f64,
     pub economy: f64,
@@ -79,18 +80,19 @@ pub struct Definition {
 }
 pub fn valid(number: u32) -> bool {
     (1..LADDER_END).contains(&number)
+        || rescues::is_rescue(number)
         || (DAILY.contains(&number)
             && (1..=12).contains(&(number / 100 % 100))
             && (1..=31).contains(&(number % 100)))
 }
-struct Dice(u32);
+pub(crate) struct Dice(u32);
 impl Dice {
-    fn new(number: u32, salt: u32) -> Self {
+    pub(crate) fn new(number: u32, salt: u32) -> Self {
         let mut h = number.wrapping_mul(0x9e37_79b1) ^ salt.wrapping_mul(0x85eb_ca6b);
         h = (h ^ (h >> 15)).wrapping_mul(0xc2b2_ae35);
         Self((h ^ (h >> 13)).max(1))
     }
-    fn below(&mut self, n: usize) -> usize {
+    pub(crate) fn below(&mut self, n: usize) -> usize {
         ((rng::xorshift(&mut self.0) * n as f64) as usize).min(n - 1)
     }
 }
@@ -118,6 +120,9 @@ fn lanes(star_mass: f64) -> Lanes {
     }
 }
 pub fn plan(number: u32) -> Plan {
+    if rescues::is_rescue(number) {
+        return rescues::plan(number);
+    }
     let mut dice = Dice::new(number, 1);
     let daily = number >= LADDER_END;
     let level = if daily {
@@ -193,6 +198,7 @@ pub fn plan(number: u32) -> Plan {
         star_mass,
         goals,
         resident,
+        threats: [None; rescues::MAX_THREATS],
         hold_years: (4 + level.min(16) + dice.below(3)) as f64,
         budget: 0.,
         economy: 0.,
@@ -285,6 +291,9 @@ impl Plan {
         out
     }
     pub fn definition(&self) -> Definition {
+        if rescues::is_rescue(self.number) {
+            return self.rescue_definition();
+        }
         let mut dice = Dice::new(self.number, 2);
         const FIRST: [&str; 16] = [
             "Amber",
@@ -388,6 +397,9 @@ impl Plan {
                 1.,
             ),
             Resident::Giant => world.launch_mass(Kind::Giant, 200. * EARTH, 5.4, 2.5, 1.),
+        }
+        if self.threats[0].is_some() {
+            self.unleash(world);
         }
     }
     pub(crate) fn objectives(&self, world: &World) -> [Option<Objective>; 3] {

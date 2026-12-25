@@ -46,6 +46,7 @@ import { installFieldGuide } from './guide-dialog.js';
 import { installWorldLabel } from './world-label.js';
 import { installChronicle, tell } from './chronicle.js';
 import { installImpactor } from './impactor.js';
+import { installCourse } from './course.js';
 import { installVictory, resultText } from './victory.js';
 import {
   CONTRACT_UNLOCK,
@@ -54,6 +55,7 @@ import {
   contractMedals,
   contractTitle,
   isDaily,
+  isRescue,
   isSandbox,
   mergeContracts,
 } from './contracts.js';
@@ -298,6 +300,7 @@ function setMissionUI() {
     $('speed-range').value = speed;
     $('pitch').value = '0';
   }
+  document.querySelector('.sculpt-panel').classList.toggle('rescue', isRescue(contract));
   $('sculpt-title').textContent = [7, 13].includes(mission)
     ? 'Create a moon'
     : mission !== null && mission >= 3 && mission <= 5
@@ -390,6 +393,9 @@ async function reset(next = mission, overrides = {}) {
     return false;
   }
 }
+// Daily contracts and the last rescue have nothing after them.
+const hasNext = (number) => !isDaily(number) && (!isRescue(number) || isRescue(number + 1));
+let course = null;
 let moonHost = null,
   offerThrow = null;
 let inspectorIds = '';
@@ -413,6 +419,7 @@ function inspect() {
   $('migration-tools').hidden =
     !isSandbox({ mission, contract }) || !body || body.id === 0 || body.parent !== null;
   $('spin-controls').hidden = !body || body.id === 0;
+  course?.update();
   offerThrow?.(body, isSandbox({ mission, contract }));
   $('moon-tools').hidden =
     !body || body.id === 0 || body.parent !== null || !state?.moons_available;
@@ -437,8 +444,9 @@ function inspect() {
   $('show-orbit').disabled = !body || body.id === 0;
   $('nudge-controls').hidden = !body || body.id === 0 || !state?.burns_available;
   if (body && body.id !== 0)
-    $('nudge-controls').querySelector('p').textContent =
-      `Adjust orbit around ${state.moon_orbits?.some(([id]) => id === body.id) ? label(body.parent) : 'the star'} · 1 matter per burn. Boost follows the orbital direction; strength is a fraction of circular speed around this host.`;
+    $('nudge-controls').querySelector('p').textContent = isRescue(contract)
+      ? `${plural(Math.floor(state.status.remaining + 1e-6), 'burn')} left. ${matchMedia('(hover: none)').matches ? 'Undo takes one back.' : 'Point at one to see where it leads.'}`
+      : `Adjust orbit around ${state.moon_orbits?.some(([id]) => id === body.id) ? label(body.parent) : 'the star'} · 1 matter per burn. Boost follows the orbital direction; strength is a fraction of circular speed around this host.`;
   bodyInspector.update(state, body);
   if (body) $('inspect-body').value = String(body.id);
 }
@@ -596,11 +604,15 @@ function renderState(next, forcePresent = false) {
         'Discovery earned. Device storage is unavailable, so progress will last for this session.',
       );
     victory.show({
-      heading: contract !== null ? 'CONTRACT FULFILLED' : 'DISCOVERY MADE',
+      heading: isRescue(contract)
+        ? 'GARDEN SAVED'
+        : contract !== null
+          ? 'CONTRACT FULFILLED'
+          : 'DISCOVERY MADE',
       name: m.name,
       reward:
         contract !== null
-          ? isDaily(contract)
+          ? isDaily(contract) || !hasNext(contract)
             ? m.unlock
             : `${m.unlock} is ready`
           : last
@@ -608,9 +620,11 @@ function renderState(next, forcePresent = false) {
             : `Discovered: ${m.unlock}`,
       nextLabel:
         contract !== null
-          ? isDaily(contract)
+          ? !hasNext(contract)
             ? 'More contracts'
-            : 'Next contract'
+            : isRescue(contract)
+              ? 'Next rescue'
+              : 'Next contract'
           : last
             ? 'Explore the sandbox'
             : 'Next challenge',
@@ -655,6 +669,8 @@ function renderState(next, forcePresent = false) {
         : 'Discovery'
     : 'Free play';
   $('goal-state').textContent = goalMessage(s, mission, next.bodies.length, next);
+  const rescue = course?.message(next);
+  if (rescue) $('goal-state').textContent = rescue;
   if ([4, 6, 8].includes(mission) && !s.exhausted && next.assessment)
     $('goal-state').textContent = named(next.assessment.message);
   if (m)
@@ -1014,7 +1030,7 @@ $('confirm-cancel').onclick = () => $('confirm-dialog').close();
 $('sandbox').onclick = () => confirmReset(() => reset(null, { leave: true }));
 const advance = () => {
   if (contract === null) return reset(mission === missions.length - 1 ? null : mission + 1);
-  if (isDaily(contract)) return $('campaign').click();
+  if (!hasNext(contract)) return $('campaign').click();
   return reset(null, { contract: contract + 1 });
 };
 $('next-mission').onclick = advance;
@@ -1562,6 +1578,7 @@ const app = {
   autosave,
   reset,
   setPlacement,
+  selectBody,
   bumpSaveEpoch: () => saveEpoch++,
   saveSeen(ids) {
     profile = normalizeProfile({ ...profile, seen: [...(profile.seen || []), ...ids] });
@@ -1608,5 +1625,6 @@ installCampaignDialog(app);
 const fieldGuide = installFieldGuide(app),
   cinema = installCinema(app);
 installRecipesDialog(app);
+course = installCourse(app);
 offerThrow = installImpactor(app);
 installChronicle(app);
