@@ -4,6 +4,7 @@ import { ignited, primary } from './geometry.js';
 // reads ordinary snapshots, so the guide watches challenges and the sandbox alike.
 const TICKS = 512,
   EARTH = 3.003e-6;
+const told = (s, words) => s.fresh.some((e) => e.kind === 'life' && words.test(e.text));
 const isWorld = (body) => body.id !== 0 && body.kind !== 'dust';
 const spinOf = (body, star) =>
   Math.sign(
@@ -474,6 +475,49 @@ export const PHENOMENA = [
     worlds: [
       [24, 24, 11, 'red'],
       [8, 13, 5, 'giant'],
+    ],
+  },
+  {
+    id: 'forests',
+    name: 'Green shores',
+    hint: 'Keep a garden calm for 15 years without a break.',
+    note: 'Earth stood bare for four billion years before the first forests.',
+    test: (s) => told(s, /^Forests/),
+    band: [16, 22],
+    rings: [[24, 24, 19, 19]],
+    worlds: [
+      [24, 24, 6, 'star'],
+      [40, 14, 4.4, 'green'],
+    ],
+  },
+  {
+    id: 'cities',
+    name: 'Lights at night',
+    hint: 'Keep a garden calm for 40 years, then look at its night side.',
+    note: 'City lights are one thing a large enough telescope might see from another star.',
+    test: (s) => told(s, /^City/),
+    rings: [],
+    worlds: [
+      [24, 24, 15, 'green'],
+      [19, 20, 1.3, 'star'],
+      [27, 17, 1, 'star'],
+      [30, 26, 1.4, 'star'],
+      [21, 30, 1.1, 'star'],
+      [15, 26, 0.9, 'star'],
+    ],
+  },
+  {
+    id: 'extinction',
+    name: 'The day the sky fell',
+    hint: 'Strike a world that has seas or more with something heavy.',
+    note: 'The rock that ended the dinosaurs was ten kilometers across. These are far larger.',
+    test: (s) => told(s, /ended life/),
+    rings: [],
+    worlds: [
+      [20, 28, 12, 'green'],
+      [37, 11, 4, 'rock'],
+      [31, 17, 1.4, 'dust'],
+      [34, 19, 1.2, 'dust'],
     ],
   },
   {

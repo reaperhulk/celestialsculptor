@@ -335,6 +335,7 @@ impl World {
             self.refresh_satellites();
         }
         self.observe_resonances();
+        self.observe_life();
         for i in (1..self.bodies.len()).rev() {
             // Bodies inside the escape boundary cannot be removed. Avoid a full
             // osculating orbit (angles, period and habitability) for this common case.
@@ -535,6 +536,8 @@ impl World {
             }
         }
         self.collision_energy += energy_before - self.affected_energy(&[id]);
+        self.scar(id, masses[1] / masses[0]);
+        self.scar(b.id, masses[0] / masses[1]);
     }
 }
 impl wh::Phase for World {

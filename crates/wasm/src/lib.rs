@@ -18,6 +18,7 @@ struct Snapshot<'a> {
     assessment: celestial_sim::assessment::Assessment,
     mission_definition: Option<Goalpost>,
     resonances: &'a [celestial_sim::resonance::Resonance],
+    life: &'a [celestial_sim::life::Life],
     #[serde(skip_serializing_if = "Option::is_none")]
     bodies: Option<&'a [Body]>,
     status: Status,
@@ -518,6 +519,7 @@ impl Simulation {
                 None => self.world.mission().map(Goalpost::Mission),
             },
             resonances: &self.world.resonances,
+            life: &self.world.life,
             bodies: selected.is_none().then_some(self.world.bodies.as_slice()),
             status,
             events: &self.world.events,

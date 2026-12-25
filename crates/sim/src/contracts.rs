@@ -476,6 +476,11 @@ impl Plan {
                 1.,
             ),
         }
+        if self.resident == Resident::Garden {
+            // A rescue has cities to save; other residents are still forests.
+            let rescue = self.threats[0].is_some();
+            world.settle(1, if rescue { 45 } else { 18 });
+        }
         if self.threats[0].is_some() {
             self.unleash(world);
         }

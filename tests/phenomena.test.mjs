@@ -67,6 +67,10 @@ const setups = {
   'two-sunsets': [recipe('two-sunsets'), 12],
   'companion-court': [recipe('second-sun'), 7],
   ignition: [[0, 1, 2, 3, 4].map((k) => launch('giant', 3 + 0.02 * k, 0, 1, 1000)), 2],
+  forests: [[launch('rocky', 1.1, 0)], 16],
+  cities: [[launch('rocky', 1.1, 0)], 41],
+  // Two worlds on nearly one path, which meet only once both have seas.
+  extinction: [[launch('rocky', 1, 0, 1, 5), launch('rocky', 1.05, 3, 1, 5)], 10],
   survivor: [
     [launch('giant', 1, 0), ...[1, 2, 3, 4, 5].map((r) => launch('rocky', r, 1 + r, 0))],
     12,

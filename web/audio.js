@@ -17,6 +17,9 @@ const cues = {
   clear: [[62, 66, 69, 74], 0.1, 1.5, { level: 0.22 }],
   // A new sun: a chord that climbs out of the lowest note.
   ignite: [[33, 45, 52, 57, 61, 64, 69], 0.16, 2.6, { level: 0.26, attack: 0.05 }],
+  // Life takes hold: a rising pentatonic breath. Its end is the same shape, falling.
+  life: [[62, 66, 69, 73, 78], 0.13, 1.9, { level: 0.2, attack: 0.04 }],
+  extinct: [[57, 53, 50, 45], 0.26, 1.9, { wave: 'triangle', bend: 0.8, level: 0.24 }],
   nudge: [[62, 64], 0.085, 0.29, { bend: 1.08 }],
   migration: [[50, 57], 0.29, 1.24, { bend: 1.5 }],
   spin: [[69, 76, 69, 76], 0.065, 0.31, { level: 0.16 }],

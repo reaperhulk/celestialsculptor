@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { orbitReading, distance, period, quantity } from '../web/readings.js';
+import { laneReading, orbitReading, distance, period, quantity } from '../web/readings.js';
 import { launchPath } from '../web/geometry.js';
 test('small satellites retain useful mass, period, frame and distance precision', () => {
   const body = {
@@ -59,4 +59,19 @@ test('axial spin readings distinguish its direction from reversed orbital motion
   assert.equal(spinReading(body, host), 'No axial rotation.');
   assert.equal(spinRate('2', -1), -4 * Math.PI);
   for (const x of ['', -1, 1001, Infinity]) assert.throws(() => spinRate(x, 1));
+});
+test('a shared orbit is read from the heavier world, the way it is moving', () => {
+  const at = (degrees, r = 5) => ({
+      x: r * Math.cos((degrees * Math.PI) / 180),
+      y: r * Math.sin((degrees * Math.PI) / 180),
+    }),
+    system = (way) => [
+      { id: 0, mass: 1, pos: { x: 0, y: 0 }, vel: { x: 0, y: 0 } },
+      { id: 1, kind: 'giant', mass: 1e-3, parent: null, pos: at(0), vel: { x: 0, y: way } },
+    ];
+  assert.match(laneReading(at(60), 1e-6, system(1)), /^60° ahead of /);
+  assert.match(laneReading(at(60), 1e-6, system(-1)), /^60° behind /);
+  assert.match(laneReading(at(178), 1e-6, system(1)), /^opposite /);
+  assert.equal(laneReading(at(60, 6), 1e-6, system(1)), null, 'another orbit');
+  assert.equal(laneReading(at(60), 1e-2, system(1)), null, 'the heavier world leads');
 });

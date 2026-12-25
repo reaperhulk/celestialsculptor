@@ -2473,3 +2473,48 @@ Which way a world turns is now judged about whatever it circles, so a slow outer
 around two suns is not misread as the star swings by.
 Validation: Rust tests win the first two hundred contracts and two years of dailies with
 every medal, and check that earlier contracts are unchanged.
+
+### 205 — Living worlds
+Review needs: keeping a garden calm ended with a tick on a list. Nothing about the world
+itself rewarded patience, and a rescue protected a world that looked like any other.
+Implemented: the engine now watches the climate of each rocky or icy world. Calm years
+fill seas, spread forests, light cities on the night side and finally send up ships.
+Leaving the band undoes them four times faster, a comet sets them back, and a heavy
+impact ends them. Each step has a sound, a ring, a journal line, a reading in the
+inspector and its own words in the chronicle, and three discoveries join the field
+guide. Rescued worlds start with cities. Life never affects motion or a challenge.
+Validation: Rust tests cover every stage, a failed climate, a comet, a planet-sized
+strike and checkpoints; the field guide test reaches all three discoveries.
+
+### 206 — Close company
+Review needs: a companion star was a blurred dot when visited, zooming the wheel while
+following a world let go of it so it slid out of view, and contracts that ask for a world
+60° from a giant left the player to work out the angle.
+Implemented: brown dwarfs show dark cloud belts and red dwarfs a simmering surface, and
+both fill the view when followed. Wheel and pinch keep a followed world in the middle;
+only a drag lets go. The launch panel and the inspector now say where a world stands on
+a shared orbit, such as "60° ahead of Rowan".
+Validation: input and reading tests cover both directions of travel and a followed zoom.
+
+### 207 — Personal records
+Review needs: open exploration had discoveries but nothing to beat.
+Implemented: the field guide has a second page with eight records, from the longest peace
+and the most living worlds to the fastest impact. They are kept only while time passes in
+view, travel with profile exports, and announce themselves when an older best falls.
+Validation: tests cover whole-year streaks, accidents, rewinds, loaded runs and imports.
+
+### 208 — Captions
+Review needs: the journal that tells what happened sits far down a side panel, so a
+first forest or a lost world passed unseen by anyone watching the sky.
+Implemented: the latest event worth telling appears for seven seconds as a caption under
+the scene, in the chronicle's words, and in cinema view too. Weightier events interrupt
+lighter ones; fragments and the player's own edits are never news.
+Validation: tests cover interruption and expiry; captions were checked at five sizes.
+
+### 209 — Something to try
+Review needs: the sandbox opened on "no goal is required" twice over and a paragraph of
+advice. Someone without an idea of their own had nowhere to begin.
+Implemented: a card with one drawn suggestion at a time: a sight the player has not seen,
+then a record not yet set, then a record to beat. It moves on by itself when the idea
+comes true, and Another idea skips ahead. The empty goal box is gone from the sandbox.
+Validation: tests cover new, experienced and finished profiles; checked on desktop and phone.

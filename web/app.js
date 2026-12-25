@@ -1,4 +1,5 @@
-import { ignited } from './geometry.js';
+import { Headline } from './headline.js';
+import { cueOf } from './life.js';
 import { worldType } from './appearance.js';
 import { BodyFrames } from './body-frame.js';
 const bodyFrames = new BodyFrames();
@@ -44,6 +45,7 @@ import { EventCursor } from './events.js';
 import { CoalescedTask } from './coalesce.js';
 import { Forecaster, forecastText, forecastTone, launchCommandFor } from './forecast.js';
 import { installCinema } from './cinema.js';
+import { installIdeas } from './ideas.js';
 import { installFieldGuide } from './guide-dialog.js';
 import { installWorldLabel } from './world-label.js';
 import { installChronicle, tell } from './chronicle.js';
@@ -68,7 +70,7 @@ import { diskCommand, diskIssue } from './disk.js';
 import { readViewSettings, writeViewSettings } from './preferences.js';
 import { readNotebook, preserveOriginal } from './notebook.js';
 import { moonRegion } from './moons.js';
-import { spinRate } from './readings.js';
+import { laneReading, spinRate } from './readings.js';
 import { Observatory } from './observatory.js';
 import { ChallengeGuide } from './challenges.js';
 import { GeneratorControls } from './generation.js';
@@ -98,6 +100,7 @@ sound.setVolume(viewSettings.volume);
 sound.setMusicVolume(viewSettings.musicVolume);
 sound.chimes = viewSettings.chimes;
 const eventCursor = new EventCursor(),
+  headline = new Headline(),
   orbitChimes = new OrbitChimes();
 let notebookEntries = readNotebook(storage);
 let profile = readProfile(storage),
@@ -282,12 +285,23 @@ function updateDraft() {
   $('launch').title = issue;
   updateForecast(issue ? null : vector);
   const circular = Math.abs(d.speed - 1) < 0.015 && Math.abs(d.pitch) < 0.015;
+  const star = state?.bodies?.[0],
+    lane =
+      star &&
+      laneReading(
+        {
+          x: star.pos.x + d.radius * Math.cos(d.angle),
+          y: star.pos.y + d.radius * Math.sin(d.angle),
+        },
+        d.mass * 3.003e-6,
+        state.bodies,
+      );
   $('orbit-reading').textContent =
     issue ||
     (d.speed > Math.SQRT2
       ? 'Escape trajectory · a world without a sun'
       : circular
-        ? 'Circular orbit'
+        ? `Circular orbit${lane ? ` · ${lane}` : ''}`
         : d.speed < 0.2
           ? 'Falling inward · likely stellar impact'
           : 'Elliptical orbit');
@@ -330,6 +344,7 @@ function setMissionUI() {
     (m && named(m.hint)) ||
     'Select a world and throw something at it, send in a comet shower, or try a crowded belt around a smaller star. Save checkpoints in the notebook and compare runs under Observe.';
   $('reward').textContent = m?.unlock || 'Every tool is available';
+  document.querySelector('.reward').hidden = document.querySelector('.goal-box').hidden = !m;
   // The engine owns launch limits; the controls only mirror them.
   const cap = m?.launch_speed ?? launchSpeed;
   if (cap) {
@@ -652,6 +667,7 @@ function renderState(next, forcePresent = false) {
   updateResonanceReadings(next);
   fieldGuide.observe(next);
   fieldGuide.label();
+  ideaCard.show(!next.mission_definition && mission === null && contract === null);
   $('next-mission').hidden = !s.completed || !m;
   $('next-mission').textContent =
     contract !== null
@@ -713,14 +729,20 @@ function renderState(next, forcePresent = false) {
     $(id).disabled = restoring;
   document.querySelector('.sculpt-panel').inert = restoring;
   document.querySelector('.mission-panel').inert = restoring;
+  const eventSignature = JSON.stringify(next.events);
+  if (eventCursor.generation !== next.generation) headline.clear();
+  const freshEvents = eventCursor.consume(next.generation, next.events);
+  headline.hear(freshEvents, next.bodies, performance.now());
+  const line = headline.read(performance.now());
+  $('headline').hidden = !line;
+  if (line && $('headline').textContent !== line) $('headline').textContent = line;
   $('system-title').textContent = s.completed
     ? 'A little order, from the unknown.'
     : next.bodies.length > 1
       ? 'Gravity has the pen now.'
       : 'A beginning, in starlight.';
-  const eventSignature = JSON.stringify(next.events);
-  for (const event of eventCursor.consume(next.generation, next.events)) {
-    sound.event(ignited(event, next.bodies) ? 'ignite' : event.kind, event.impact);
+  for (const event of freshEvents) {
+    sound.event(cueOf(event, next.bodies), event.impact);
     const body = event.kind === 'placed' && next.bodies.find((b) => b.id === event.body);
     if (body) sound.chime({ kind: body.kind, distance: distanceFromStar(body, next) });
   }
@@ -1596,6 +1618,10 @@ const app = {
   selectBody,
   sound,
   bumpSaveEpoch: () => saveEpoch++,
+  saveRecords(best) {
+    profile = normalizeProfile({ ...profile, records: { ...profile.records, ...best } });
+    writeProfile(storage, profile);
+  },
   saveSeen(ids) {
     profile = normalizeProfile({ ...profile, seen: [...(profile.seen || []), ...ids] });
     writeProfile(storage, profile);
@@ -1638,6 +1664,7 @@ const sweepPanel = installSweepPanel(app, () => notebookPanel.show());
 const notebookPanel = installNotebookPanel(app, sweepPanel);
 installGpuPanel(app);
 installCampaignDialog(app);
+const ideaCard = installIdeas(app);
 const fieldGuide = installFieldGuide(app),
   cinema = installCinema(app);
 installRecipesDialog(app);

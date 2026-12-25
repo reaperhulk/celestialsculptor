@@ -39,7 +39,7 @@ test('a story opens with who set out and closes with who is left', () => {
   assert.match(text, new RegExp(`${third} falls into the star\\.`));
   assert.match(
     story.now,
-    new RegExp(`^One world remains: ${first}\\. ${first} could hold an ocean`),
+    new RegExp(`^One world remains: ${first}\\. ${first} has seas under its clouds`),
   );
   assert.doesNotMatch(text, /World \d|undefined|NaN/);
 });

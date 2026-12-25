@@ -1,13 +1,14 @@
 // A name beside the world under the pointer, or beside the selected one.
 import { nearestBody } from './input.js';
 import { worldType } from './appearance.js';
+import { livingWorld } from './life.js';
 import { label } from './names.js';
 
 export function describe(body, state) {
   if (body.parent !== null && body.parent !== undefined) return `moon of ${label(body.parent)}`;
   const moons = state.bodies.filter((b) => b.parent === body.id).length,
     orbit = state.orbits.find(([id]) => id === body.id)?.[1],
-    parts = [orbit?.habitable ? 'garden world' : worldType(body.kind, body.mass)];
+    parts = [orbit?.habitable ? livingWorld(state, body.id) : worldType(body.kind, body.mass)];
   if (orbit && !orbit.bound) parts.push('leaving');
   // What circles another sun is a planet, whatever the books call it.
   const kept = body.kind === 'dwarf' ? 'planet' : 'moon';

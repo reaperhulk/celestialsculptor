@@ -14,6 +14,10 @@ test('a rescue warns, previews a burn, and is won by using it', async ({ page })
   // The first intruder is already selected, with its burns at hand.
   await expect(page.locator('#inspect-body')).toHaveValue('2');
   await expect(page.locator('#course')).toContainText('Course · meets');
+  // What is at stake: a world with a history.
+  await page.locator('#inspect-body').selectOption('1');
+  await expect(page.locator('.body-orbit')).toContainText('Life: cities after 45 calm years');
+  await page.locator('#inspect-body').selectOption('2');
   const burn = page.locator('[data-nudge="radial"][data-amount="0.1"]');
   await burn.hover();
   await expect(page.locator('#course')).toHaveText('After this burn · clear for 4.0 years.');

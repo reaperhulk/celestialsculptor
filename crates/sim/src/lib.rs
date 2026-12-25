@@ -25,6 +25,7 @@ mod gravity_tree;
 pub mod history;
 mod integrate;
 pub mod kepler;
+pub mod life;
 mod missions;
 mod orbit;
 pub mod replay;
@@ -344,6 +345,7 @@ pub enum EventKind {
     Disruption,
     Satellite,
     Complete,
+    Life,
 }
 impl EventKind {
     pub fn as_str(self) -> &'static str {
@@ -360,6 +362,7 @@ impl EventKind {
             Self::Disruption => "disruption",
             Self::Satellite => "satellite",
             Self::Complete => "complete",
+            Self::Life => "life",
         }
     }
     /// Physical outcomes that change what exists, as opposed to player edits.
@@ -415,6 +418,9 @@ pub struct World {
     pub(crate) near: split::Near,
     pub history: history::History,
     pub resonances: Vec<resonance::Resonance>,
+    /// Worlds with something living on them, in body order.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub life: Vec<life::Life>,
     pub disk_momentum: V2,
     pub disk_angular_momentum: f64,
     pub disk_energy: f64,
@@ -559,6 +565,7 @@ impl World {
             history: history::History::default(),
             minimum_substeps: 4,
             resonances: vec![],
+            life: vec![],
             disk_momentum: V2::default(),
             disk_angular_momentum: 0.0,
             disk_energy: 0.,

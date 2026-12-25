@@ -1,5 +1,6 @@
-import { ignited, primary, project, unproject } from './geometry.js';
+import { primary, project, unproject } from './geometry.js';
 import { COMET_LIMIT, cometActivity, cometTail, impactSparks } from './effects.js';
+import { cueOf, lifeLevel, lifeYears } from './life.js';
 import { VertexStream, PlanetStream, LINE_CAPACITY, POINT_FLOATS } from './vertices.js';
 import { planetVertex, planetFragment } from './planet-shaders.js';
 import {
@@ -56,6 +57,8 @@ const PULSES = {
   satellite: { color: [0.64, 0.85, 1], reach: 0.08, seconds: 1.4, scaled: true },
   escape: { color: [0.7, 0.62, 1], reach: 1.1, seconds: 2.2 },
   absorb: { color: [1, 0.72, 0.34], reach: 0.8, seconds: 1.8 },
+  life: { color: [0.5, 1, 0.66], reach: 0.1, seconds: 2.2, scaled: true, rings: 2 },
+  extinct: { color: [1, 0.36, 0.3], reach: 0.14, seconds: 2.6, scaled: true, rings: 2 },
   complete: { color: [1, 0.83, 0.5], reach: 6.5, seconds: 3.6, rings: 3 },
   ignite: { color: [1, 0.4, 0.22], reach: 2.4, seconds: 3, rings: 3 },
 };
@@ -94,6 +97,8 @@ export class Renderer {
     this.styleScratch = new Float64Array(4);
     this.lightScratch = new Float64Array(3);
     this.glowScratch = new Float64Array(3);
+    this.lifeById = new Map();
+    this.lifeShown = new Map();
     this.center = { x: 0, y: 0 };
     this.follow = null;
     // Cinema view: a director moves the camera and guides stay out of the picture.
@@ -203,6 +208,7 @@ export class Renderer {
       [5, 3, 48],
       [6, 1, 60],
       [7, 3, 64],
+      [8, 1, 76],
     ]) {
       gl.enableVertexAttribArray(loc);
       gl.vertexAttribPointer(loc, size, gl.FLOAT, false, POINT_FLOATS * 4, offset);
@@ -300,6 +306,7 @@ export class Renderer {
       this.impacts = [];
       this.pulses = [];
       this.flareTime = -Infinity;
+      this.lifeShown.clear();
       this.lastEvent = state.events.at(-1)?.id || 0;
       this.follow = null;
       this.steered = false;
@@ -310,7 +317,7 @@ export class Renderer {
         const now = performance.now() / 1000;
         if (event.impact) this.impacts.push({ ...event.impact, body: event.body, time: now });
         if (event.kind === 'absorb') this.flareTime = now;
-        const pulse = PULSES[ignited(event, state.bodies) ? 'ignite' : event.kind],
+        const pulse = PULSES[cueOf(event, state.bodies)],
           position =
             event.kind === 'complete'
               ? state.bodies[0].pos
@@ -330,6 +337,9 @@ export class Renderer {
     this.receivedAt = this.motion.time;
     this.state = state;
     this.orbitById = new Map(state.orbits);
+    this.lifeById = new Map(
+      (state.life || []).map(({ id }) => [id, lifeLevel(lifeYears(state, id))]),
+    );
     this.moonOrbitById = new Map(state.moon_orbits || []);
     this.sortedBodies = [...state.bodies].sort((a, b) => a.pos.y - b.pos.y);
     this.previousBodies = new Map((this.previousState?.bodies || []).map((b) => [b.id, b]));
@@ -418,6 +428,18 @@ export class Renderer {
       }
     }
   }
+  // How far life has come on a world, 0–4. The picture eases to a new reading, so a
+  // season or a catastrophe spreads across the globe instead of blinking.
+  living(id, time) {
+    const target = this.lifeById.get(id) || 0,
+      shown = this.lifeShown.get(id);
+    if (!target && !shown) return 0;
+    const step = shown ? 1 - Math.exp(-Math.min(0.1, time - shown.time) * 2.2) : 1,
+      value = shown ? shown.value + (target - shown.value) * step : target;
+    if (value < 0.005 && !target) this.lifeShown.delete(id);
+    else this.lifeShown.set(id, { value: Math.abs(target - value) < 0.004 ? target : value, time });
+    return value;
+  }
   // The strongest companion star's light on a world, or nothing while there are none.
   secondLight(body, position, companions) {
     if (!companions.length || body.kind === 'dwarf' || body.kind === 'star') return undefined;
@@ -457,15 +479,17 @@ export class Renderer {
         ? Math.hypot(host.pos.x - b.pos.x, host.pos.y - b.pos.y) * 1.8
         : b.id === 0
           ? 3.5
-          : Math.max(
-              b.radius * 4,
-              2.5 *
-                hillRadius(
-                  b.mass,
-                  star.mass,
-                  Math.hypot(b.pos.x - star.pos.x, b.pos.y - star.pos.y),
-                ),
-            );
+          : b.kind === 'dwarf'
+            ? b.radius * 9
+            : Math.max(
+                b.radius * 4,
+                2.5 *
+                  hillRadius(
+                    b.mass,
+                    star.mass,
+                    Math.hypot(b.pos.x - star.pos.x, b.pos.y - star.pos.y),
+                  ),
+              );
   }
   focusEvent(event) {
     const position = event.impact?.position || event.position;
@@ -938,6 +962,7 @@ export class Renderer {
         light,
         heats.get(b.id) || 0,
         this.secondLight(b, position, companions),
+        this.living(b.id, time),
       );
     }
     if (!this.reduceMotion)

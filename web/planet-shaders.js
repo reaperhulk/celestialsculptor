@@ -7,6 +7,7 @@ layout(location=4) in vec4 a_style;
 layout(location=5) in vec3 a_light;
 layout(location=6) in float a_heat;
 layout(location=7) in vec3 a_glow;
+layout(location=8) in float a_life;
 uniform vec2 u_resolution,u_center;
 uniform float u_zoom,u_tilt,u_dpr;
 out vec3 v_color,v_light;
@@ -15,13 +16,14 @@ out float v_pixels;
 out vec4 v_style;
 out float v_heat;
 out vec3 v_glow;
+out float v_life;
 void main(){
  vec2 p=a_pos-u_center;
  const vec2 corners[6]=vec2[6](vec2(-1,-1),vec2(1,-1),vec2(-1,1),vec2(-1,1),vec2(1,-1),vec2(1,1));
  vec2 corner=corners[gl_VertexID];v_uv=vec2(corner.x,-corner.y)*max(a_size,6.)/max(a_size,.000001);v_pixels=a_size*u_dpr;
  vec2 center=vec2(p.x/u_zoom*u_resolution.y/u_resolution.x,p.y/u_zoom*u_tilt);
  gl_Position=vec4(center+corner*max(a_size,6.)*u_dpr/u_resolution,0,1);
- v_color=a_color;v_kind=a_kind;v_style=a_style;v_light=a_light;v_heat=a_heat;v_glow=a_glow;
+ v_color=a_color;v_kind=a_kind;v_style=a_style;v_light=a_light;v_heat=a_heat;v_glow=a_glow;v_life=a_life;
 }`;
 export const planetFragment = `#version 300 es
 precision highp float;
@@ -31,6 +33,7 @@ in float v_pixels;
 in vec4 v_style;
 in float v_heat;
 in vec3 v_glow;
+in float v_life;
 uniform float u_time;
 out vec4 outColor;
 float hash(vec3 p){p=fract(p*.3183099+vec3(.1,.2,.3));p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
@@ -49,6 +52,17 @@ void main(){
  if(v_kind.x<-.5)glow=.62*exp(-max(0.,r-.3)*6.5);
  glow*=.68+noise(vec3(uv/max(r,.001)*12.,u_time*.08))*(v_kind.x<-.5?.35:1.);
  col+=.14*(noise(vec3(uv*83.,u_time*.23))-.5)*smoothstep(60.,210.,v_pixels);
+  // Up close a companion is a globe of banded, simmering cloud.
+  if(v_kind.x<-.5&&v_pixels>70.&&r<.36){
+   vec2 xy=uv/.33;vec3 n=vec3(xy.x,-xy.y,sqrt(max(0.,1.-dot(xy,xy))));float rot=v_style.w+u_time*.02;
+   vec3 q=n;q.xz=mat2(cos(rot),-sin(rot),sin(rot),cos(rot))*q.xz;
+   float swirl=fbm(q*vec3(4.,8.,4.)+v_style.x*31.)-.5,belt=noise(vec3(v_style.x*41.,(n.y+.12*swirl)*9.,2.));
+   float banded=1.-smoothstep(.88,.98,v_color.r);
+   float gap=mix(.45+.55*smoothstep(.2,.8,fbm(q*7.)),smoothstep(.22,.7,belt+.5*swirl),banded);
+   vec3 cloud=mix(v_color*vec3(.42,.3,.42),mix(v_color,vec3(1.,.72,.5),.45)*1.15,gap);
+   cloud+=v_color*.35*smoothstep(.62,.8,noise(q*19.+u_time*.05));
+   col=mix(col,cloud*(.55+.55*n.z),smoothstep(70.,150.,v_pixels)*(1.-smoothstep(.29,.34,r)));
+  }
   outColor=vec4(col,max(core,glow)*(1.-smoothstep(.8,1.,r)));return;
  }
  if(v_kind.x>3.5){float shape=length(uv*vec2(1.,1.3));outColor=vec4(v_color*(.55+.45*(1.-uv.x)),1.-smoothstep(.42,.67,shape));return;}
@@ -70,6 +84,10 @@ void main(){
   float selection=v_kind.y*exp(-pow(abs(r-.91)*90.,2.))*.9;
   vec3 halo=mix(mix(vec3(.35,.60,1.),v_color,.7*small),vec3(.44,.91,.77),v_style.z);
   float alpha=max(rings,max(atmosphere,selection));
+  // Starfarers: a few bright ships on tilted paths just above the air.
+  float ships=0.;
+  if(v_life>3.99&&v_pixels>60.)for(int k=0;k<4;k++){float a=u_time*(.35+.07*float(k))+float(k)*2.4,t=float(k)*.9+v_style.x*6.;vec2 q=vec2(cos(a)*.74,sin(a)*.52);q=mat2(cos(t),-sin(t),sin(t),cos(t))*q;ships+=1.-smoothstep(.8,2.2,length(uv-q)*v_pixels*.5);}
+  if(ships>.01){outColor=vec4(mix(mix(halo,ringColor,rings/max(alpha,.001)),vec3(1.,.95,.82),min(1.,ships)),max(alpha,min(1.,ships)));return;}
   outColor=vec4(mix(halo,ringColor,rings/max(alpha,.001)),alpha);return;
  }
  vec2 xy=uv/sphere;vec3 n=vec3(xy.x,-xy.y,sqrt(max(0.,1.-dot(xy,xy))));
@@ -112,14 +130,16 @@ void main(){
    rock=mix(rock,vec3(.42,.24,.17),fine*crack*.6*(1.-dry));
   }
   rock+=vec3(.19,.13,.08)*smoothstep(.55,.72,terrain)*noise(p*37.);
-  float ocean=(1.-smoothstep(.44,.49,terrain))*v_style.z;
+  // Life fills the seas, then greens the land; see life.js for the stages.
+  float wet=min(1.,v_life),green=smoothstep(1.,2.5,v_life),shore=.49-.09*(1.-wet);
+  float ocean=(1.-smoothstep(shore-.05,shore,terrain))*v_style.z;
   surface=mix(rock,mix(vec3(.018,.10,.20),vec3(.04,.46,.48),smoothstep(.31,.49,terrain)),ocean);
-  surface=mix(surface,vec3(.19,.38,.20),smoothstep(.48,.56,terrain)*(1.-smoothstep(.62,.72,terrain))*v_style.z);
-  surface=mix(surface,vec3(.83,.68,.41),v_style.z*.6*(1.-smoothstep(.002,.016,abs(terrain-.49))));
+  surface=mix(surface,vec3(.19,.38,.20),smoothstep(.48,.56,terrain)*(1.-smoothstep(.62+.05*green,.72+.08*green,terrain))*v_style.z*green);
+  surface=mix(surface,vec3(.83,.68,.41),v_style.z*.6*(1.-smoothstep(.002,.016,abs(terrain-shore))));
   float frost=max(smoothstep(.74,.95,abs(n.y)+.21*(terrain-.5))*(1.+min(0.,v_style.y)),smoothstep(.52,.76,terrain)*max(0.,v_style.y));
   surface=mix(surface,mix(vec3(.41,.68,.76),vec3(.92,.97,1.),terrain),frost);
   vec3 drift=p*vec3(5.,8.,5.)+vec3(0.,u_time*.012,0.);drift+=1.1*(noise(p*4.)-.5);
-  float clouds=smoothstep(.50,.70,fbm(drift))*(.55*v_style.z+.18*max(0.,v_style.y));
+  float clouds=smoothstep(.50,.70,fbm(drift))*(.55*v_style.z*(.4+.6*wet)+.18*max(0.,v_style.y));
   clouds+=.21*v_style.z*smoothstep(.61,.76,noise(p*21.+u_time*.015));
   surface=mix(surface,vec3(.97,.98,1.),clouds);
   vec3 h=normalize(light+vec3(0.,0.,1.));surface+=vec3(.7,.84,1.)*pow(max(0.,dot(n,h)),48.)*ocean*.6;
@@ -130,6 +150,13 @@ void main(){
  color=mix(color,vec3(1.,.35,.07)*(1.+terrain),v_heat*.7);
  // Worlds too near their star glow through the cracks, brightest at night.
  if(v_kind.x<2.5&&v_style.y<0.){float seam=1.-smoothstep(.0,.05,abs(terrain-.47));color+=vec3(1.,.27,.05)*-v_style.y*(seam*(1.15-.6*diffuse)+.12*smoothstep(.5,.3,terrain));}
+ // City lights gather along the lowlands once night falls on them.
+ if(v_kind.x<2.5&&v_life>2.5){
+  float night=smoothstep(.10,-.16,facing),land=smoothstep(.475,.495,terrain)*(1.-smoothstep(.60,.70,terrain));
+  float busy=smoothstep(2.6,3.8,v_life),region=smoothstep(.62-.2*busy,.8-.12*busy,noise(p*7.+3.));
+  float street=smoothstep(.62,.86,noise(p*mix(22.,58.,smoothstep(60.,220.,v_pixels))));
+  color+=vec3(1.,.66,.28)*night*land*region*(.22+2.*street)*(.55+.45*busy);
+ }
  color+=vec3(.15,.051,.018)*exp(-abs(dot(n,light))*11.)*v_style.z;
  color+=vec3(.8,.19,.04)*v_heat*(1.-smoothstep(.0,.042,abs(terrain-.52)));
  if(uv.y>0.)color=mix(color,ringColor,rings);

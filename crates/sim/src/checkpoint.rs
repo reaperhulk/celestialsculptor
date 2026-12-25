@@ -185,6 +185,8 @@ impl World {
             || w.events.len() > 24
             || w.resonances.len() > 16
             || w.resonances.iter().any(|r| !r.valid())
+            || w.life.len() > w.bodies.len()
+            || w.life.iter().any(|l| !l.valid())
             || w.rng == 0
             || w.work_units > MAX_WORK_UNITS
             || w.held_ticks > w.tick

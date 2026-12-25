@@ -1,5 +1,6 @@
 // The story of a system, told from its recorded events and where things stand now.
 import { IGNITION } from './geometry.js';
+import { lifeStage, lifeYears } from './life.js';
 import { label, named } from './names.js';
 
 const EARTH = 3.003e-6;
@@ -123,10 +124,20 @@ function present(state) {
     suns = worlds.filter((b) => b.kind === 'dwarf'),
     heaviest = worlds.reduce((a, b) => (b.mass > a.mass ? b : a)),
     leaving = worlds.filter((b) => orbits.get(b.id)?.bound === false);
-  if (gardens.length)
-    sentences.push(
-      `${list(gardens.slice(0, 4).map((b) => label(b.id)))} could hold ${gardens.length === 1 ? 'an ocean' : 'oceans'}.`,
-    );
+  // The most alive first, each stage with its own words.
+  for (const [stage, one, many] of [
+    [4, 'sends ships to its own sky', 'send ships to their own skies'],
+    [3, 'glows with cities at night', 'glow with cities at night'],
+    [2, 'is green with forests', 'are green with forests'],
+    [1, 'has seas under its clouds', 'have seas under their clouds'],
+    [0, 'could hold an ocean', 'could hold oceans'],
+  ]) {
+    const here = gardens.filter((b) => lifeStage(lifeYears(state, b.id)) === stage);
+    if (here.length)
+      sentences.push(
+        `${list(here.slice(0, 4).map((b) => label(b.id)))} ${here.length === 1 ? one : many}.`,
+      );
+  }
   if (worlds.length > 1)
     sentences.push(`${label(heaviest.id)} is the largest, at ${earths(heaviest.mass)}.`);
   if (suns.length)

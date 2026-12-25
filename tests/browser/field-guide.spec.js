@@ -6,7 +6,11 @@ test('a first sighting is announced, recorded and kept after reload', async ({ p
   await page.locator('#sandbox').click();
   // The switch resets the launch fields, so type only once it is done.
   await expect(page.locator('#sandbox')).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('#field-guide')).toHaveText('Field guide · 0 / 28');
+  await expect(page.locator('#field-guide')).toHaveText('Field guide · 0 / 31');
+  const idea = page.locator('#idea');
+  await expect(idea).toContainText('A garden in the light');
+  await page.locator('#next-idea').click();
+  await expect(idea).toContainText('Three gardens');
   await page.locator('#speed').fill('0');
   await page.locator('#launch').click();
   await expect(page.locator('#planet-count')).toHaveText('1');
@@ -19,8 +23,12 @@ test('a first sighting is announced, recorded and kept after reload', async ({ p
   await expect(entry).toBeInViewport();
   await expect(entry).toHaveClass('found');
   await expect(entry).toContainText('chemical trace');
-  await expect(page.locator('.guide-list .unseen')).toHaveCount(27);
+  await expect(page.locator('.guide-list .unseen')).toHaveCount(30);
+  // The dive that ended in the star was also the fastest world so far.
+  await page.locator('#guide-page-records').click();
+  await expect(page.locator('[data-record="dive"]')).toContainText('km/s');
+  await expect(page.locator('[data-record="cities"]')).toContainText('Not yet');
   await page.locator('#close-guide').click();
   await page.reload();
-  await expect(page.locator('#field-guide')).toHaveText('Field guide · 1 / 28');
+  await expect(page.locator('#field-guide')).toHaveText('Field guide · 1 / 31');
 });

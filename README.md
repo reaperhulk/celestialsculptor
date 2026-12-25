@@ -144,11 +144,16 @@ would lead, and push it off course before it lands. Tests win all forty.
 In open exploration, select a world to throw a comet, a world or a giant at it, or
 send in a comet shower. The chronicle under the journal tells what happened.
 
+Calm worlds come to life. One that keeps its whole orbit in the green band grows seas
+after 5 years, forests after 15, city lights after 40 and ships after 80. A failing
+climate undoes them, and a heavy impact ends them at once.
+
 Share link copies an address that holds the whole experiment; nothing is uploaded.
 Cinema fills the window with your system, tours it, and saves pictures and short clips.
 
-The field guide collects 28 things gravity does, from a first merger to Trojan
+The field guide collects 31 things gravity does, from a first merger to Trojan
 pairs and resonant chains. They count wherever they happen while you watch.
+Its second page keeps your records, such as the longest peace and the fastest impact.
 
 Use the music button to enable local synthesis. In view settings, Sound volume
 controls the whole mix. Set Music to zero to hear only event cues.

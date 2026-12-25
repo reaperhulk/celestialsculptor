@@ -1,4 +1,4 @@
-import { anchoredZoom, panCenter, pinchCamera, worldAt } from './camera.js';
+import { anchoredZoom, clampZoom, panCenter, pinchCamera, worldAt } from './camera.js';
 import { displayDiameter } from './appearance.js';
 import { aimFromPoint } from './preview.js';
 export function wheelZoom(delta, mode = 0, height = 800) {
@@ -47,6 +47,8 @@ export function installInput(canvas, renderer, { onDraft, onAim = () => {}, onSe
     const r = canvas.getBoundingClientRect();
     return { x: event.clientX - r.left, y: event.clientY - r.top };
   };
+  // Zooming keeps a followed world in the middle; only a drag lets go of it.
+  const following = () => renderer.follow !== null && renderer.follow !== undefined;
   const active = () => {
     renderer.cameraActiveUntil = performance.now() + 800;
     renderer.cameraTween = null;
@@ -80,7 +82,7 @@ export function installInput(canvas, renderer, { onDraft, onAim = () => {}, onSe
     renderer.panVelocity = null;
     pointers.set(event.pointerId, pixel(event));
     if (pointers.size === 2) {
-      active();
+      if (!following()) active();
       const [a, b] = [...pointers.values()],
         middle = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
       pinch = {
@@ -117,7 +119,10 @@ export function installInput(canvas, renderer, { onDraft, onAim = () => {}, onSe
     if (pinch && pointers.size === 2) {
       const [a, b] = [...pointers.values()],
         distance = Math.hypot(a.x - b.x, a.y - b.y);
-      if (distance > 5) {
+      if (distance > 5 && following()) {
+        renderer.cameraTween = null;
+        renderer.zoom = clampZoom((pinch.zoom * pinch.distance) / distance);
+      } else if (distance > 5) {
         const next = pinchCamera(
           pinch.anchor,
           { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 },
@@ -228,6 +233,14 @@ export function installInput(canvas, renderer, { onDraft, onAim = () => {}, onSe
     'wheel',
     (event) => {
       event.preventDefault();
+      const factor = wheelZoom(event.deltaY, event.deltaMode, canvas.clientHeight);
+      if (following()) {
+        renderer.cameraActiveUntil = performance.now() + 800;
+        // On the way to a world, change where the flight ends.
+        const flight = renderer.cameraTween || renderer;
+        flight.zoom = clampZoom(flight.zoom * factor);
+        return;
+      }
       active();
       const next = anchoredZoom(
         pixel(event),
@@ -236,7 +249,7 @@ export function installInput(canvas, renderer, { onDraft, onAim = () => {}, onSe
         renderer.center,
         renderer.zoom,
         renderer.tilt,
-        renderer.zoom * wheelZoom(event.deltaY, event.deltaMode, canvas.clientHeight),
+        renderer.zoom * factor,
       );
       renderer.zoom = next.zoom;
       renderer.center = next.center;

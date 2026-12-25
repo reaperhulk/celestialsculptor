@@ -1,7 +1,8 @@
 import { primary } from './geometry.js';
+import { lifeReading } from './life.js';
 import { label } from './names.js';
 import { strongestPerturber, worldType } from './appearance.js';
-import { orbitReading, spinReading, quantity } from './readings.js';
+import { laneReading, orbitReading, spinReading, quantity } from './readings.js';
 
 const setText = (node, text) => {
   if (node.textContent !== text) node.textContent = text;
@@ -18,6 +19,7 @@ export class Inspector {
     this.summary = make('p', 'body-summary');
     this.rotation = make('p', 'body-rotation');
     this.orbitStatus = make('p', 'body-orbit');
+    this.orbitStatus.style.whiteSpace = 'pre-line';
     this.details = make('details');
     const title = make('summary');
     title.textContent = 'Orbit, size & composition';
@@ -63,9 +65,12 @@ export class Inspector {
     // Large systems report orbits for a sampled set; a newly selected world's orbit
     // arrives with the next engine update, so the reading must not assume it.
     if (orbit) {
+      const lane =
+        orbit.calm && !moonOrbit && laneReading(body.pos, body.mass, state.bodies, body.id);
+      const life = lifeReading(state, body.id, orbit.habitable);
       setText(
         this.orbitStatus,
-        `${orbit.habitable ? 'Potentially habitable' : orbit.calm ? 'Calm orbit' : orbit.bound ? 'Eccentric orbit' : 'Escaping'} · e = ${quantity(orbit.eccentricity)}`,
+        `${orbit.habitable ? 'Potentially habitable' : orbit.calm ? 'Calm orbit' : orbit.bound ? 'Eccentric orbit' : 'Escaping'} · e = ${quantity(orbit.eccentricity)}${lane ? `\nShares an orbit · ${lane}` : ''}${life ? `\n${life}` : ''}`,
       );
       setText(
         this.orbit,

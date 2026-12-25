@@ -44,9 +44,9 @@ test('nearby massive neighbors dominate the nonstellar attraction reading', () =
 });
 test('planet vertices carry complete style and light data without buffer overrun', () => {
   const stream = new PlanetStream(2 * POINT_FLOATS);
-  stream.point(1, 2, 30, [1, 0.5, 0.2], 2, 1, [0.3, 0.7, 1, 0], [1, 0, 0.4], 0.2, [0, 1, 0.5]);
+  stream.point(1, 2, 30, [1, 0.5, 0.2], 2, 1, [0.3, 0.7, 1, 0], [1, 0, 0.4], 0.2, [0, 1, 0.5], 3);
   assert.equal(stream.length, POINT_FLOATS);
-  assert.deepEqual(Array.from(stream.view().slice(-3)), [0, 1, 0.5]);
+  assert.deepEqual(Array.from(stream.view().slice(-4)), [0, 1, 0.5, 3]);
   stream.point(0, 0, 2, [1, 1, 1], 4, 0);
   assert.equal(stream.length, 2 * POINT_FLOATS);
   assert.throws(() => stream.point(0, 0, 2, [1, 1, 1], 4, 0), RangeError);

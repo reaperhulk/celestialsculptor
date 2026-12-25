@@ -1,5 +1,6 @@
 import { normalizeContracts } from './contracts.js';
 import { normalizeSeen } from './phenomena.js';
+import { normalizeRecords } from './records.js';
 
 export const MISSION_COUNT = 16;
 export const PROFILE_KEY = 'celestial-sculptor.profile.v1';
@@ -26,13 +27,15 @@ export function normalizeProfile(value) {
         ]
       : [];
   const contracts = normalizeContracts(value.contracts),
-    seen = normalizeSeen(value.seen);
+    seen = normalizeSeen(value.seen),
+    records = normalizeRecords(value.records);
   return {
     version: 1,
     completed,
     ...(mastery.length ? { mastery } : {}),
     ...(Object.keys(contracts).length ? { contracts } : {}),
     ...(seen.length ? { seen } : {}),
+    ...(Object.keys(records).length ? { records } : {}),
   };
 }
 export function canPlay(profile, mission) {

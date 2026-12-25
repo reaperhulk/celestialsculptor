@@ -104,6 +104,10 @@ test('a tap retains follow and a real drag releases it at the current camera pos
   handlers.pointerdown(event);
   handlers.pointerup(event);
   assert.equal(renderer.follow, 1);
+  handlers.wheel({ preventDefault() {}, deltaY: -200, deltaMode: 0, clientX: 90, clientY: 80 });
+  assert.equal(renderer.follow, 1, 'zooming holds on to the world');
+  assert.ok(renderer.zoom < 3);
+  assert.deepEqual(renderer.center, { x: 2, y: 0 }, 'and does not slide away from it');
   handlers.pointerdown(event);
   renderer.center = { x: 3, y: 0 };
   handlers.pointermove({ ...event, clientX: 310 });

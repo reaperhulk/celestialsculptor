@@ -216,6 +216,10 @@ impl World {
             outcome: Some(outcome),
             remnants,
         });
+        if outcome == Outcome::Disruption {
+            self.scar(a.id, 1.);
+            self.scar(b.id, 1.);
+        }
         true
     }
 }
