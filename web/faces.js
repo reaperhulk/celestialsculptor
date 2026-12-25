@@ -3,10 +3,13 @@
 import { HOME_SEED } from './names.js';
 // Our own neighbors look like themselves: gray Mercury, cloudy Venus, rusty Mars, banded Jupiter.
 const HOME = [0.5717, 0.155, 0.88, 0.0167, 0.82, 0.7367];
+// Challenges share a seed, so each brings its own number to what only the eye sees.
+export const lookOf = (config) =>
+  ((config?.seed ?? 42) + 7919 * (config?.mission ?? 0) + 104729 * (config?.contract ?? 0)) >>> 0;
 let seed = null,
   salt = 0;
 export function faceSystem(state) {
-  const next = state?.config?.seed ?? null;
+  const next = state?.config ? lookOf(state.config) : null;
   if (next === seed) return;
   seed = next;
   salt = (Math.imul(seed ^ 0x2545f491, 0x9e3779b1) >>> 0) / 2 ** 32;

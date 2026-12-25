@@ -85,6 +85,7 @@ const setups = {
   clinger: [[launch('ice', 5, 0, 0.6), { type: 'explode' }], 4],
   swallowed: [[launch('rocky', 1, 0, 0), { type: 'collapse' }], 2],
   overhead: [[launch('giant', 3, 0, 1, 318), moon(1, 0.05, 0)], 1, 1, {}, 2],
+  earthrise: [[launch('rocky', 1.1, 0), moon(1, 0.0045, 0)], 7, 1, {}, 2],
   totality: [[launch('giant', 3, 0, 1, 318), moon(1, 0.05, 0)], 2, 1, {}, 2],
   'two-shadows': [recipe('two-sunsets'), 2, 1, {}, 2],
   aurora: [[launch('rocky', 1.1, 0)], 9, 1, {}, 1],

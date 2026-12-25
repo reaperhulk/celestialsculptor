@@ -716,6 +716,22 @@ export const PHENOMENA = [
     worlds: [[27, 17, 13, 'giant']],
   },
   {
+    id: 'earthrise',
+    name: 'Home, from outside',
+    hint: 'Stand on a moon and look up at a planet with seas.',
+    note: 'The crew of Apollo 8 went to photograph the Moon. Their most famous picture is of the Earth.',
+    sight: ({ here, state, sky }) =>
+      here?.parent > 0 &&
+      lifeStage(lifeYears(state, here.parent)) > 0 &&
+      sky.bodies.some(({ id, view }) => id === here.parent && view[1] > 0.1),
+    ground: true,
+    rings: [],
+    worlds: [
+      [29, 17, 10, 'blue'],
+      [9, 9, 1.4, 'star'],
+    ],
+  },
+  {
     id: 'totality',
     name: 'Night at noon',
     hint: 'Stand on a moon until its planet hides the whole star.',

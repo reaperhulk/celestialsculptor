@@ -21,8 +21,6 @@ test('worker construction failures have a visible recovery action', async ({ pag
 test('a cancelled reload leaves controls usable and the saved replay available', async ({
   page,
 }) => {
-  await page.goto('./');
-  await expect(page.locator('#play')).toBeEnabled();
   const key = 'celestial-sculptor.experiment.v1';
   const replay = JSON.stringify({
     version: 7,
@@ -33,14 +31,17 @@ test('a cancelled reload leaves controls usable and the saved replay available',
     })),
     end_tick: 307200,
   });
-  await page.evaluate(
+  // Written before the page starts: an autosave of an earlier page could replace it.
+  await page.addInitScript(
     ([key, replay]) => {
+      if (sessionStorage.getItem('placed')) return;
+      sessionStorage.setItem('placed', '1');
       localStorage.setItem(key, replay);
       localStorage.setItem(key + '.backup', replay);
     },
     [key, replay],
   );
-  await page.reload();
+  await page.goto('./');
   await page.getByRole('button', { name: 'Cancel replay' }).click();
   await expect(page.getByRole('button', { name: 'Run', exact: true })).toBeEnabled();
   await expect(page.locator('#save-status')).toContainText('reload to resume');

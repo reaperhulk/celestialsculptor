@@ -148,7 +148,8 @@ test('a lost rescue is won by dragging time back, and a second win counts too', 
     .poll(async () => Number(await page.locator('#sim-years').textContent()))
     .toBeLessThan(struck);
   await expect(page.locator('#goal-state')).toContainText('strikes');
-  await back(0.15);
+  // Right at the start the burn always comes at the same moment.
+  await back(0);
   await expect(page.locator('#goal-state')).toContainText('strikes');
   await expect(page.locator('#play')).toContainText('Run');
   await page.locator('#inspect-body').selectOption('2');

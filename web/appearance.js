@@ -113,6 +113,28 @@ export function fitZoom(bodies, width, height, tilt, center = { x: 0, y: 0 }, or
   return Math.max(1, Math.min(14, extent * 1.28));
 }
 
+// Which of `others` keeps the star's light from `body`, all as drawn: how far aside of the
+// line to the star it stands and how wide it is, both in radii of the body. Sizes are in
+// pixels and `scale` turns them into the units of the positions.
+export function shadowBetween(body, star, others, scale) {
+  const dx = star.x - body.x,
+    dy = star.y - body.y,
+    far = Math.hypot(dx, dy) || 1,
+    radius = body.size * scale;
+  let best;
+  for (const other of others) {
+    const x = other.x - body.x,
+      y = other.y - body.y,
+      toward = (x * dx + y * dy) / far;
+    if (toward <= 0 || toward >= far) continue;
+    const aside = (y * dx - x * dy) / far / radius,
+      wide = (other.size * scale) / radius;
+    if (Math.abs(aside) > 1.1 + wide) continue;
+    if (!best || Math.abs(aside) - wide < Math.abs(best[0]) - best[1]) best = [aside, wide];
+  }
+  return best;
+}
+
 // How brightly a dry world glows from its star's heat: 0 when temperate, 1 when molten.
 // Sunlight falls with the square of distance and grows with a star's mass to the 3.5.
 export function scorch(distance, starMass) {

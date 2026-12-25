@@ -9,6 +9,7 @@ import {
   orbitPath,
   strongestPerturber,
   fitZoom,
+  shadowBetween,
   ringGlow,
   scorch,
 } from '../web/appearance.js';
@@ -67,9 +68,11 @@ test('planet vertices carry complete style and light data without buffer overrun
     [0, 1, 0.5],
     3,
     0.8,
+    [-0.5, 0.25],
   );
   assert.equal(stream.length, POINT_FLOATS);
-  assert.deepEqual(Array.from(stream.view().slice(-5, -1)), [0, 1, 0.5, 3]);
+  assert.deepEqual(Array.from(stream.view().slice(-7, -3)), [0, 1, 0.5, 3]);
+  assert.deepEqual(Array.from(stream.view().slice(-2)), [-0.5, 0.25]);
   stream.point(0, 0, 2, [1, 1, 1], 4, 0);
   assert.equal(stream.length, 2 * POINT_FLOATS);
   assert.throws(() => stream.point(0, 0, 2, [1, 1, 1], 4, 0), RangeError);
@@ -141,4 +144,15 @@ test('worlds glow with heat only near their star, farther out around brighter on
   assert.ok(scorch(0.35, 1) > 0 && scorch(0.35, 1) < 1);
   assert.ok(scorch(0.5, 1.4) > scorch(0.5, 1));
   assert.ok(scorch(0.3, 0.7) < scorch(0.3, 1));
+});
+test('a shadow falls only on what stands behind, and only when the line is close', () => {
+  const star = { x: 0, y: 0 },
+    planet = { x: 1, y: 0, size: 100 },
+    moon = (x, y) => ({ x, y, size: 25 }),
+    scale = 1e-4;
+  const [aside, wide] = shadowBetween(planet, star, [moon(0.98, 0.005)], scale);
+  assert.ok(Math.abs(aside + 0.5) < 0.02 && Math.abs(wide - 0.25) < 1e-9, `${aside} ${wide}`);
+  assert.equal(shadowBetween(planet, star, [moon(1.02, 0)], scale), undefined);
+  assert.equal(shadowBetween(planet, star, [moon(0.98, 0.02)], scale), undefined);
+  assert.ok(shadowBetween({ ...moon(1.02, 0) }, star, [planet], scale)[1] > 3);
 });

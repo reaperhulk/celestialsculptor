@@ -2923,3 +2923,26 @@ saves, share links, notebooks and Undo keep it, and the journal, the chronicle, 
 and the sky from the ground use it. It never touches motion, goals or medals.
 Validation: engine tests that motion and hold time are unchanged, that names survive replays
 and that markup is refused; node tests for the wording; a browser test through a reload.
+
+### 250 — Shadows of moons
+Review needs: a moon could cross in front of the star and nothing showed on its planet, though
+from the ground the same eclipse turns noon into night.
+Implemented: a crossing moon drops a dark spot that slides over its planet, and a moon that
+passes behind its planet turns the dim red of every sunset around the edge. Both follow the
+worlds as they are drawn, so the spot always lies where the eye expects it.
+Validation: a node test for what stands between, beside and behind; looked at a giant and a
+rocky world with a moon in front, behind and just beside the line.
+
+### 251 — Home, from outside
+Review needs: the view of a living world from its moon is one of the best in the game and
+nothing pointed to it.
+Implemented: a fiftieth entry in the field guide, seen by standing on a moon under a planet
+with seas.
+Validation: the field guide test plays a system in which it is seen.
+
+### 252 — Sixteen skies
+Review needs: every challenge starts from seed 42, so all sixteen hung before the same nebula
+with the same giant.
+Implemented: a challenge or contract adds its number to the seed for everything that only the
+eye sees. The physics, the names and the sandbox are unchanged.
+Validation: a node test that all sixteen differ; looked at every challenge.

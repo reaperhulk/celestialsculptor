@@ -9,6 +9,7 @@ layout(location=6) in float a_heat;
 layout(location=7) in vec3 a_glow;
 layout(location=8) in float a_life;
 layout(location=9) in float a_ring;
+layout(location=10) in vec2 a_shadow;
 uniform vec2 u_resolution,u_center;
 uniform float u_zoom,u_tilt,u_dpr;
 out vec3 v_color,v_light;
@@ -19,13 +20,14 @@ out float v_heat;
 out vec3 v_glow;
 out float v_life;
 out float v_ring;
+out vec2 v_shadow;
 void main(){
  vec2 p=a_pos-u_center;
  const vec2 corners[6]=vec2[6](vec2(-1,-1),vec2(1,-1),vec2(-1,1),vec2(-1,1),vec2(1,-1),vec2(1,1));
  vec2 corner=corners[gl_VertexID];v_uv=vec2(corner.x,-corner.y)*max(a_size,6.)/max(a_size,.000001);v_pixels=a_size*u_dpr;
  vec2 center=vec2(p.x/u_zoom*u_resolution.y/u_resolution.x,p.y/u_zoom*u_tilt);
  gl_Position=vec4(center+corner*max(a_size,6.)*u_dpr/u_resolution,0,1);
- v_color=a_color;v_kind=a_kind;v_style=a_style;v_light=a_light;v_heat=a_heat;v_glow=a_glow;v_life=a_life;v_ring=a_ring;
+ v_color=a_color;v_kind=a_kind;v_style=a_style;v_light=a_light;v_heat=a_heat;v_glow=a_glow;v_life=a_life;v_ring=a_ring;v_shadow=a_shadow;
 }`;
 // Loose fragments: a swarm holds thousands, and some graphics processors run every branch
 // of the shader below for each of them. These are single points with nothing else in them.
@@ -61,6 +63,7 @@ in float v_heat;
 in vec3 v_glow;
 in float v_life;
 in float v_ring;
+in vec2 v_shadow;
 uniform float u_time,u_dark;
 out vec4 outColor;
 float hash(vec3 p){p=fract(p*.3183099+vec3(.1,.2,.3));p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
@@ -189,6 +192,14 @@ void main(){
   vec3 h=normalize(light+vec3(0.,0.,1.));surface+=vec3(.7,.84,1.)*pow(max(0.,dot(n,h)),48.)*ocean*.6;
  }
  float rim=pow(1.-n.z,3.);float small=1.-smoothstep(26.,90.,v_pixels);surface=mix(surface,max(surface,v_color*.85),small*.55);vec3 color=surface*(mix(.10,.34,small)+diffuse*mix(.98,1.05,small))+vec3(.22,.40,.67)*rim*max(.1,diffuse)*.65;
+ // A moon crossing in front of the star drops a dark spot here, and a planet hides it
+ // altogether, but for the red of every sunset around its edge.
+ if(v_shadow.y>0.){
+  vec3 across=normalize(vec3(-light.y,light.x,0.));
+  float gap=length(n-light*facing-across*v_shadow.x),shade=1.-smoothstep(v_shadow.y-.14,v_shadow.y+.05,gap);
+  shade*=smoothstep(-.05,.12,facing);
+  color*=mix(vec3(1.),mix(vec3(.13,.13,.17),vec3(.34,.10,.05),smoothstep(1.,1.8,v_shadow.y)),shade);
+ }
  // A companion star warms the side that faces it.
  color+=(surface*.8+.08)*vec3(1.,.36,.16)*v_glow.z*max(0.,dot(n,normalize(vec3(v_glow.xy,.25))));
  // Beside a black hole there is only starlight, and the glow of what falls in.

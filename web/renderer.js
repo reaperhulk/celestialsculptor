@@ -1,4 +1,4 @@
-import { faceOf } from './faces.js';
+import { faceOf, lookOf } from './faces.js';
 import {
   agedColor,
   chill,
@@ -35,6 +35,7 @@ import {
   fitZoom,
   ringGlow,
   scorch,
+  shadowBetween,
   RED_DWARF,
   companionLight,
 } from './appearance.js';
@@ -241,7 +242,7 @@ export class Renderer {
     gl.bufferData(gl.ARRAY_BUFFER, this.pointStream.data.byteLength, gl.DYNAMIC_DRAW);
     this.pointBufferBytes = this.pointStream.data.byteLength;
     this.pointsFrom(0);
-    for (let loc = 0; loc < 10; loc++) {
+    for (let loc = 0; loc < 11; loc++) {
       gl.enableVertexAttribArray(loc);
       gl.vertexAttribDivisor(loc, 1);
     }
@@ -267,6 +268,24 @@ export class Renderer {
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
   }
+  // The shadow that a moon casts on its planet, or a planet on its moon, as drawn.
+  shadowOn(body, families, star) {
+    const others = [...(families.get(body.id) || [])],
+      parent = body.parent != null && this.state.bodies.find((b) => b.id === body.parent);
+    if (parent) others.push(parent);
+    if (!others.length) return undefined;
+    const place = (b) => {
+        const p = this.displayPositions.get(b.id) || b.pos;
+        return { x: p.x, y: p.y * this.tilt, size: this.bodyScale.radius(b) };
+      },
+      scale = (2 * this.zoom) / this.canvas.clientHeight;
+    return shadowBetween(
+      place(body),
+      place(star),
+      others.map(place).filter((o) => o.size > 0),
+      scale,
+    );
+  }
   // Read point() records starting at one of them; WebGL cannot skip instances by itself.
   pointsFrom(first) {
     const { gl } = this,
@@ -282,6 +301,7 @@ export class Renderer {
       [7, 3, 64],
       [8, 1, 76],
       [9, 1, 80],
+      [10, 2, 84],
     ])
       gl.vertexAttribPointer(loc, size, gl.FLOAT, false, stride, first * stride + offset);
   }
@@ -739,7 +759,7 @@ export class Renderer {
   // Repaint the sky only when its size or the experiment changes.
   paintSky(width, height) {
     const gl = this.gl,
-      seed = this.state.config?.seed ?? 42,
+      seed = lookOf(this.state.config),
       key = `${width}x${height}:${seed}`;
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, this.skyTexture);
@@ -1150,6 +1170,10 @@ export class Renderer {
       light = this.lightScratch;
     light[2] = 0.45;
     const companions = this.state.bodies.filter((b) => b.kind === 'dwarf');
+    // Planets with their moons: only these pass close enough to shade one another.
+    const families = new Map();
+    for (const b of this.state.bodies)
+      if (b.parent != null) families.set(b.parent, [...(families.get(b.parent) || []), b]);
     let loose = 0;
     for (const b of this.sortedBodies) {
       // The backdrop draws a black hole, along with the light it bends.
@@ -1192,6 +1216,7 @@ export class Renderer {
         this.secondLight(b, position, companions),
         this.living(b.id, time),
         (this.ringById.get(b.id) || 0) * this.bodyScale.rings(b.id),
+        size > 40 && b.id !== 0 ? this.shadowOn(b, families, star) : undefined,
       );
       if (isLoose(b)) loose++;
     }

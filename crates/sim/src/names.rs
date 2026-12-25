@@ -12,17 +12,23 @@ pub struct Name {
     pub name: String,
 }
 impl Name {
-    /// Letters and digits of any script, with spaces, hyphens and apostrophes inside.
+    /// Letters of any script and digits, with spaces, hyphens and apostrophes inside.
     pub fn valid(&self) -> bool {
         self.id != 0
             && !self.name.is_empty()
             && self.name.trim() == self.name
             && self.name.chars().count() <= NAME_LENGTH
-            && self
-                .name
-                .chars()
-                .all(|c| c.is_alphanumeric() || matches!(c, ' ' | '-' | '\''))
+            && self.name.chars().all(plain)
     }
+}
+
+/// ASCII letters and digits and what joins them, or anything past Latin punctuation that is
+/// not a mark of layout. The page is stricter; Unicode's own tables would weigh too much here.
+fn plain(c: char) -> bool {
+    c.is_ascii_alphanumeric()
+        || matches!(c, ' ' | '-' | '\'')
+        || (('\u{c0}'..'\u{e000}').contains(&c)
+            && !matches!(c, '\u{2000}'..='\u{2bff}' | '\u{3000}'..='\u{3004}'))
 }
 
 impl World {

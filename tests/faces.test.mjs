@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CLOUDED, GROUNDS, faceOf, faceSystem, groundOf } from '../web/faces.js';
+import { CLOUDED, GROUNDS, faceOf, faceSystem, groundOf, lookOf } from '../web/faces.js';
 import { planetFragment } from '../web/planet-shaders.js';
 
 test('neighbors never share a kind of ground, and a seed always gives the same faces', () => {
@@ -18,6 +18,12 @@ test('neighbors never share a kind of ground, and a seed always gives the same f
     assert.deepEqual(faces(seed), once);
   }
   assert.notDeepEqual(faces(1), faces(2));
+});
+test('every challenge has a look of its own, and the sandbox keeps the one of its seed', () => {
+  const looks = Array.from({ length: 16 }, (_, mission) => lookOf({ seed: 42, mission }));
+  assert.equal(new Set(looks).size, 16);
+  assert.equal(lookOf({ seed: 7, mission: null, contract: null }), 7);
+  assert.notEqual(lookOf({ seed: 42, contract: 1 }), lookOf({ seed: 42, contract: 2 }));
 });
 test('our own neighbors look like themselves', () => {
   faceSystem({ config: { seed: 1957 } });
